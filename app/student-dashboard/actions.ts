@@ -63,11 +63,9 @@ function messageForDatabaseError(message: string): string {
  * Appends STUDENT_PAUSED or STUDENT_UNPAUSED to the canonical event ledger.
  * The database function is the authority for the current IST cutoff and slot state.
  */
-export async function toggleMealPause(formData: FormData): Promise<{
+async function performToggleMealPause(formData: FormData): Promise<{
   eventId: string
 }> {
-  await requireRole('student')
-
   const parsed = mealPauseRequestSchema.safeParse({
     subscriptionId: readFormString(formData, 'subscription_id'),
     mealDate: readFormString(formData, 'meal_date'),
@@ -114,11 +112,17 @@ export type MealPauseActionResult =
  * Dashboard wrapper: returns expected errors as data so the student stays on the page.
  * The underlying action still performs all validation and the database enforces cutoff.
  */
+export async function toggleMealPause(formData: FormData): Promise<{ eventId: string }> {
+  await requireRole('student')
+  return performToggleMealPause(formData)
+}
+
 export async function toggleMealPauseForDashboard(
   formData: FormData
 ): Promise<MealPauseActionResult> {
+  await requireRole('student')
   try {
-    const result = await toggleMealPause(formData)
+    const result = await performToggleMealPause(formData)
     return { success: true, eventId: result.eventId }
   } catch (error) {
     return {

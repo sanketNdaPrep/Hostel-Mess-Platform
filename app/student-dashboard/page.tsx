@@ -32,6 +32,7 @@ type MealSetting = Pick<
   'meal_type' | 'available_days' | 'is_available' | 'cutoff_time'
 >
 type MessDetails = Pick<Tables<'messes'>, 'name' | 'address_line' | 'location' | 'city' | 'state'>
+type ProfileSummary = Pick<Tables<'profiles'>, 'full_name'>
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>
 
 function getIstDate(): string {
@@ -200,6 +201,7 @@ export default async function StudentDashboardPage() {
       .maybeSingle(),
   ])
 
+  const profile = profileResult.data as ProfileSummary | null
   const activeSubscription = subscriptionResult.data as ActiveSubscription | null
   let subscriptionOverview: StudentSubscriptionOverview | null = null
   let weekDays: WeeklyMealDay[] = []
@@ -312,7 +314,7 @@ export default async function StudentDashboardPage() {
       maxPriceInr={maxPriceInr}
       loadError={Boolean(messResult.error)}
       planWarning={Boolean(planError)}
-      studentName={profileResult.data?.full_name ?? null}
+      studentName={profile?.full_name ?? null}
       subscription={subscriptionOverview}
       subscriptionLoadError={Boolean(subscriptionResult.error)}
       weekDays={weekDays}
