@@ -15,11 +15,19 @@
 - [x] Generated current Supabase TypeScript database types.
 - [x] Added migration files and architecture documentation.
 
+## Authentication and route protection
+
+- [x] Implemented email/password sign-up and sign-in through Next.js Server Actions.
+- [x] Added Supabase SSR cookie refresh middleware.
+- [x] Added the PKCE email confirmation callback route.
+- [x] Protected student and owner dashboard paths with trusted database role checks.
+- [x] Added server-component role checks as defense in depth.
+- [x] Prevented owner self-promotion; owner-intent accounts remain students until trusted admin promotion.
+- [ ] Configure local and production callback URLs in Supabase Auth URL Configuration.
+- [ ] Define and implement the trusted owner verification/admin promotion workflow.
+
 ## Still required before production use
 
-- [ ] Add Next.js 14 middleware for Supabase session refresh and verify current auth guidance for the pinned package versions.
-- [ ] Implement sign-up, sign-in, sign-out, email verification, and protected route handling.
-- [ ] Define verified owner onboarding and trusted admin promotion.
 - [ ] Add server-only mutation helpers; validate input with Zod.
 - [ ] Implement subscription purchase/activation with immutable plan snapshots.
 - [ ] Generate scheduled meal slots from mess settings and the purchased meal types.

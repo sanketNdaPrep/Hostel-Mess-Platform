@@ -1,0 +1,46 @@
+import Link from 'next/link'
+import { AuthShell } from '@/components/auth/auth-shell'
+import { signInAction } from '@/app/auth/actions'
+
+type SearchParams = { error?: string | string[]; notice?: string | string[] }
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value
+}
+const errors: Record<string, string> = {
+  invalid_credentials: 'The email or password is incorrect. Please try again.',
+  missing_fields: 'Enter both your email address and password.',
+  session_required: 'Your session has expired. Please log in again.',
+  configuration: 'Authentication is not configured yet. Please contact the platform administrator.',
+  verification_failed: 'The confirmation link is invalid or has expired. Please request a new one.',
+}
+
+export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
+  const error = first(searchParams.error)
+  const notice = first(searchParams.notice)
+  return (
+    <AuthShell
+      label="Welcome back"
+      title="Log in to your account"
+      description="Use the email address and password linked to your account."
+      footer={<>New to the platform? <Link href="/register">Create an account</Link></>}
+    >
+      {error && errors[error] ? <p className="auth-alert" role="alert">{errors[error]}</p> : null}
+      {notice === 'check_email' ? (
+        <p className="auth-notice" role="status">Check your inbox and confirm your email address. The secure link will return you to the platform.</p>
+      ) : null}
+      {notice === 'signed_out' ? <p className="auth-notice" role="status">You have been securely signed out.</p> : null}
+      <form action={signInAction} className="form-stack">
+        <div className="form-field">
+          <label htmlFor="email">Email address</label>
+          <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+        </div>
+        <div className="form-field">
+          <label htmlFor="password">Password</label>
+          <input id="password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
+        </div>
+        <button className="primary-button" type="submit">Log in</button>
+      </form>
+      <p className="auth-extra">Your dashboard is selected automatically from the trusted role stored on your profile.</p>
+    </AuthShell>
+  )
+}

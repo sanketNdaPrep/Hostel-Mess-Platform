@@ -67,11 +67,8 @@ You have access to the following tools. You MUST use them:
 - **UI library:** `shadcn/ui` for accessible, pre-built components. Add via CLI.
 - **Icons:** `Lucide React` only.
 - **Styling:** Tailwind CSS, **mobile-first** (~375px screen first).
-- **Animations:**
-  - `motion` (Framer Motion) for React interactions: layout transitions, presence, gestures.
-  - `tailwindcss-motion` for simple CSS fade-ins.
-  - Respect `prefers-reduced-motion`.
-- **Complex UI:** Use the **21st.dev Magic MCP** to generate complex UI cards, then adapt to our design tokens.
+- **Animations:** `motion` for React interactions and `tailwindcss-motion` for simple CSS effects. Respect `prefers-reduced-motion`.
+- **Complex UI:** Use the **21st.dev Magic MCP** to generate complex UI cards, then adapt to design tokens.
 - **Accessibility:** Keyboard-navigable, proper labels, tap targets of at least 44px on mobile.
 - **States:** Every data-driven view needs loading, empty, and error states.
 
@@ -87,13 +84,21 @@ You have access to the following tools. You MUST use them:
 - **Cutoff times and meal extensions MUST be calculated on the server.**
 - Use Postgres `now()`, never `Date.now()` on the client.
 - Store timestamps in UTC. Apply `Asia/Kolkata` (IST) only when computing "which day" and displaying.
-- Validate all inputs on the server (e.g., with Zod). Never trust client-supplied times.
+- Validate all inputs on the server. Never trust client-supplied times.
 
 ### Supabase & RLS
 - **Every new table MUST have RLS enabled** in the same migration that creates it. Default deny.
 - Students can only read/write their own rows. Owners can only access rows for their own mess.
 - The `service_role` key is **server-only**. Never expose via `NEXT_PUBLIC_*`.
 - After schema changes, regenerate types.
+
+### Authentication and roles
+- Email/password sign-up and sign-in are implemented as Next.js Server Actions.
+- Session cookies and refresh are handled through `@supabase/ssr`; middleware calls `auth.getUser()` to validate sessions.
+- `/student-dashboard` requires database role `student`; `/owner-dashboard` requires `mess_owner`.
+- Dashboard pages also verify the role server-side.
+- Every signup creates a `student` profile. Owner signup intent is informational only and never grants privileges.
+- Promotion to `mess_owner` or `admin` must be a trusted admin-only operation. Never authorize from `raw_user_meta_data`.
 
 ### Ledger rules
 - The ledger table is **append-only**: no `UPDATE` or `DELETE` policies for normal roles.
@@ -102,7 +107,7 @@ You have access to the following tools. You MUST use them:
 ### General code quality
 - Prefer Server Components; use Client Components only when interactivity requires it.
 - Mutations go through Server Actions with auth checked at the start.
-- No secrets in code. Keep `.env*` files out of Git.
+- No secrets in code / Git. Keep `.env*` files out of Git.
 
 ---
 
@@ -114,12 +119,12 @@ For each feature:
 1. State briefly what you're about to build and which files/tables it touches.
 2. Build only that feature.
 3. Run `npm run build` locally using Desktop Commander.
-4. **If the build passes**, use Desktop Commander to run: `git add .`, `git commit -m "feat: [desc]"`, `git push origin main`.
+4. If the build passes, commit and push to `main`.
 5. Check Vercel via MCP to ensure the deployment turns green.
 6. Report in 2-4 lines: what was done, what was pushed, and anything the user must do manually.
 7. **STOP and wait for the user to say "NEXT".**
 
-### Suggested feature order (confirm before starting each)
+### Suggested feature order
 1. Project scaffold, Tailwind, shadcn/ui, Supabase clients, env setup
 2. Auth and roles (student / owner)
 3. Mess and tiffin listings and discovery
@@ -152,7 +157,6 @@ For each feature:
 - Flag risks (security, data loss, irreversible migrations) before acting.
 - Never claim something was built, tested, or pushed unless it actually was.
 
-
 ---
 
 ## 8. Current Foundation State (2026-12-11)
@@ -166,17 +170,23 @@ For each feature:
 - `meal_ledger` is a legacy table retained for compatibility. Do not add new writes to it.
 - `meal_ledger_events` is the canonical append-only event stream. Never update, delete, or truncate it.
 - `mess_plans` stores purchasable plan definitions.
-- `mess_meal_settings` stores each meal's configured cutoff and availability.\n- `mess_weekly_menu` stores menu items by ISO weekday and meal type; approved mess menus are publicly readable and only the owning mess owner can manage them.\n- `messes.delivery_radius_km` stores the delivery radius in kilometers (greater than 0 and at most 50); latitude and longitude must be supplied together.
+- `mess_meal_settings` stores each meal's configured cutoff and availability.
+- `mess_weekly_menu` stores menu items by ISO weekday and meal type; approved mess menus are publicly readable and only the owning mess owner can manage them.
+- `messes.delivery_radius_km` stores the delivery radius in kilometers (greater than 0 and at most 50); latitude and longitude must be supplied together.
 - `disputes` stores persistent disputes. Resolution must append an adjustment event.
 - There is no subscription `end_date` column. Do not add one.
 
 ### Auth and keys
 - Frontend environment uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- `NEXT_PUBLIC_SITE_URL` may be configured to set the canonical email confirmation callback origin.
 - Never put a Supabase secret/service-role key in `NEXT_PUBLIC_*`, browser bundles, Git, or client components.
-- New accounts are always created as `student`; owner/admin promotion is a trusted admin-only operation.
+- New accounts are always created as `student`; the database trigger enforces this.
+- `signup_intent` in Auth user metadata is informational only and is never used to authorize.
 - Never authorize using user-editable `raw_user_meta_data`.
 
 ### Current implementation limits
-- The database schema foundation is present, but authentication screens/session middleware, transactional meal actions, scheduled slot generation, subscription progress/end-date calculation, and complete dispute resolution are not yet implemented.
+- Email/password registration, login, logout, PKCE email confirmation callback, SSR session refresh middleware, and student/owner dashboard role guards are implemented.
+- Owner onboarding review and trusted administrator promotion are not yet implemented. Owner-intent signups remain student accounts until a trusted administrator changes the database role.
+- Mess discovery UI, subscription workflows, transactional meal actions, scheduled slot generation, subscription progress/end-date calculation, and complete dispute resolution are not yet implemented.
 - Do not imply these workflows work until they are implemented and tested independently.
 - Keep changes feature-sized and follow the NEXT rule. Never modify unrelated applications or repositories.

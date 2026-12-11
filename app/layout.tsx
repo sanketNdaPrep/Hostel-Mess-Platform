@@ -1,16 +1,14 @@
+import './globals.css'
+
 export const metadata = {
   title: 'Hostel Mess Platform',
-  description: 'Meal ledger and discovery platform',
-};
+  description: 'Discover mess services and manage meals with a verified meal ledger.',
+}
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>{children}</body>
     </html>
-  );
+  )
 }
