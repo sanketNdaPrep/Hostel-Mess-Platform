@@ -40,6 +40,15 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - Cutoff is computed from the stored `cutoff_time` and requested service date in `Asia/Kolkata`, compared with PostgreSQL `clock_timestamp()` after the subscription row lock is acquired. A passed cutoff raises `MEAL_CUTOFF_PASSED` and appends nothing.
 - The function appends either `STUDENT_PAUSED` or `STUDENT_UNPAUSED` with `related_event_id` pointing to the scheduled slot. It never updates the slot or writes to the legacy `meal_ledger` table. Subscription row locking serializes concurrent toggles; idempotency keys return the original event on retries.
 
+## Student dashboard (Phase 5)
+
+- \`/student-dashboard\` remains a server-rendered route protected by the trusted database \`student\` role.
+- The server fetches the active subscription, its mess details, meal settings, and the student's append-only event history through the authenticated Supabase client and existing RLS policies.
+- The active subscription panel shows its plan snapshot and progress. The projected end date is calculated with \`calculateSubscriptionLedgerSummary\` from the current IST service date; no \`end_date\` is stored.
+- The current-week ledger is built only from real \`SCHEDULED\` rows and their latest linked events. A slot without a \`SCHEDULED\` event is shown as awaiting scheduling; it is never fabricated or made pausable.
+- Pause/resume controls call \`toggleMealPauseForDashboard\`, which wraps the existing \`toggleMealPause\` Server Action and returns readable errors to the client. The database RPC remains authoritative for cutoff and slot-state validation.
+- Where subscription activation or scheduled-slot generation is not implemented, the dashboard shows an explicit empty state rather than fabricated data.
+
 ## Authentication and route protection
 
 - Email/password sign-up and sign-in execute through Next.js Server Actions and the server-side Supabase client.

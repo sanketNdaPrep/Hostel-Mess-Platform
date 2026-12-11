@@ -47,6 +47,17 @@
 - [ ] Generate scheduled meal-slot events from active subscription entitlements and weekly meal settings.
 - [ ] Define whether `OWNER_MARKED_NOT_SERVED` consumes entitlement before implementing owner meal marking.
 
+## Student dashboard UI (Phase 5)
+
+- [x] Fetch the signed-in student's active subscription and mess details on the server.
+- [x] Display plan details, entitlement, consumed/remaining balance, paused count, and dynamically projected end date.
+- [x] Show the current week from actual scheduled ledger rows; do not invent schedule entries.
+- [x] Add mobile-first pause/resume controls for eligible scheduled slots.
+- [x] Surface cutoff and slot errors in the dashboard without bypassing server validation.
+- [x] Keep mess discovery available below the subscription and ledger sections.
+- [ ] Implement subscription activation and scheduled-slot generation before testing the full student lifecycle with real data.
+- [ ] Add automated UI, Server Action, RLS, cutoff, concurrency, and idempotency tests.
+
 ## Still required before production use
 
 - [x] Add the student pause Server Action and validate input with Zod.

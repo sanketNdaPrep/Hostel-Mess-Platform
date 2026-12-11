@@ -14,6 +14,7 @@ import {
   Utensils,
 } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
+import { StudentMealLedger, type WeeklyMealDay } from '@/components/student-dashboard/student-meal-ledger'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -33,8 +34,31 @@ export type DiscoveryMess = {
   startingPriceMinor: number | null
 }
 
+export type StudentSubscriptionOverview = {
+  planName: string
+  messName: string
+  messLocation: string | null
+  startDate: string
+  entitledMeals: number | null
+  mealTypes: string[]
+  priceMinor: number | null
+  currencyCode: string | null
+  summary: {
+    consumedMeals: number
+    pausedMeals: number
+    remainingMeals: number | null
+    endDate: string | null
+    projectionAvailable: boolean
+  }
+}
+
 type MessDiscoveryProps = {
   messes: DiscoveryMess[]
+  studentName?: string | null
+  subscription?: StudentSubscriptionOverview | null
+  subscriptionLoadError?: boolean
+  weekDays?: WeeklyMealDay[]
+  ledgerLoadError?: boolean
   maxPriceInr: number | null
   loadError?: boolean
   planWarning?: boolean
@@ -52,6 +76,16 @@ function formatInr(priceMinor: number) {
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(priceMinor / 100)
+}
+
+function formatDate(isoDate: string) {
+  const parts = isoDate.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12)))
 }
 
 function foodLabel(foodType: FoodType) {
@@ -153,6 +187,11 @@ function MessCard({ mess }: { mess: DiscoveryMess }) {
 export function MessDiscovery({
   messes,
   maxPriceInr,
+  studentName = null,
+  subscription = null,
+  subscriptionLoadError = false,
+  weekDays = [],
+  ledgerLoadError = false,
   loadError = false,
   planWarning = false,
 }: MessDiscoveryProps) {
@@ -184,6 +223,11 @@ export function MessDiscovery({
     setFoodFilter('all')
     setMaxPrice(maxPriceInr)
   }
+
+  const consumed = subscription?.summary.consumedMeals ?? 0
+  const entitled = subscription?.entitledMeals ?? 0
+  const progress = entitled > 0 ? Math.min(100, (consumed / entitled) * 100) : 0
+  const greeting = studentName?.trim().split(/\s+/)[0]
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -223,10 +267,10 @@ export function MessDiscovery({
               Student discovery
             </div>
             <h1 className="text-3xl font-bold leading-tight tracking-[-0.045em] text-slate-950 sm:text-4xl lg:text-5xl">
-              Find your everyday table.
+              {greeting ? 'Welcome back, ' + greeting + '.' : 'Your meals, in one place.'}
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
-              Compare approved mess services, check their starting prices, and choose food that fits your routine.
+              Manage your subscription, review this week’s meals, and discover approved mess services.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-600 shadow-sm">
@@ -234,6 +278,110 @@ export function MessDiscovery({
             {messes.length} {messes.length === 1 ? 'listing' : 'listings'} available
           </div>
         </section>
+
+        <section aria-label="Subscription overview" className="mb-9 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
+          {subscription ? (
+            <>
+              <Card className="overflow-hidden border-slate-200/80 bg-white">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Current subscription</p>
+                    <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{subscription.planName}</h2>
+                    <p className="mt-1 text-sm font-medium text-slate-600">{subscription.messName}</p>
+                    {subscription.messLocation ? <p className="mt-1 text-xs text-slate-400">{subscription.messLocation}</p> : null}
+                  </div>
+                  <Badge variant="success">Active</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-4 px-5 py-4 sm:grid-cols-3 sm:px-6">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Started</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-800">{formatDate(subscription.startDate)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Meal entitlement</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-800">{subscription.entitledMeals === null ? 'Not set' : subscription.entitledMeals + ' meals'}</p>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Plan price</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-800">
+                      {subscription.priceMinor === null
+                        ? 'Not available'
+                        : subscription.currencyCode === 'INR' || !subscription.currencyCode
+                          ? formatInr(subscription.priceMinor)
+                          : subscription.currencyCode + ' ' + (subscription.priceMinor / 100).toFixed(2)}
+                    </p>
+                  </div>
+                </div>
+                <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 sm:px-6">
+                  <p className="text-xs text-slate-500">Included meals: {subscription.mealTypes.length > 0 ? subscription.mealTypes.join(', ') : 'Not specified'}</p>
+                </div>
+              </Card>
+              <Card className="flex flex-col justify-between border-slate-200/80 bg-white p-5 sm:p-6">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Ledger progress</p>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight text-slate-950 tabular-nums">{subscription.summary.remainingMeals === null ? '—' : subscription.summary.remainingMeals}</p>
+                      <p className="text-xs text-slate-500">Meals remaining</p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold tracking-tight text-slate-950 tabular-nums">{subscription.summary.consumedMeals}</p>
+                      <p className="text-xs text-slate-500">Marked served</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100" aria-label="Subscription consumption progress">
+                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: progress + '%' }} />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-400">{subscription.summary.pausedMeals} meals currently paused</p>
+                </div>
+                <div className="mt-5 border-t border-slate-100 pt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Projected end date</p>
+                  <p className="mt-1 text-lg font-bold text-slate-950">{subscription.summary.endDate ? formatDate(subscription.summary.endDate) : 'Not available yet'}</p>
+                  {!subscription.summary.projectionAvailable ? (
+                    <p className="mt-1 text-xs leading-5 text-slate-500">The projection will appear when subscription settings and ledger history are complete.</p>
+                  ) : (
+                    <p className="mt-1 text-xs text-slate-500">Calculated dynamically from your meal ledger.</p>
+                  )}
+                </div>
+              </Card>
+            </>
+          ) : (
+            <Card className="flex flex-col justify-between gap-5 border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:p-6 lg:col-span-2">
+              <div className="max-w-xl">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Your subscription</p>
+                <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{subscriptionLoadError ? 'Subscription details unavailable' : 'No active subscription yet'}</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  {subscriptionLoadError
+                    ? 'We could not retrieve your subscription. Please refresh the page to try again.'
+                    : 'Explore approved mess services below. Your meal balance and projected end date will appear here after an active subscription is created.'}
+                </p>
+              </div>
+              <Link href="#discover" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90">
+                Explore messes <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Card>
+          )}
+        </section>
+
+        <StudentMealLedger
+          days={weekDays}
+          hasSubscription={Boolean(subscription)}
+          hasConfiguredMeals={Boolean(subscription && subscription.mealTypes.some((meal) => ['breakfast', 'lunch', 'dinner'].includes(meal)))}
+          loadError={ledgerLoadError}
+        />
+
+        <section id="discover" aria-labelledby="discovery-heading">
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.19em] text-primary">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                Discover services
+              </div>
+              <h2 id="discovery-heading" className="text-2xl font-bold leading-tight tracking-[-0.04em] text-slate-950 sm:text-3xl">Find your everyday table.</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">Compare approved mess services, starting prices, and food preferences.</p>
+            </div>
+            <span className="text-xs font-medium text-slate-400">Verified listings only</span>
+          </div>
 
         <section
           aria-label="Mess filters"
@@ -347,7 +495,8 @@ export function MessDiscovery({
               </Card>
             )}
           </>
-        )}
+          )}
+        </section>
       </div>
     </main>
   )

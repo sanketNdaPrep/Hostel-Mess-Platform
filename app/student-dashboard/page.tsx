@@ -1,4 +1,12 @@
-import { MessDiscovery, type DiscoveryMess } from '@/components/discovery/mess-discovery'
+import { MessDiscovery, type DiscoveryMess, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
+import {
+  type WeeklyMealDay,
+  type WeeklyMealSlot,
+} from '@/components/student-dashboard/student-meal-ledger'
+import {
+  calculateSubscriptionLedgerSummary,
+  type MealType,
+} from '@/lib/ledger/subscription'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
@@ -8,25 +16,255 @@ type MessRow = Pick<
   'id' | 'name' | 'description' | 'location' | 'address_line' | 'city' | 'state' |
   'food_type' | 'cover_image_url' | 'created_at'
 >
-
 type ActivePlanPrice = Pick<Tables<'mess_plans'>, 'mess_id' | 'price_minor'>
+type ActiveSubscription = Pick<
+  Tables<'subscriptions'>,
+  'id' | 'plan_name' | 'start_date' | 'entitled_meals' | 'meal_types' |
+  'price_minor' | 'currency_code' | 'mess_id'
+>
+type LedgerEvent = Pick<
+  Tables<'meal_ledger_events'>,
+  'event_no' | 'id' | 'subscription_id' | 'meal_date' | 'meal_type' |
+  'event_type' | 'related_event_id'
+>
+type MealSetting = Pick<
+  Tables<'mess_meal_settings'>,
+  'meal_type' | 'available_days' | 'is_available' | 'cutoff_time'
+>
+type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>
 
-export default async function StudentDashboardPage() {
-  await requireRole('student')
-  const supabase = await createClient()
+function getIstDate(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const year = parts.find((part) => part.type === 'year')?.value
+  const month = parts.find((part) => part.type === 'month')?.value
+  const day = parts.find((part) => part.type === 'day')?.value
+  if (!year || !month || !day) throw new Error('Could not determine the current India service date.')
+  return year + '-' + month + '-' + day
+}
 
-  const { data: messData, error: messError } = await supabase
-    .from('messes')
-    .select('id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at')
-    .eq('status', 'approved')
-    .order('created_at', { ascending: false })
+function addDays(isoDate: string, amount: number): string {
+  const parts = isoDate.split('-').map(Number)
+  return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + amount))
+    .toISOString()
+    .slice(0, 10)
+}
 
-  if (messError) {
-    return <MessDiscovery messes={[]} maxPriceInr={null} loadError />
+function isoWeekday(isoDate: string): number {
+  const parts = isoDate.split('-').map(Number)
+  const day = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay()
+  return day === 0 ? 7 : day
+}
+
+function formatDate(isoDate: string, options: Intl.DateTimeFormatOptions): string {
+  const parts = isoDate.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-IN', {
+    ...options,
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12)))
+}
+
+function isMealType(value: string): value is MealType {
+  return value === 'breakfast' || value === 'lunch' || value === 'dinner'
+}
+
+function mealLabel(mealType: MealType): string {
+  if (mealType === 'breakfast') return 'Breakfast'
+  if (mealType === 'lunch') return 'Lunch'
+  return 'Dinner'
+}
+
+async function fetchLedgerEvents(
+  supabase: ServerSupabaseClient,
+  subscriptionId: string
+): Promise<{ events: LedgerEvent[]; error: boolean }> {
+  const allEvents: LedgerEvent[] = []
+  const pageSize = 1000
+  const maximumRows = 20000
+
+  for (let offset = 0; offset < maximumRows; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('meal_ledger_events')
+      .select('event_no, id, subscription_id, meal_date, meal_type, event_type, related_event_id')
+      .eq('subscription_id', subscriptionId)
+      .order('event_no', { ascending: true })
+      .range(offset, offset + pageSize - 1)
+
+    if (error) return { events: [], error: true }
+
+    const batch = (data ?? []) as LedgerEvent[]
+    allEvents.push(...batch)
+    if (batch.length < pageSize) return { events: allEvents, error: false }
   }
 
-  // Keep the query boundary explicit against the generated database row type.
-  const messRows = (messData ?? []) as MessRow[]
+  // Refuse to present an incomplete ledger as a valid balance or end-date projection.
+  return { events: [], error: true }
+}
+
+function buildCurrentWeek(
+  subscriptionId: string,
+  selectedMeals: MealType[],
+  settings: MealSetting[],
+  events: LedgerEvent[],
+  asOfDate: string
+): WeeklyMealDay[] {
+  const settingByMeal: Record<string, MealSetting> = {}
+  settings.forEach((setting) => {
+    settingByMeal[setting.meal_type] = setting
+  })
+
+  const scheduledBySlot: Record<string, LedgerEvent> = {}
+  const latestEventByScheduledId: Record<string, LedgerEvent> = {}
+  events.forEach((event) => {
+    if (event.event_type === 'SCHEDULED') {
+      scheduledBySlot[event.meal_date + '|' + event.meal_type] = event
+    }
+  })
+  events.forEach((event) => {
+    if (event.related_event_id) latestEventByScheduledId[event.related_event_id] = event
+  })
+
+  const monday = addDays(asOfDate, 1 - isoWeekday(asOfDate))
+  const days: WeeklyMealDay[] = []
+
+  for (let dayOffset = 0; dayOffset < 7; dayOffset += 1) {
+    const date = addDays(monday, dayOffset)
+    const dayOfWeek = isoWeekday(date)
+    const slots: WeeklyMealSlot[] = selectedMeals.map((mealType) => {
+      const setting = settingByMeal[mealType]
+      const scheduled = scheduledBySlot[date + '|' + mealType]
+      const latest = scheduled ? latestEventByScheduledId[scheduled.id] : undefined
+
+      let status: WeeklyMealSlot['status'] = 'awaiting_schedule'
+      if (date < asOfDate && !scheduled) {
+        status = 'no_service'
+      } else if (setting && (!setting.is_available || !setting.available_days.includes(dayOfWeek))) {
+        status = 'no_service'
+      } else if (scheduled) {
+        status = 'scheduled'
+        if (latest?.event_type === 'STUDENT_PAUSED') status = 'paused'
+        else if (latest?.event_type === 'OWNER_MARKED_SERVED') status = 'served'
+        else if (latest?.event_type === 'OWNER_MARKED_NOT_SERVED') status = 'not_served'
+        else if (latest?.event_type === 'DISPUTE_OPENED') status = 'disputed'
+        else if (latest?.event_type === 'DISPUTE_ADJUSTMENT') status = 'finalized'
+      }
+
+      return {
+        key: date + '|' + mealType,
+        subscriptionId,
+        mealDate: date,
+        mealType,
+        mealLabel: mealLabel(mealType),
+        status,
+        cutoffTime: setting?.cutoff_time ?? null,
+        canToggle:
+          Boolean(scheduled) &&
+          (status === 'scheduled' || status === 'paused') &&
+          date >= asOfDate,
+      }
+    })
+
+    days.push({
+      key: date,
+      date,
+      label: formatDate(date, { weekday: 'long', day: 'numeric', month: 'short' }),
+      slots,
+    })
+  }
+
+  return days
+}
+
+export default async function StudentDashboardPage() {
+  const user = await requireRole('student')
+  const supabase = await createClient()
+  const asOfDate = getIstDate()
+
+  const [profileResult, messResult, subscriptionResult] = await Promise.all([
+    supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('messes')
+      .select('id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('subscriptions')
+      .select('id, plan_name, start_date, entitled_meals, meal_types, price_minor, currency_code, mess_id')
+      .eq('student_id', user.id)
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  const activeSubscription = subscriptionResult.data as ActiveSubscription | null
+  let subscriptionOverview: StudentSubscriptionOverview | null = null
+  let weekDays: WeeklyMealDay[] = []
+  let ledgerLoadError = false
+
+  if (activeSubscription) {
+    const [messDetailsResult, ledgerResult, settingsResult] = await Promise.all([
+      supabase
+        .from('messes')
+        .select('name, address_line, location, city, state')
+        .eq('id', activeSubscription.mess_id)
+        .maybeSingle(),
+      fetchLedgerEvents(supabase, activeSubscription.id),
+      supabase
+        .from('mess_meal_settings')
+        .select('meal_type, available_days, is_available, cutoff_time')
+        .eq('mess_id', activeSubscription.mess_id),
+    ])
+
+    ledgerLoadError = Boolean(ledgerResult.error || settingsResult.error)
+    const events = ledgerResult.events
+    const settings = (settingsResult.data ?? []) as MealSetting[]
+    const mealTypes = (activeSubscription.meal_types ?? []).filter(
+      (mealType, index, values) => isMealType(mealType) && values.indexOf(mealType) === index
+    )
+
+    const summary = ledgerLoadError
+      ? {
+          consumedMeals: 0,
+          pausedMeals: 0,
+          remainingMeals: null,
+          endDate: null,
+          projectionAvailable: false,
+        }
+      : calculateSubscriptionLedgerSummary({
+          subscription: activeSubscription,
+          events,
+          settings,
+          asOfDate,
+        })
+
+    const messDetails = messDetailsResult.data
+    const locationParts = [
+      messDetails?.address_line ?? messDetails?.location,
+      messDetails?.city,
+      messDetails?.state,
+    ].filter((part): part is string => Boolean(part && part.trim()))
+
+    subscriptionOverview = {
+      planName: activeSubscription.plan_name,
+      messName: messDetails?.name ?? 'Mess details unavailable',
+      messLocation: locationParts.length > 0 ? locationParts.join(', ') : null,
+      startDate: activeSubscription.start_date,
+      entitledMeals: activeSubscription.entitled_meals,
+      mealTypes: activeSubscription.meal_types ?? [],
+      priceMinor: activeSubscription.price_minor,
+      currencyCode: activeSubscription.currency_code,
+      summary,
+    }
+
+    weekDays = buildCurrentWeek(activeSubscription.id, mealTypes, settings, events, asOfDate)
+  }
+
+  const messRows = (messResult.data ?? []) as MessRow[]
   const messIds = messRows.map((mess) => mess.id)
   const { data: planData, error: planError } =
     messIds.length > 0
@@ -72,7 +310,13 @@ export default async function StudentDashboardPage() {
     <MessDiscovery
       messes={messes}
       maxPriceInr={maxPriceInr}
+      loadError={Boolean(messResult.error)}
       planWarning={Boolean(planError)}
+      studentName={profileResult.data?.full_name ?? null}
+      subscription={subscriptionOverview}
+      subscriptionLoadError={Boolean(subscriptionResult.error)}
+      weekDays={weekDays}
+      ledgerLoadError={ledgerLoadError}
     />
   )
 }

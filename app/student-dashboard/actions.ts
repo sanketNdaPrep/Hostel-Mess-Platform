@@ -104,3 +104,28 @@ export async function toggleMealPause(formData: FormData): Promise<{
 
   return { eventId }
 }
+
+
+export type MealPauseActionResult =
+  | { success: true; eventId: string }
+  | { success: false; message: string }
+
+/**
+ * Dashboard wrapper: returns expected errors as data so the student stays on the page.
+ * The underlying action still performs all validation and the database enforces cutoff.
+ */
+export async function toggleMealPauseForDashboard(
+  formData: FormData
+): Promise<MealPauseActionResult> {
+  try {
+    const result = await toggleMealPause(formData)
+    return { success: true, eventId: result.eventId }
+  } catch (error) {
+    return {
+      success: false,
+      message: error instanceof Error
+        ? error.message
+        : 'The meal pause could not be updated. Please try again.',
+    }
+  }
+}
