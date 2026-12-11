@@ -73,6 +73,19 @@
 - [ ] Add owner served/dispute integration tests using real student, subscription, and scheduled-slot fixtures.
 - [ ] Implement owner not-served marking and decide its entitlement treatment.
 
+## Polish, loading states, and animation (Phase 7)
+
+- [x] Add a reusable shadcn-style `Skeleton` component.
+- [x] Replace student dashboard loading placeholders with a layout-matched Skeleton view.
+- [x] Replace owner dashboard loading placeholders with a layout-matched Skeleton view.
+- [x] Add short Motion entrance transitions to both dashboards.
+- [x] Respect the system reduced-motion preference through Motion configuration and layout guards.
+- [x] Animate discovery result exit/reordering and owner mess/roster layout changes.
+- [x] Add `tailwindcss-motion` fade presets to student and owner dashboard cards.
+- [x] Review and preserve professional no-subscription, no-schedule, no-listing, filter-empty, and load-error states.
+- [x] Verify Vercel production build, including lint/type checks and all 11 static pages.
+- [ ] Complete manual mobile/accessibility review with real student and owner accounts.
+
 ## Still required before production use
 
 - [x] Add the student pause Server Action and validate input with Zod.

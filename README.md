@@ -8,6 +8,7 @@ A hostel mess and tiffin discovery platform for students and mess owners. The pr
 
 - Next.js 14 App Router
 - React 18 and TypeScript (strict)
+- Tailwind CSS 3.4.17 with `tailwindcss-motion`; Motion for React interactions
 - Supabase PostgreSQL, Auth, RLS, and `@supabase/ssr`
 - Vercel deployment
 
@@ -57,7 +58,7 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 
 ## Remaining work
 
-The student dashboard shows the active subscription projection, current-week ledger, pause/resume controls, and mess discovery. The owner dashboard shows the next configured service for each owned mess, counts real scheduled students excluding paused slots, and lets owners mark meals served. Serving a paused meal atomically opens a dispute. Owner reads of student names are limited to active students subscribed to the owner's own mess. Subscription activation, scheduled-slot generation, owner-not-served marking, and dispute resolution still require separate implementation and testing. Numeric ratings are not shown because a review/rating system does not exist yet. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
+The student dashboard shows the active subscription projection, weekly ledger, pause/resume controls, and mess discovery. The owner dashboard shows the next configured service, real scheduled headcount excluding paused students, and per-student served verification; marking a paused meal served automatically opens a dispute. Both dashboards now have layout-matched Skeleton loading states, polished empty/error panels, reduced-motion-aware Motion entrances and list transitions, and card fade presets via `tailwindcss-motion`. Subscription activation, scheduled-slot generation, owner-not-served marking, and dispute resolution still require separate implementation and testing. Numeric ratings are not shown because a review/rating system does not exist yet. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
 
 ## Repository
 

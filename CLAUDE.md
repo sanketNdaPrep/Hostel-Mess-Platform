@@ -68,6 +68,7 @@ You have access to the following tools. You MUST use them:
 - **Icons:** `Lucide React` only.
 - **Styling:** Tailwind CSS, **mobile-first** (~375px screen first).
 - **Animations:** `motion` for React interactions and `tailwindcss-motion` for simple CSS effects. Respect `prefers-reduced-motion`.
+- **Tailwind compatibility:** keep Tailwind CSS pinned at `3.4.17` while using `tailwindcss-motion@1.1.1`; verify plugin compatibility before upgrading the Tailwind patch version.
 - **Complex UI:** Use the **21st.dev Magic MCP** to generate complex UI cards, then adapt to design tokens.
 - **Accessibility:** Keyboard-navigable, proper labels, tap targets of at least 44px on mobile.
 - **States:** Every data-driven view needs loading, empty, and error states.
@@ -196,6 +197,8 @@ For each feature:
 - `markMealServedForDashboard` calls the public `SECURITY INVOKER` RPC `mark_meal_served`. The internal `private.mark_meal_served` function rechecks owner role, mess ownership, active subscription, configured meal availability, service date, and scheduled slot.
 - If the latest slot state is `STUDENT_PAUSED`, the function atomically appends `OWNER_MARKED_SERVED`, creates an OPEN dispute, and appends `DISPUTE_OPENED`. It serializes against student pause requests by locking the same subscription row and returns an idempotent result on retry.
 - Owner reads of student names are restricted by the combined `profiles_select_own_or_active_mess_students` policy. Do not broaden this to all profiles.
+- Student and owner dashboards have layout-matched Skeleton loading states, short Motion page entrances, Motion layout transitions for changing lists, and `tailwindcss-motion` card fades. Motion honours `prefers-reduced-motion`; loading and empty states do not fabricate database records.
+- Tailwind CSS is pinned to `3.4.17` for compatibility with `tailwindcss-motion@1.1.1`; verify the plugin before upgrading the patch release.
 - Subscription activation, scheduled slot generation, owner not-served marking, and complete dispute resolution are not yet implemented. Empty UI states are used when records do not exist; do not imply those workflows work.
 - Do not imply these workflows work until they are implemented and tested independently.
 - Keep changes feature-sized and follow the NEXT rule. Never modify unrelated applications or repositories.

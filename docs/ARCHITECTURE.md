@@ -59,6 +59,16 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - The student pause RPC and owner served RPC lock the same subscription row. When the latest slot state is `STUDENT_PAUSED`, the owner operation atomically appends `OWNER_MARKED_SERVED`, creates an OPEN row in `disputes`, and appends `DISPUTE_OPENED`. Idempotency protects retries.
 - Owners may read a student's profile only when that student has an active subscription to one of the owner's messes. This is combined with the profile self-read rule in a single SELECT policy.
 
+## Dashboard polish and motion (Phase 7)
+
+- A shared `components/ui/skeleton.tsx` provides the shadcn-style pulse placeholder used by route-level `loading.tsx` files.
+- `/student-dashboard` and `/owner-dashboard` loading screens follow the structure of their respective data views and use `aria-busy`/accessible loading labels.
+- Both dashboards use Motion for a short opacity/vertical entrance. `MotionConfig reducedMotion="user"` respects the OS preference.
+- Student discovery filtering uses `AnimatePresence` and layout-position transitions so cards exit/reflow smoothly. Owner mess cards and student rows use position-only layout transitions. Frequent meal action controls are not animated.
+- Dashboard cards and empty/error panels use the `motion-preset-fade` and `motion-duration-200` utilities from `tailwindcss-motion`.
+- `tailwindcss` is pinned to `3.4.17` because `tailwindcss-motion@1.1.1` fails its `flattenColorPalette` import on the project's prior `3.4.19` build. Do not upgrade this patch version without verifying the plugin compatibility.
+- Empty states remain truthful: they explain when subscriptions, scheduled rows, meal settings, or approved listings are missing rather than inventing records.
+
 ## Authentication and route protection
 
 - Email/password sign-up and sign-in execute through Next.js Server Actions and the server-side Supabase client.
@@ -89,7 +99,7 @@ The schema and student pause cutoff RPC are implemented. Pure progress and proje
 
 ## Migration discipline
 
-The live Supabase project has seven migrations recorded. Their matching files under `supabase/migrations` are the schema source of truth. New schema changes must be added as new timestamped migrations, applied to a development/test environment first when available, verified with SQL checks and Supabase advisors, and committed with generated database types.
+The live Supabase project has ten migrations recorded. Their matching files under `supabase/migrations` are the schema source of truth. New schema changes must be added as new timestamped migrations, applied to a development/test environment first when available, verified with SQL checks and Supabase advisors, and committed with generated database types.
 
 ## Roles and onboarding
 
