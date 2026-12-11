@@ -148,6 +148,35 @@ For each feature:
 
 ## 7. Communication Style
 
-- Be concise and plain. Explain unfamiliar concepts in simple language.
+- Be concise and plain. Explain unfamiliar concepts in simple terms.
 - Flag risks (security, data loss, irreversible migrations) before acting.
 - Never claim something was built, tested, or pushed unless it actually was.
+
+
+---
+
+## 8. Current Foundation State (2026-12-11)
+
+### Connected project
+- Supabase project ref: `grrwawuqospxsulwiavy` (`hostel-mess-platform`).
+- Matching schema migrations are tracked in `supabase/migrations`.
+- Current database types are in `types/database.ts`; regenerate after every schema change.
+
+### Canonical tables and rules
+- `meal_ledger` is a legacy table retained for compatibility. Do not add new writes to it.
+- `meal_ledger_events` is the canonical append-only event stream. Never update, delete, or truncate it.
+- `mess_plans` stores purchasable plan definitions.
+- `mess_meal_settings` stores each meal's configured cutoff and availability.
+- `disputes` stores persistent disputes. Resolution must append an adjustment event.
+- There is no subscription `end_date` column. Do not add one.
+
+### Auth and keys
+- Frontend environment uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Never put a Supabase secret/service-role key in `NEXT_PUBLIC_*`, browser bundles, Git, or client components.
+- New accounts are always created as `student`; owner/admin promotion is a trusted admin-only operation.
+- Never authorize using user-editable `raw_user_meta_data`.
+
+### Current implementation limits
+- The database schema foundation is present, but authentication screens/session middleware, transactional meal actions, scheduled slot generation, subscription progress/end-date calculation, and complete dispute resolution are not yet implemented.
+- Do not imply these workflows work until they are implemented and tested independently.
+- Keep changes feature-sized and follow the NEXT rule. Never modify unrelated applications or repositories.

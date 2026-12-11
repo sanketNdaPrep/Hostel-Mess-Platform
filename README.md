@@ -1,50 +1,57 @@
 # Hostel Mess Platform
 
-A Next.js application for a hostel mess meal-ledger and discovery platform, backed by Supabase.
+A hostel mess and tiffin discovery platform for students and mess owners. The product's core is a two-way verified Meal Ledger for breakfast, lunch, and dinner.
 
-## Tech stack
+> **Project status:** foundation stage. The existing home page is a connectivity placeholder, not the finished product UI.
 
-- Next.js 14 (App Router)
-- React 18 and TypeScript
-- Supabase JavaScript client with `@supabase/ssr`
+## Stack
 
-## Getting started
+- Next.js 14 App Router
+- React 18 and TypeScript (strict)
+- Supabase PostgreSQL, Auth, RLS, and SSR clients
+- Vercel deployment
 
-1. Install dependencies:
+## Supabase project
 
-   ```bash
-   npm install
-   ```
+- Project: `hostel-mess-platform`
+- Ref: `grrwawuqospxsulwiavy`
+- Region: `ap-southeast-1`
 
-2. Create a local `.env.local` file in the project root:
+The database already had `profiles`, `messes`, `subscriptions`, and a legacy `meal_ledger` table. The foundation adds mess plans, per-meal settings, an append-only event ledger, and persistent disputes.
 
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
+### Local setup
 
-3. Start the development server:
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local`.
+3. Add the project URL and **publishable key** from the Supabase dashboard.
+4. Run `npm run dev`.
+5. Run `npm run build` before proposing or merging application changes.
 
-   ```bash
-   npm run dev
-   ```
+Only publishable keys belong in public application configuration. A Supabase secret/service-role key must remain server-only and must never use a `NEXT_PUBLIC_*` variable.
 
-4. Open [http://localhost:3000](http://localhost:3000).
+### Database migrations
 
-## Supabase
+The live database has the following migration history. The matching SQL files are committed under `supabase/migrations`:
 
-The app uses the Supabase SSR helpers in `utils/supabase/server.ts` and `utils/supabase/client.ts`. The home page currently attempts to read the `messes` table, so that table and its access policies must exist in the connected Supabase project for the query to succeed.
+1. `20261211134116_hostel_mess_platform_foundation.sql`
+2. `20261211134156_harden_default_grants_and_profile_timestamps.sql`
+3. `20261211134231_index_remaining_foreign_keys.sql`
 
-Use only the public/anon key in `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Never expose a Supabase service-role key in browser code or commit secrets to this repository.
+The first migration preserves the legacy tables and adds new tables. The legacy `meal_ledger` table remains for compatibility; new meal activity must use `meal_ledger_events`. Never add a stored subscription `end_date`: expiry must be derived from meal entitlement and ledger activity by a single server/database source of truth.
 
-## Available scripts
+## Product invariants
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the local development server |
-| `npm run build` | Create a production build |
-| `npm run start` | Start the production server |
+- Students can pause a specific meal only before the configured server-side cutoff.
+- Owners cannot mark a student as served when that meal was paused.
+- A meal is settled only when student intent and owner action agree.
+- Meal history is append-only. Corrections and dispute resolutions append events; they do not rewrite history.
+- All cutoff decisions use PostgreSQL/server time. Persist timestamps in UTC and use `Asia/Kolkata` for local service-day rules and display.
+- User-editable Auth metadata must never grant owner or admin privileges.
 
-## Project status
+## Important next work
 
-This repository is the source of truth for the Hostel Mess Platform. Update this document as the app's features, setup requirements, and deployment workflow evolve.
+The schema foundation is in place, but workflows are not yet implemented. Authentication/session refresh, trusted role provisioning, subscription activation, scheduled meal-slot generation, cutoff-enforced pause/serve functions, end-date calculation, and full dispute resolution need their own tested features. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
+
+## Repository
+
+This repository is the source of truth for the Hostel Mess Platform. Do not build unrelated projects in this repository.
