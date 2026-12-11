@@ -161,10 +161,10 @@ export function calculateSubscriptionLedgerSummary(
   const pausedSlotIds = new Set<string>()
   const consumedSlotIds = new Set<string>()
 
-  for (const [scheduledId, state] of latestStateBySlotId) {
+  latestStateBySlotId.forEach((state, scheduledId) => {
     if (state === 'STUDENT_PAUSED') pausedSlotIds.add(scheduledId)
     if (state === 'OWNER_MARKED_SERVED') consumedSlotIds.add(scheduledId)
-  }
+  })
 
   const consumedMeals = Math.min(entitledMeals, consumedSlotIds.size)
   const pausedMeals = pausedSlotIds.size
