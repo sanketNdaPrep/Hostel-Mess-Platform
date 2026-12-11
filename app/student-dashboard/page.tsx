@@ -1,12 +1,21 @@
 import { MessDiscovery, type DiscoveryMess } from '@/components/discovery/mess-discovery'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
+import type { Tables } from '@/types/database'
+
+type MessRow = Pick<
+  Tables<'messes'>,
+  'id' | 'name' | 'description' | 'location' | 'address_line' | 'city' | 'state' |
+  'food_type' | 'cover_image_url' | 'created_at'
+>
+
+type ActivePlanPrice = Pick<Tables<'mess_plans'>, 'mess_id' | 'price_minor'>
 
 export default async function StudentDashboardPage() {
   await requireRole('student')
   const supabase = await createClient()
 
-  const { data: messRows, error: messError } = await supabase
+  const { data: messData, error: messError } = await supabase
     .from('messes')
     .select('id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at')
     .eq('status', 'approved')
@@ -16,8 +25,10 @@ export default async function StudentDashboardPage() {
     return <MessDiscovery messes={[]} maxPriceInr={null} loadError />
   }
 
-  const messIds = (messRows ?? []).map((mess) => mess.id)
-  const { data: plans, error: planError } =
+  // Keep the query boundary explicit against the generated database row type.
+  const messRows = (messData ?? []) as MessRow[]
+  const messIds = messRows.map((mess) => mess.id)
+  const { data: planData, error: planError } =
     messIds.length > 0
       ? await supabase
           .from('mess_plans')
@@ -25,17 +36,18 @@ export default async function StudentDashboardPage() {
           .in('mess_id', messIds)
           .eq('is_active', true)
           .eq('currency_code', 'INR')
-      : { data: [], error: null }
+      : { data: [] as ActivePlanPrice[], error: null }
 
+  const plans = (planData ?? []) as ActivePlanPrice[]
   const startingPrices = new Map<string, number>()
-  for (const plan of plans ?? []) {
+  for (const plan of plans) {
     const current = startingPrices.get(plan.mess_id)
     if (current === undefined || plan.price_minor < current) {
       startingPrices.set(plan.mess_id, plan.price_minor)
     }
   }
 
-  const messes: DiscoveryMess[] = (messRows ?? []).map((mess) => ({
+  const messes: DiscoveryMess[] = messRows.map((mess) => ({
     id: mess.id,
     name: mess.name,
     description: mess.description,
