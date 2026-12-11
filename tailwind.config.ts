@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss'
+import motion from 'tailwindcss-motion'
 
 const config: Config = {
   darkMode: ['class'],
@@ -54,7 +55,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [motion],
 }
 
 export default config

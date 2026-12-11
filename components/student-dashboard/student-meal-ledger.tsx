@@ -144,7 +144,7 @@ export function StudentMealLedger({
       ) : null}
 
       {!hasSubscription ? (
-        <Card className="flex flex-col items-center px-6 py-10 text-center">
+        <Card className="flex flex-col items-center px-6 py-10 text-center motion-preset-fade motion-duration-200">
           <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-600">
             <Utensils className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -154,14 +154,14 @@ export function StudentMealLedger({
           </p>
         </Card>
       ) : !hasConfiguredMeals ? (
-        <Card className="px-6 py-10 text-center">
+        <Card className="px-6 py-10 text-center motion-preset-fade motion-duration-200">
           <h3 className="font-semibold text-slate-900">No meal types configured</h3>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Your subscription does not currently include a recognised meal type.
           </p>
         </Card>
       ) : days.every((day) => day.slots.length === 0) ? (
-        <Card className="px-6 py-10 text-center">
+        <Card className="px-6 py-10 text-center motion-preset-fade motion-duration-200">
           <h3 className="font-semibold text-slate-900">No meal slots this week</h3>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             The mess has not generated meal schedule records for this week yet. Pause controls appear once a slot is scheduled.
@@ -170,7 +170,7 @@ export function StudentMealLedger({
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {days.map((day) => (
-            <Card key={day.key} className="overflow-hidden border-slate-200/80 bg-white">
+            <Card key={day.key} className="overflow-hidden border-slate-200/80 bg-white motion-preset-fade motion-duration-200">
               <div className="border-b border-slate-100 px-4 py-3">
                 <h3 className="text-sm font-bold text-slate-900">{day.label}</h3>
               </div>

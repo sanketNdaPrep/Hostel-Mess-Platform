@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import {
   ArrowUpRight,
   Leaf,
@@ -114,7 +114,7 @@ function MessCard({ mess }: { mess: DiscoveryMess }) {
       whileTap={shouldReduceMotion ? undefined : { scale: 0.995 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
-      <Card className="group h-full overflow-hidden border-slate-200/80 bg-white transition-shadow duration-200 hover:shadow-xl hover:shadow-slate-900/5">
+      <Card className="group h-full overflow-hidden border-slate-200/80 bg-white transition-shadow duration-200 hover:shadow-xl hover:shadow-slate-900/5 motion-preset-fade motion-duration-200">
         <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-emerald-100 via-teal-50 to-slate-100">
           {mess.coverImageUrl ? (
             <Image
@@ -195,6 +195,7 @@ export function MessDiscovery({
   loadError = false,
   planWarning = false,
 }: MessDiscoveryProps) {
+  const shouldReduceMotion = useReducedMotion() !== false
   const [foodFilter, setFoodFilter] = useState<FoodFilter>('all')
   const [maxPrice, setMaxPrice] = useState<number | null>(maxPriceInr)
 
@@ -230,7 +231,13 @@ export function MessDiscovery({
   const greeting = studentName?.trim().split(/\s+/)[0]
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <MotionConfig reducedMotion="user">
+    <motion.main
+      className="min-h-screen bg-background text-foreground"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+    >
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-3 no-underline">
@@ -282,7 +289,7 @@ export function MessDiscovery({
         <section aria-label="Subscription overview" className="mb-9 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
           {subscription ? (
             <>
-              <Card className="overflow-hidden border-slate-200/80 bg-white">
+              <Card className="overflow-hidden border-slate-200/80 bg-white motion-preset-fade motion-duration-200">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Current subscription</p>
@@ -316,7 +323,7 @@ export function MessDiscovery({
                   <p className="text-xs text-slate-500">Included meals: {subscription.mealTypes.length > 0 ? subscription.mealTypes.join(', ') : 'Not specified'}</p>
                 </div>
               </Card>
-              <Card className="flex flex-col justify-between border-slate-200/80 bg-white p-5 sm:p-6">
+              <Card className="flex flex-col justify-between border-slate-200/80 bg-white p-5 sm:p-6 motion-preset-fade motion-duration-200">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Ledger progress</p>
                   <div className="mt-3 grid grid-cols-2 gap-3">
@@ -346,7 +353,7 @@ export function MessDiscovery({
               </Card>
             </>
           ) : (
-            <Card className="flex flex-col justify-between gap-5 border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:p-6 lg:col-span-2">
+            <Card className="flex flex-col justify-between gap-5 border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:p-6 lg:col-span-2 motion-preset-fade motion-duration-200">
               <div className="max-w-xl">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Your subscription</p>
                 <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">{subscriptionLoadError ? 'Subscription details unavailable' : 'No active subscription yet'}</h2>
@@ -438,7 +445,7 @@ export function MessDiscovery({
         </section>
 
         {loadError ? (
-          <Card className="flex flex-col items-center px-6 py-14 text-center">
+          <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
             <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-700">
               <Search className="h-6 w-6" aria-hidden="true" />
             </div>
@@ -468,10 +475,26 @@ export function MessDiscovery({
 
             {filteredMesses.length > 0 ? (
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredMesses.map((mess) => <MessCard key={mess.id} mess={mess} />)}
+                <AnimatePresence initial={false} mode="popLayout">
+                  {filteredMesses.map((mess) => (
+                    <motion.div
+                      key={mess.id}
+                      className="h-full"
+                      layout={shouldReduceMotion ? false : 'position'}
+                      exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -6 }}
+                      transition={{
+                        layout: { duration: 0.18, ease: [0.23, 1, 0.32, 1] },
+                        opacity: { duration: 0.14 },
+                        y: { duration: 0.14 },
+                      }}
+                    >
+                      <MessCard mess={mess} />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
               </div>
             ) : messes.length > 0 ? (
-              <Card className="flex flex-col items-center px-6 py-14 text-center">
+              <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
                 <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-500">
                   <Search className="h-6 w-6" aria-hidden="true" />
                 </div>
@@ -484,7 +507,7 @@ export function MessDiscovery({
                 </Button>
               </Card>
             ) : (
-              <Card className="flex flex-col items-center px-6 py-14 text-center">
+              <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
                 <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-primary">
                   <Utensils className="h-6 w-6" aria-hidden="true" />
                 </div>
@@ -498,6 +521,7 @@ export function MessDiscovery({
           )}
         </section>
       </div>
-    </main>
+    </motion.main>
+    </MotionConfig>
   )
 }

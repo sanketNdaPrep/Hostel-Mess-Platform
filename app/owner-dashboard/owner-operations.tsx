@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Utensils, UtensilsCrossed, Users } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
 import { markMealServedForDashboard } from '@/app/owner-dashboard/actions'
@@ -59,6 +60,7 @@ function statusVariant(status: OwnerStudentStatus): 'success' | 'danger' | 'mute
 }
 
 export function OwnerOperationsDashboard({ ownerName, messes, loadError = false }: OwnerOperationsProps) {
+  const shouldReduceMotion = useReducedMotion() !== false
   const router = useRouter()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ key: string; message: string; error: boolean } | null>(null)
@@ -98,7 +100,13 @@ export function OwnerOperationsDashboard({ ownerName, messes, loadError = false 
   }
 
   return (
-    <main className="min-h-screen bg-[#f3f7f7] text-slate-900">
+    <MotionConfig reducedMotion="user">
+    <motion.main
+      className="min-h-screen bg-[#f3f7f7] text-slate-900"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+    >
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-3 no-underline">
@@ -134,17 +142,17 @@ export function OwnerOperationsDashboard({ ownerName, messes, loadError = false 
 
         {messes.length > 0 ? (
           <section aria-label="Live operations summary" className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Card className="p-4 sm:p-5">
+            <Card className="p-4 sm:p-5 motion-preset-fade motion-duration-200">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><Users className="h-4 w-4 text-primary" aria-hidden="true" /> Live headcount</div>
               <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-950">{liveHeadcount}</p>
               <p className="mt-1 text-[11px] text-slate-400">Scheduled students, excluding pauses</p>
             </Card>
-            <Card className="p-4 sm:p-5">
+            <Card className="p-4 sm:p-5 motion-preset-fade motion-duration-200">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" /> Paused meals</div>
               <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-950">{pausedCount}</p>
               <p className="mt-1 text-[11px] text-slate-400">Not included in active headcount</p>
             </Card>
-            <Card className="col-span-2 p-4 sm:col-span-1 sm:p-5">
+            <Card className="col-span-2 p-4 sm:col-span-1 sm:p-5 motion-preset-fade motion-duration-200">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><UtensilsCrossed className="h-4 w-4 text-primary" aria-hidden="true" /> Your messes</div>
               <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-950">{messes.length}</p>
               <p className="mt-1 text-[11px] text-slate-400">Owner-managed listings</p>
@@ -153,7 +161,7 @@ export function OwnerOperationsDashboard({ ownerName, messes, loadError = false 
         ) : null}
 
         {messes.length === 0 ? (
-          <Card className="flex flex-col items-center px-6 py-14 text-center">
+          <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
             <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-primary"><Utensils className="h-6 w-6" aria-hidden="true" /></div>
             <h2 className="text-lg font-bold text-slate-900">No mess listing connected yet</h2>
             <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">Once a mess listing is registered to your verified owner account, live headcount and meal verification will appear here.</p>
@@ -166,7 +174,13 @@ export function OwnerOperationsDashboard({ ownerName, messes, loadError = false 
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {messes.map((mess) => (
-                <Card key={mess.id} className="overflow-hidden border-slate-200/80 bg-white">
+                <motion.div
+                  key={mess.id}
+                  className="h-full"
+                  layout={shouldReduceMotion ? false : 'position'}
+                  transition={{ layout: { duration: 0.18, ease: [0.23, 1, 0.32, 1] } }}
+                >
+                <Card className="h-full overflow-hidden border-slate-200/80 bg-white motion-preset-fade motion-duration-200">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
                     <div className="min-w-0"><h3 className="truncate text-lg font-bold tracking-tight text-slate-950">{mess.name}</h3>{mess.address ? <p className="mt-1 text-xs text-slate-500">{mess.address}</p> : null}</div>
                     <Badge variant={mess.status === 'approved' ? 'success' : 'muted'}>{mess.status === 'approved' ? 'Approved' : 'Listing ' + (mess.status ?? 'pending')}</Badge>
@@ -192,7 +206,7 @@ export function OwnerOperationsDashboard({ ownerName, messes, loadError = false 
                             {mess.nextMeal.students.map((student) => {
                               const isPending = pendingKey === student.key
                               return (
-                                <div key={student.key} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                                <motion.div key={student.key} layout={shouldReduceMotion ? false : "position"} transition={{ layout: { duration: 0.16, ease: [0.23, 1, 0.32, 1] } }} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
                                   <div className="min-w-0">
                                     <p className="truncate text-sm font-semibold text-slate-900">{student.studentName}</p>
                                     <p className="mt-0.5 truncate text-xs text-slate-500">{student.planName}</p>
@@ -210,7 +224,7 @@ export function OwnerOperationsDashboard({ ownerName, messes, loadError = false 
                                   ) : student.status === 'served' ? (
                                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Verified</span>
                                   ) : student.status === 'disputed' ? <span className="text-xs font-semibold text-rose-700">Review required</span> : null}
-                                </div>
+                                </motion.div>
                               )
                             })}
                           </div>
@@ -231,11 +245,13 @@ export function OwnerOperationsDashboard({ ownerName, messes, loadError = false 
                     </div>
                   )}
                 </Card>
+                </motion.div>
               ))}
             </div>
           </section>
         )}
       </div>
-    </main>
+    </motion.main>
+    </MotionConfig>
   )
 }
