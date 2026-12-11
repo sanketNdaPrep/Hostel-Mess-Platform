@@ -36,15 +36,26 @@
 - [ ] Add owner listing edit and image-upload workflow; configure Supabase Storage policies before managed uploads.
 - [ ] Add a student review model and trusted aggregate ratings before displaying numeric stars.
 
+## Meal ledger backend (Phase 4)
+
+- [x] Added append-only `STUDENT_UNPAUSED` events so the student pause control can toggle without editing history.
+- [x] Added the `toggleMealPause` Server Action with Zod validation and a trusted student-role check.
+- [x] Added a narrowly granted security-definer RPC that validates the student's active subscription, selected meal, mess availability, scheduled slot, and IST cutoff using database time.
+- [x] Added idempotency-key handling and a unique scheduled-slot index.
+- [x] Added pure TypeScript progress and projected end-date helpers under `lib/ledger`; no `end_date` is stored.
+- [ ] Connect the projection helper to a subscription detail/progress screen once subscription activation exists.
+- [ ] Generate scheduled meal-slot events from active subscription entitlements and weekly meal settings.
+- [ ] Define whether `OWNER_MARKED_NOT_SERVED` consumes entitlement before implementing owner meal marking.
+
 ## Still required before production use
 
-- [ ] Add server-only mutation helpers; validate input with Zod.
+- [x] Add the student pause Server Action and validate input with Zod.
 - [ ] Implement subscription purchase/activation with immutable plan snapshots.
 - [ ] Generate scheduled meal slots from mess settings and the purchased meal types.
-- [ ] Implement the student pause transaction; reject requests after the database-calculated cutoff.
+- [x] Implement the student pause/unpause transaction; reject toggles after the database-calculated IST cutoff.
 - [ ] Implement owner served/not-served marking and reject serving a paused slot.
-- [ ] Implement current slot-state derivation from append-only events.
-- [ ] Implement the single subscription progress/expiry calculation. Do not persist `end_date`.
+- [x] Implement current pause/unpause/served slot-state derivation in the pure ledger helper.
+- [x] Implement the pure subscription progress and projected end-date calculation. Do not persist `end_date`.
 - [ ] Implement dispute creation and resolution as a transaction that appends the adjustment event.
 - [ ] Decide whether the ledger needs realtime updates; enable publication only after RLS and event payloads are reviewed.
 - [ ] Define storage buckets and policies before uploading mess/profile images.

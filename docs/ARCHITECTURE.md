@@ -24,12 +24,21 @@ The canonical event stream currently accepts:
 
 - `SCHEDULED`
 - `STUDENT_PAUSED`
+- `STUDENT_UNPAUSED`
 - `OWNER_MARKED_SERVED`
 - `OWNER_MARKED_NOT_SERVED`
 - `DISPUTE_OPENED`
 - `DISPUTE_ADJUSTMENT`
 
 A slot is identified by subscription, service date, and meal type. Events are ordered by the database-generated `event_no`; client time is not authoritative. Update, delete, and truncate are blocked on the canonical event table, including for the service role. Use compensating events for corrections.
+
+## Student pause mutation
+
+- The student action is `app/student-dashboard/actions.ts::toggleMealPause`; it validates the submitted subscription, ISO date, and meal type with Zod, then requires the trusted `student` role.
+- It calls `public.toggle_meal_pause` through the authenticated Supabase SSR client. It does not use the service-role key.
+- The RPC is `SECURITY DEFINER` with an empty search path and EXECUTE granted only to `authenticated`. It revalidates `auth.uid()`, the student's subscription ownership and active status, the profile role, the purchased meal type, mess availability and ISO weekday, and existence of exactly one scheduled slot.
+- Cutoff is computed from the stored `cutoff_time` and requested service date in `Asia/Kolkata`, compared with PostgreSQL `clock_timestamp()` after the subscription row lock is acquired. A passed cutoff raises `MEAL_CUTOFF_PASSED` and appends nothing.
+- The function appends either `STUDENT_PAUSED` or `STUDENT_UNPAUSED` with `related_event_id` pointing to the scheduled slot. It never updates the slot or writes to the legacy `meal_ledger` table. Subscription row locking serializes concurrent toggles; idempotency keys return the original event on retries.
 
 ## Authentication and route protection
 
@@ -57,11 +66,11 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - Enforce cutoffs using database/server time, not a client-provided timestamp.
 - Do not store a subscription `end_date`. The future single-source-of-truth calculation must account for entitlement, served meals, pauses, and mess availability.
 
-The current schema stores the needed settings and history, but the cutoff RPCs, scheduled-slot generation, progress/end-date view or function, and resolution transaction are **not yet implemented**. Build and test those as separate feature increments.
+The schema and student pause cutoff RPC are implemented. Pure progress and projected end-date calculations are in `lib/ledger/subscription.ts`; they take a server-supplied IST `asOfDate`, count distinct served slots, and project remaining entitlement through weekly availability while retaining paused meals as owed. The helper does not persist `end_date` and is not yet connected to subscription UI. Scheduled-slot generation, owner served/not-served marking, the no-show entitlement rule, and dispute resolution remain separate feature increments.
 
 ## Migration discipline
 
-The live Supabase project has four migrations recorded. Their matching files under `supabase/migrations` are the schema source of truth. New schema changes must be added as new timestamped migrations, applied to a development/test environment first when available, verified with SQL checks and Supabase advisors, and committed with generated database types.
+The live Supabase project has seven migrations recorded. Their matching files under `supabase/migrations` are the schema source of truth. New schema changes must be added as new timestamped migrations, applied to a development/test environment first when available, verified with SQL checks and Supabase advisors, and committed with generated database types.
 
 ## Roles and onboarding
 

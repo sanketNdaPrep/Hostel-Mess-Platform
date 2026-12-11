@@ -517,7 +517,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      toggle_meal_pause: {
+        Args: {
+          p_idempotency_key?: string
+          p_meal_date: string
+          p_meal_type: string
+          p_subscription_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
