@@ -31,6 +31,7 @@ type MealSetting = Pick<
   Tables<'mess_meal_settings'>,
   'meal_type' | 'available_days' | 'is_available' | 'cutoff_time'
 >
+type MessDetails = Pick<Tables<'messes'>, 'name' | 'address_line' | 'location' | 'city' | 'state'>
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>
 
 function getIstDate(): string {
@@ -140,9 +141,7 @@ function buildCurrentWeek(
       const latest = scheduled ? latestEventByScheduledId[scheduled.id] : undefined
 
       let status: WeeklyMealSlot['status'] = 'awaiting_schedule'
-      if (date < asOfDate && !scheduled) {
-        status = 'no_service'
-      } else if (setting && (!setting.is_available || !setting.available_days.includes(dayOfWeek))) {
+      if (setting && (!setting.is_available || !setting.available_days.includes(dayOfWeek))) {
         status = 'no_service'
       } else if (scheduled) {
         status = 'scheduled'
@@ -223,8 +222,9 @@ export default async function StudentDashboardPage() {
     ledgerLoadError = Boolean(ledgerResult.error || settingsResult.error)
     const events = ledgerResult.events
     const settings = (settingsResult.data ?? []) as MealSetting[]
-    const mealTypes = (activeSubscription.meal_types ?? []).filter(
-      (mealType, index, values) => isMealType(mealType) && values.indexOf(mealType) === index
+    const recognisedMeals = (activeSubscription.meal_types ?? []).filter(isMealType)
+    const mealTypes = recognisedMeals.filter(
+      (mealType, index, values) => values.indexOf(mealType) === index
     )
 
     const summary = ledgerLoadError
@@ -242,7 +242,7 @@ export default async function StudentDashboardPage() {
           asOfDate,
         })
 
-    const messDetails = messDetailsResult.data
+    const messDetails = messDetailsResult.data as MessDetails | null
     const locationParts = [
       messDetails?.address_line ?? messDetails?.location,
       messDetails?.city,
