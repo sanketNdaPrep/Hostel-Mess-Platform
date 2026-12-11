@@ -29,7 +29,7 @@ async function redirectForUser(supabase: ServerClient, userId: string, signupInt
   redirect('/access-denied?reason=role')
 }
 
-export async function signInAction(formData: FormData): Promise<never> {
+export async function signInAction(formData: FormData): Promise<void> {
   const email = readString(formData, 'email').trim().toLowerCase()
   const password = readString(formData, 'password')
   if (!email || !password || !isValidEmail(email)) redirect('/login?error=missing_fields')
@@ -46,7 +46,7 @@ export async function signInAction(formData: FormData): Promise<never> {
   await redirectForUser(supabase, user.id, signupIntent)
 }
 
-export async function signUpAction(formData: FormData): Promise<never> {
+export async function signUpAction(formData: FormData): Promise<void> {
   const fullName = readString(formData, 'full_name').trim()
   const email = readString(formData, 'email').trim().toLowerCase()
   const password = readString(formData, 'password')
@@ -90,7 +90,7 @@ export async function signUpAction(formData: FormData): Promise<never> {
   await redirectForUser(supabase, user.id, accountType)
 }
 
-export async function signOutAction(): Promise<never> {
+export async function signOutAction(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect('/login?notice=signed_out')
