@@ -210,15 +210,15 @@ export function calculateSubscriptionLedgerSummary(
   const pausedSlotKeys = new Set<string>()
   const consumedSlotKeys = new Set<string>()
 
-  for (const id of pausedSlotIds) {
+  pausedSlotIds.forEach((id) => {
     const scheduled = scheduledById.get(id)
     if (scheduled) pausedSlotKeys.add(slotKey(scheduled.meal_date, scheduled.meal_type))
-  }
+  })
 
-  for (const id of consumedSlotIds) {
+  consumedSlotIds.forEach((id) => {
     const scheduled = scheduledById.get(id)
     if (scheduled) consumedSlotKeys.add(slotKey(scheduled.meal_date, scheduled.meal_type))
-  }
+  })
 
   const startDate =
     subscription.start_date > asOfDate ? subscription.start_date : asOfDate
