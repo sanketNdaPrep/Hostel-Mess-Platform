@@ -517,6 +517,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      mark_meal_served: {
+        Args: {
+          p_idempotency_key?: string
+          p_meal_date: string
+          p_meal_type: string
+          p_subscription_id: string
+        }
+        Returns: Json
+      }
       toggle_meal_pause: {
         Args: {
           p_idempotency_key?: string
