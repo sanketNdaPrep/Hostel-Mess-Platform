@@ -299,12 +299,55 @@ export type Database = {
           },
         ]
       }
+      mess_weekly_menu: {
+        Row: {
+          created_at: string
+          day_of_week: number
+          is_available: boolean
+          meal_type: string
+          menu_items: string[]
+          mess_id: string
+          notes: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day_of_week: number
+          is_available?: boolean
+          meal_type: string
+          menu_items?: string[]
+          mess_id: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          day_of_week?: number
+          is_available?: boolean
+          meal_type?: string
+          menu_items?: string[]
+          mess_id?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mess_weekly_menu_mess_id_fkey"
+            columns: ["mess_id"]
+            isOneToOne: false
+            referencedRelation: "messes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messes: {
         Row: {
           address_line: string | null
           city: string | null
           contact_phone: string | null
           created_at: string
+          delivery_radius_km: number
           description: string | null
           id: string
           latitude: number | null
@@ -323,6 +366,7 @@ export type Database = {
           city?: string | null
           contact_phone?: string | null
           created_at?: string
+          delivery_radius_km?: number
           description?: string | null
           id?: string
           latitude?: number | null
@@ -340,6 +384,7 @@ export type Database = {
           city?: string | null
           contact_phone?: string | null
           created_at?: string
+          delivery_radius_km?: number
           description?: string | null
           id?: string
           latitude?: number | null

@@ -17,7 +17,7 @@ A hostel mess and tiffin discovery platform for students and mess owners. The pr
 - Ref: `grrwawuqospxsulwiavy`
 - Region: `ap-southeast-1`
 
-The database already had `profiles`, `messes`, `subscriptions`, and a legacy `meal_ledger` table. The foundation adds mess plans, per-meal settings, an append-only event ledger, and persistent disputes.
+The database already had `profiles`, `messes`, `subscriptions`, and a legacy `meal_ledger` table. The foundation adds mess plans, per-meal settings, structured weekly menus, a delivery-radius field, an append-only event ledger, and persistent disputes.
 
 ### Local setup
 
@@ -35,9 +35,9 @@ The live database has the following migration history. The matching SQL files ar
 
 1. `20261211134116_hostel_mess_platform_foundation.sql`
 2. `20261211134156_harden_default_grants_and_profile_timestamps.sql`
-3. `20261211134231_index_remaining_foreign_keys.sql`
+3. `20261211134231_index_remaining_foreign_keys.sql`\n4. `20261211000400_mess_discovery_location_menu_radius.sql`
 
-The first migration preserves the legacy tables and adds new tables. The legacy `meal_ledger` table remains for compatibility; new meal activity must use `meal_ledger_events`. Never add a stored subscription `end_date`: expiry must be derived from meal entitlement and ledger activity by a single server/database source of truth.
+The schema migrations preserve the legacy tables and add the canonical event ledger, plans, per-meal settings, disputes, and the normalized weekly menu. The legacy `meal_ledger` table remains for compatibility; new meal activity must use `meal_ledger_events`. Never add a stored subscription `end_date`: expiry must be derived from meal entitlement and ledger activity by a single server/database source of truth.
 
 ## Product invariants
 

@@ -9,9 +9,9 @@ This repository and its Supabase project are only for the Hostel Mess Platform: 
 | Table | Responsibility |
 | --- | --- |
 | `profiles` | Auth-linked profile and trusted role (`student`, `mess_owner`, `admin`) |
-| `messes` | Owner's mess listing, moderation state, contact and location fields |
+| `messes` | Owner's mess listing, moderation state, contact/location fields, coordinates, and delivery radius in kilometers |
 | `mess_plans` | Meal entitlement, meal types, price snapshot source, billing mode |
-| `mess_meal_settings` | Per-meal cutoff, service window, weekly availability |
+| `mess_meal_settings` | Per-meal cutoff, service window, and weekly availability |\n| `mess_weekly_menu` | One menu row per ISO weekday and meal type; public for approved messes, owner-managed |
 | `subscriptions` | Student-to-mess subscription and purchase snapshot fields |
 | `meal_ledger` | Legacy table retained for compatibility; do not use for new writes |
 | `meal_ledger_events` | Canonical append-only event history |
@@ -33,7 +33,7 @@ A slot is identified by subscription, service date, and meal type. Events are or
 ## Security model
 
 - RLS is enabled on every public table.
-- Anonymous access is read-only and limited to approved listings, active plans, and public meal settings.
+- Anonymous access is read-only and limited to approved listings, active plans, public meal settings, and approved-mess weekly menus.
 - Authenticated profile access is self-scoped. The profile role cannot be updated by the user-facing profile grant.
 - Mess owners can manage only their own listings, plans, and meal settings, subject to a trusted `mess_owner` role.
 - Students and owners can read subscriptions and ledger records only when they are participants.
@@ -52,7 +52,7 @@ The current schema stores the needed settings and history, but the cutoff RPCs, 
 
 ## Migration discipline
 
-The live Supabase project has three migrations recorded. Their matching files under `supabase/migrations` are the schema source of truth. New schema changes must be added as new timestamped migrations, applied to a development/test environment first when available, verified with SQL checks and Supabase advisors, and committed with generated database types.
+The live Supabase project has four migrations recorded. Their matching files under `supabase/migrations` are the schema source of truth. New schema changes must be added as new timestamped migrations, applied to a development/test environment first when available, verified with SQL checks and Supabase advisors, and committed with generated database types.
 
 ## Roles and onboarding
 

@@ -166,7 +166,7 @@ For each feature:
 - `meal_ledger` is a legacy table retained for compatibility. Do not add new writes to it.
 - `meal_ledger_events` is the canonical append-only event stream. Never update, delete, or truncate it.
 - `mess_plans` stores purchasable plan definitions.
-- `mess_meal_settings` stores each meal's configured cutoff and availability.
+- `mess_meal_settings` stores each meal's configured cutoff and availability.\n- `mess_weekly_menu` stores menu items by ISO weekday and meal type; approved mess menus are publicly readable and only the owning mess owner can manage them.\n- `messes.delivery_radius_km` stores the delivery radius in kilometers (greater than 0 and at most 50); latitude and longitude must be supplied together.
 - `disputes` stores persistent disputes. Resolution must append an adjustment event.
 - There is no subscription `end_date` column. Do not add one.
 

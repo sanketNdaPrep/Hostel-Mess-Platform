@@ -4,7 +4,7 @@
 
 - [x] Connected and inspected the existing Supabase project.
 - [x] Preserved the original four tables; no existing rows were changed.
-- [x] Added mess discovery fields, meal plans, and per-meal service/cutoff settings.
+- [x] Added mess discovery location fields, a bounded delivery radius, structured weekly menus, meal plans, and per-meal service/cutoff settings.
 - [x] Added canonical append-only Meal Ledger event history.
 - [x] Added persistent dispute records.
 - [x] Enabled RLS on all public application tables.
