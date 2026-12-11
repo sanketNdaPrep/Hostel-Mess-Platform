@@ -20,7 +20,7 @@ The Meal Ledger is the heart of the product. Every meal is a record that both si
 
 **Mess owner side**
 - A mess owner can mark a student as **"Served"** for a meal on a date.
-- Owners cannot mark a meal as served if it was paused by the student (unless a dispute resolution says otherwise).
+- Owners can mark a scheduled meal as served. If the student paused the meal, marking it served must automatically open a dispute.
 
 **Two-way verification**
 - A meal is only fully settled when both the student's intent and the owner's action are recorded and agree.
@@ -183,6 +183,7 @@ For each feature:
 - New accounts are always created as `student`; the database trigger enforces this.
 - `signup_intent` in Auth user metadata is informational only and is never used to authorize.
 - Never authorize using user-editable `raw_user_meta_data`.
+- Authenticated profile reads are self-scoped, with an additional owner-only read of active students subscribed to the owner's own mess. Do not grant owners general profile access.
 
 ### Current implementation limits
 - Email/password registration, login, logout, PKCE email confirmation callback, SSR session refresh middleware, and student/owner dashboard role guards are implemented.
@@ -191,6 +192,10 @@ For each feature:
 - Student meal pause/unpause is implemented as the `toggleMealPause` Server Action in `app/student-dashboard/actions.ts`. It validates input with Zod and requires the trusted `student` role. The `public.toggle_meal_pause` database function rechecks the authenticated student, active owned subscription, selected meal type, availability, scheduled slot, and current IST cutoff, then appends `STUDENT_PAUSED` or `STUDENT_UNPAUSED` to `meal_ledger_events`.
 - Never write new rows to legacy `meal_ledger`; all new ledger history goes to append-only `meal_ledger_events` through approved database functions. Direct authenticated inserts remain denied.
 - Pure progress and projected end-date helpers live in `lib/ledger/subscription.ts`. The student dashboard now fetches the active subscription and its append-only event history on the server, displays ledger progress and the calculated end-date projection, and renders the current week from actual scheduled slots. The pause/resume controls call the Phase 4 Server Action; the database remains authoritative for cutoffs. No `end_date` is stored. Subscription activation and scheduled-slot generation remain unimplemented, so the UI displays empty/awaiting-schedule states rather than fabricated data. The treatment of `OWNER_MARKED_NOT_SERVED` remains undecided; do not guess it.
-- Owner listing management/image uploads, subscription activation, scheduled slot generation, owner served/not-served actions, subscription UI integration, and complete dispute resolution are not yet implemented.
+- Owner meal verification is implemented at `/owner-dashboard`: the server scopes messes and subscriptions to the trusted owner, selects the next configured meal using IST service settings, and derives headcount from actual scheduled rows excluding paused slots.
+- `markMealServedForDashboard` calls the public `SECURITY INVOKER` RPC `mark_meal_served`. The internal `private.mark_meal_served` function rechecks owner role, mess ownership, active subscription, configured meal availability, service date, and scheduled slot.
+- If the latest slot state is `STUDENT_PAUSED`, the function atomically appends `OWNER_MARKED_SERVED`, creates an OPEN dispute, and appends `DISPUTE_OPENED`. It serializes against student pause requests by locking the same subscription row and returns an idempotent result on retry.
+- Owner reads of student names are restricted by the combined `profiles_select_own_or_active_mess_students` policy. Do not broaden this to all profiles.
+- Subscription activation, scheduled slot generation, owner not-served marking, and complete dispute resolution are not yet implemented. Empty UI states are used when records do not exist; do not imply those workflows work.
 - Do not imply these workflows work until they are implemented and tested independently.
 - Keep changes feature-sized and follow the NEXT rule. Never modify unrelated applications or repositories.

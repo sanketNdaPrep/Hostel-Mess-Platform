@@ -2,7 +2,7 @@
 
 A hostel mess and tiffin discovery platform for students and mess owners. The product's core is a two-way verified Meal Ledger for breakfast, lunch, and dinner.
 
-> **Project status:** database foundation, authentication/session protection, and the first student mess-discovery experience are implemented. Subscription and meal operations remain separate upcoming features.
+> **Project status:** database foundation, authentication, student discovery, student pause controls, subscription ledger projection, and the first owner meal-verification dashboard are implemented. Subscription activation and scheduled-slot generation remain separate upcoming features.
 
 ## Stack
 
@@ -42,20 +42,14 @@ Only publishable keys belong in public application configuration. A Supabase sec
 
 ## Database migrations
 
-The live database has four migrations recorded. Matching SQL files are committed under `supabase/migrations`:
-
-1. `20261211134116_hostel_mess_platform_foundation.sql`
-2. `20261211134156_harden_default_grants_and_profile_timestamps.sql`
-3. `20261211134231_index_remaining_foreign_keys.sql`
-4. `20261211000400_mess_discovery_location_menu_radius.sql`
-5. `20261211153337_mess_discovery_metadata.sql`
+The live database has ten migrations recorded. Matching SQL files are committed under `supabase/migrations`, including the student pause RPC, owner served-verification RPC, and owner-scoped profile read policy.
 
 The legacy `meal_ledger` table remains for compatibility; new meal activity must use `meal_ledger_events`. Never add a stored subscription `end_date`: expiry must be derived from meal entitlement and ledger activity by a single server/database source of truth.
 
 ## Product invariants
 
 - Students can pause a specific meal only before the configured server-side cutoff.
-- Owners cannot mark a student as served when that meal was paused.
+- If an owner marks a student served after the student paused the meal, the database transaction records `OWNER_MARKED_SERVED`, creates an OPEN dispute, and appends `DISPUTE_OPENED`.
 - A meal is settled only when student intent and owner action agree.
 - Meal history is append-only. Corrections and dispute resolutions append events; they do not rewrite history.
 - All cutoff decisions use PostgreSQL/server time. Persist timestamps in UTC and use `Asia/Kolkata` for local service-day rules and display.
@@ -63,7 +57,7 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 
 ## Remaining work
 
-Authentication and the first student discovery UI are in place. Discovery is served from the protected `/student-dashboard` route, reads approved messes and active INR plans on the server, and filters by dietary category and maximum starting price. Cover images and food type are optional listing metadata; listings without them remain honest placeholders. Numeric ratings are not shown because a review/rating system does not exist yet. Trusted owner verification/promotion, owner listing management/image uploads, subscription activation, scheduled meal-slot generation, cutoff-enforced pause/serve functions, end-date calculation, and dispute resolution still need their own tested feature increments. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
+The student dashboard shows the active subscription projection, current-week ledger, pause/resume controls, and mess discovery. The owner dashboard shows the next configured service for each owned mess, counts real scheduled students excluding paused slots, and lets owners mark meals served. Serving a paused meal atomically opens a dispute. Owner reads of student names are limited to active students subscribed to the owner's own mess. Subscription activation, scheduled-slot generation, owner-not-served marking, and dispute resolution still require separate implementation and testing. Numeric ratings are not shown because a review/rating system does not exist yet. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
 
 ## Repository
 

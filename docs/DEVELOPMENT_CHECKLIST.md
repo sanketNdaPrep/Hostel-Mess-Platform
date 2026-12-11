@@ -58,16 +58,31 @@
 - [ ] Implement subscription activation and scheduled-slot generation before testing the full student lifecycle with real data.
 - [ ] Add automated UI, Server Action, RLS, cutoff, concurrency, and idempotency tests.
 
+## Owner dashboard and verification (Phase 6)
+
+- [x] Protect the owner workspace with the trusted database `mess_owner` role.
+- [x] Fetch only messes and active subscriptions owned by the signed-in owner.
+- [x] Determine the next service from configured meal availability and service times in IST.
+- [x] Show live headcount from real scheduled ledger rows, excluding student-paused meals.
+- [x] Add mobile-first per-student Mark Served controls and clear served/paused/disputed statuses.
+- [x] Enforce owner role, owned-mess subscription, active subscription, configured meal, service date, and scheduled-slot checks in the database.
+- [x] When a paused slot is marked served, atomically append `OWNER_MARKED_SERVED`, create an OPEN dispute, and append `DISPUTE_OPENED`.
+- [x] Make served-action retries idempotent and serialize against student pause requests using the subscription row lock.
+- [x] Limit owner profile reads to active students subscribed to the owner's own mess with one combined SELECT policy.
+- [x] Add owner dashboard loading, no-mess, no-schedule, missing-meal-time, and error states.
+- [ ] Add owner served/dispute integration tests using real student, subscription, and scheduled-slot fixtures.
+- [ ] Implement owner not-served marking and decide its entitlement treatment.
+
 ## Still required before production use
 
 - [x] Add the student pause Server Action and validate input with Zod.
 - [ ] Implement subscription purchase/activation with immutable plan snapshots.
 - [ ] Generate scheduled meal slots from mess settings and the purchased meal types.
 - [x] Implement the student pause/unpause transaction; reject toggles after the database-calculated IST cutoff.
-- [ ] Implement owner served/not-served marking and reject serving a paused slot.
+- [ ] Implement owner not-served marking and define its entitlement treatment. Paused served marking now opens an automatic dispute transaction.
 - [x] Implement current pause/unpause/served slot-state derivation in the pure ledger helper.
 - [x] Implement the pure subscription progress and projected end-date calculation. Do not persist `end_date`.
-- [ ] Implement dispute creation and resolution as a transaction that appends the adjustment event.
+- [ ] Implement dispute review/resolution as a transaction that appends the adjustment event.
 - [ ] Decide whether the ledger needs realtime updates; enable publication only after RLS and event payloads are reviewed.
 - [ ] Define storage buckets and policies before uploading mess/profile images.
 - [ ] Add tests for RLS, cutoffs, concurrent pause/serve requests, idempotency, and disputes.

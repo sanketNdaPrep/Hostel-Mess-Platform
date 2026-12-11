@@ -49,6 +49,16 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - Pause/resume controls call \`toggleMealPauseForDashboard\`, which wraps the existing \`toggleMealPause\` Server Action and returns readable errors to the client. The database RPC remains authoritative for cutoff and slot-state validation.
 - Where subscription activation or scheduled-slot generation is not implemented, the dashboard shows an explicit empty state rather than fabricated data.
 
+## Owner dashboard and served verification (Phase 6)
+
+- `/owner-dashboard` is protected by the trusted `profiles.role = 'mess_owner'` check on the server.
+- The server loads only the signed-in owner's messes, active subscriptions, meal settings, scheduled events, and eligible student names through authenticated Supabase queries and RLS.
+- The next service is selected from configured service start/end times and ISO weekday availability using the current server IST date/time. Missing settings and missing ledger slots are shown as empty states.
+- Live headcount is derived from real `SCHEDULED` ledger rows for the selected next meal and excludes `STUDENT_PAUSED` slots. Paused slots are counted separately.
+- `markMealServedForDashboard` calls the public `SECURITY INVOKER` RPC `mark_meal_served`. Its internal `private.mark_meal_served` function independently checks the trusted owner role, mess ownership, active subscription, configured meal availability, service date, and scheduled slot.
+- The student pause RPC and owner served RPC lock the same subscription row. When the latest slot state is `STUDENT_PAUSED`, the owner operation atomically appends `OWNER_MARKED_SERVED`, creates an OPEN row in `disputes`, and appends `DISPUTE_OPENED`. Idempotency protects retries.
+- Owners may read a student's profile only when that student has an active subscription to one of the owner's messes. This is combined with the profile self-read rule in a single SELECT policy.
+
 ## Authentication and route protection
 
 - Email/password sign-up and sign-in execute through Next.js Server Actions and the server-side Supabase client.
@@ -62,7 +72,7 @@ A slot is identified by subscription, service date, and meal type. Events are or
 
 - RLS is enabled on every public table.
 - Anonymous access is read-only and limited to approved listings, active plans, public meal settings, and approved-mess weekly menus.
-- Authenticated profile access is self-scoped. The profile role cannot be updated by the user-facing profile grant.
+- Authenticated profile reads are self-scoped, with an additional owner-only read of active students subscribed to the owner's own mess. The profile role cannot be updated by the user-facing profile grant.
 - Mess owners can manage only their own listings, plans, and meal settings, subject to a trusted `mess_owner` role.
 - Students and owners can read subscriptions and ledger records only when they are participants.
 - Direct client inserts into the canonical event table are not granted. Event writes must be implemented in authenticated server-side workflows using server-only credentials or narrowly scoped database functions.
