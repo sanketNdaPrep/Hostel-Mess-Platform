@@ -15,15 +15,11 @@ export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request })
   const supabase = createServerClient<Database>(supabaseUrl, supabaseKey, {
     cookies: {
-      getAll() {
-        return request.cookies.getAll()
-      },
+      getAll() { return request.cookies.getAll() },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
         response = NextResponse.next({ request })
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options)
-        })
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
       },
     },
   })
@@ -50,8 +46,9 @@ export async function middleware(request: NextRequest) {
   const requiredRole = isOwnerRoute ? 'mess_owner' : 'student'
   const { data: profile, error } = await supabase
     .from('profiles').select('role').eq('id', user.id).maybeSingle()
+  const role = (profile as { role: string | null } | null)?.role
 
-  if (error || !profile || profile.role !== requiredRole) {
+  if (error || !role || role !== requiredRole) {
     const deniedUrl = request.nextUrl.clone()
     deniedUrl.pathname = '/access-denied'
     deniedUrl.search = ''

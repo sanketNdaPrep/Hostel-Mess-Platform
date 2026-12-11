@@ -10,8 +10,9 @@ export async function requireRole(requiredRole: AppRole) {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles').select('role').eq('id', user.id).maybeSingle()
+  const role = (profile as { role: string | null } | null)?.role
 
-  if (profileError || !profile || profile.role !== requiredRole) {
+  if (profileError || !role || role !== requiredRole) {
     redirect(`/access-denied?required=${requiredRole}`)
   }
   return user

@@ -15,21 +15,17 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
-async function redirectForUser(
-  supabase: ServerClient,
-  userId: string,
-  signupIntent?: AccountIntent,
-): Promise<never> {
+async function redirectForUser(supabase: ServerClient, userId: string, signupIntent?: AccountIntent): Promise<never> {
   const { data: profile, error } = await supabase
     .from('profiles').select('role').eq('id', userId).maybeSingle()
+  const role = (profile as { role: string | null } | null)?.role
 
-  if (error || !profile) redirect('/access-denied?reason=profile')
-
-  // Only the database role decides access. Signup metadata is informational
-  // and can only select the non-privileged owner-pending information page.
-  if (profile.role === 'mess_owner') redirect('/owner-dashboard')
-  if (profile.role === 'student' && signupIntent === 'mess_owner') redirect('/owner-pending')
-  if (profile.role === 'student') redirect('/student-dashboard')
+  if (error || !role) redirect('/access-denied?reason=profile')
+  // Only the trusted database role decides access. Signup metadata is never
+  // used to grant permissions; it only selects this informational page.
+  if (role === 'mess_owner') redirect('/owner-dashboard')
+  if (role === 'student' && signupIntent === 'mess_owner') redirect('/owner-pending')
+  if (role === 'student') redirect('/student-dashboard')
   redirect('/access-denied?reason=role')
 }
 
@@ -57,10 +53,10 @@ export async function signUpAction(formData: FormData): Promise<never> {
   const requestedType = readString(formData, 'account_type')
   const accountType: AccountIntent = requestedType === 'mess_owner' ? 'mess_owner' : 'student'
 
-  if (
-    fullName.length < 2 || fullName.length > 100 || !isValidEmail(email) ||
-    !['student', 'mess_owner'].includes(requestedType)
-  ) redirect('/register?error=invalid_fields')
+  if (fullName.length < 2 || fullName.length > 100 || !isValidEmail(email) ||
+      !['student', 'mess_owner'].includes(requestedType)) {
+    redirect('/register?error=invalid_fields')
+  }
   if (password.length < 8) redirect('/register?error=weak_password')
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || headers().get('origin')
@@ -86,7 +82,6 @@ export async function signUpAction(formData: FormData): Promise<never> {
       },
     },
   })
-
   if (error) redirect('/register?error=signup_failed')
   if (!data.session) redirect('/login?notice=check_email')
 
