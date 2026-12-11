@@ -1,36 +1,153 @@
-CLAUDE.md — Hostel Mess Platform
+# CLAUDE.md — Hostel Mess & Tiffin Discovery Platform
 
-A meal ledger and discovery platform for hostel messes. Read this file first in every session.
+This file is the source of truth for how you work on this project. Read it fully at the start of every session and follow it strictly.
 
-Stack
-Next.js 14.2 (App Router) · React 18 · TypeScript · Supabase (@supabase/ssr and @supabase/supabase-js) · Tailwind CSS · deploy on Vercel.
+---
 
-Where things are
-app/ — pages and layouts (App Router). The folder structure here IS the URL structure.
-utils/supabase/client.ts — Supabase client for browser (client components).
-utils/supabase/server.ts — Supabase client for the server (server components, route handlers, server actions).
+## 1. Mission & USP
 
-Commands
-npm run dev — run locally
-npm run build — must pass before anything is pushed
-No test runner yet.
+### Mission
+Build a **Hostel Mess & Tiffin discovery platform** where students find, subscribe to, and manage mess/tiffin services near their hostel, and where mess owners run their service with fewer disputes and less paperwork.
 
-Hard Rules & Domain Logic
-- Never change the Supabase client files in utils/supabase/ unless I ask for exactly that.
-- No route changes: do not rename or move anything under app/ unless I ask.
-- Secrets: never put keys, passwords or .env values in code, commits or chat. Use environment variables.
-- Database changes (tables, policies, RLS) are written as SQL migration files in supabase/migrations/ and shown to me first. Every new table gets Row Level Security on.
-- Auth and data access stay server-side where possible.
-- Install packages only when needed, and tell me which and why.
-- **Meal Ledger Core**: Never store a subscription end date directly. Always calculate it dynamically from the meal_ledger table.
-- **Cutoff Times**: Meal skip/resume cutoffs MUST be enforced using server-side time, never client-side browser time.
-- **Styling**: Use Tailwind CSS for all styling. Mobile-first approach.
+### Core USP: The Meal Ledger (two-way verification)
+The Meal Ledger is the heart of the product. Every meal is a record that both sides can see and verify.
 
-How we work
-- One change at a time. After each one: run npm run build, report plainly what changed, then wait for me to say "NEXT".
-- Before a big task, tell me what you understood and what you will do, and wait for my OK.
-- Write short, clear code with comments in simple English. 
-- Commit with a clear message and push to main. Vercel deploys from main.
+**Meals tracked:** Breakfast, Lunch, Dinner.
 
-Known gaps / TODO
-- Only a starter app exists. Pages for meals, ledger and discovery are still to be built.
+**Student side**
+- A student can **pause** any meal for a given date **before the server-side cutoff time**.
+- After the cutoff, the pause request is rejected by the server. No exceptions.
+
+**Mess owner side**
+- A mess owner can mark a student as **"Served"** for a meal on a date.
+- Owners cannot mark a meal as served if it was paused by the student (unless a dispute resolution says otherwise).
+
+**Two-way verification**
+- A meal is only fully settled when both the student's intent and the owner's action are recorded and agree.
+- Any mismatch must be surfaced and can be raised as a **dispute**.
+
+**Subscription end-dates are NEVER stored directly**
+- There is **no** `end_date` column on subscriptions.
+- The end date is **always dynamically calculated from the ledger**: start date + purchased meal entitlement, extended by paused meals, reduced by consumed meals.
+- Implement this as a Postgres view/function and/or a server-side helper, and use that single source for every screen.
+
+**Disputes must be logged**
+- Disputes are persistent records: who raised it, ledger entry, reason, status, resolver, timestamps.
+- Resolving a dispute never edits history. It appends a new ledger adjustment entry.
+
+---
+
+## 2. Tech Stack & Environment
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 14 (App Router) |
+| UI | React, TypeScript (strict) |
+| Backend / DB | Supabase (PostgreSQL, Auth, RLS) |
+| Hosting | Vercel (auto-deploys from `main`) |
+| Local Environment | `C:\Users\acer\Projects\Hostel-Mess-Platform` |
+
+### Your Toolkit (MCP Connectors)
+You have access to the following tools. You MUST use them:
+1. **Desktop Commander**: Use this to read/edit local files, run terminal commands (`npm run build`), and use local Git to commit/push.
+2. **Supabase MCP**: Use to query the live DB, check schema, and verify RLS.
+3. **Vercel MCP**: Use to check deployment logs and ensure builds turn green.
+4. **Context7 MCP**: Use to fetch the latest Next.js 14, Supabase, and Tailwind documentation.
+
+### Architecture principles
+- **Server is the source of truth** for time, cutoffs, extensions, and end-dates.
+- **Database enforces security** through RLS; the UI is never the only guard.
+- **Ledger is append-only.** History is corrected by adding entries, not editing.
+- Keep business logic in small, testable, pure functions under `/lib/ledger`.
+
+---
+
+## 3. Design System & Animation
+
+- **UI library:** `shadcn/ui` for accessible, pre-built components. Add via CLI.
+- **Icons:** `Lucide React` only.
+- **Styling:** Tailwind CSS, **mobile-first** (~375px screen first).
+- **Animations:**
+  - `motion` (Framer Motion) for React interactions: layout transitions, presence, gestures.
+  - `tailwindcss-motion` for simple CSS fade-ins.
+  - Respect `prefers-reduced-motion`.
+- **Complex UI:** Use the **21st.dev Magic MCP** to generate complex UI cards, then adapt to our design tokens.
+- **Accessibility:** Keyboard-navigable, proper labels, tap targets of at least 44px on mobile.
+- **States:** Every data-driven view needs loading, empty, and error states.
+
+---
+
+## 4. Coding Rules (Strict)
+
+### TypeScript
+- **No `any` types.** Use strict TypeScript. Prefer `unknown` plus narrowing.
+- Use generated Supabase types for all DB access.
+
+### Server-side logic
+- **Cutoff times and meal extensions MUST be calculated on the server.**
+- Use Postgres `now()`, never `Date.now()` on the client.
+- Store timestamps in UTC. Apply `Asia/Kolkata` (IST) only when computing "which day" and displaying.
+- Validate all inputs on the server (e.g., with Zod). Never trust client-supplied times.
+
+### Supabase & RLS
+- **Every new table MUST have RLS enabled** in the same migration that creates it. Default deny.
+- Students can only read/write their own rows. Owners can only access rows for their own mess.
+- The `service_role` key is **server-only**. Never expose via `NEXT_PUBLIC_*`.
+- After schema changes, regenerate types.
+
+### Ledger rules
+- The ledger table is **append-only**: no `UPDATE` or `DELETE` policies for normal roles.
+- Corrections and dispute resolutions are new entries that reference the adjusted entry.
+
+### General code quality
+- Prefer Server Components; use Client Components only when interactivity requires it.
+- Mutations go through Server Actions with auth checked at the start.
+- No secrets in code. Keep `.env*` files out of Git.
+
+---
+
+## 5. Workflow Rule: The "NEXT" Rule
+
+**Do not build the whole app at once.** We work feature by feature.
+
+For each feature:
+1. State briefly what you're about to build and which files/tables it touches.
+2. Build only that feature.
+3. Run `npm run build` locally using Desktop Commander.
+4. **If the build passes**, use Desktop Commander to run: `git add .`, `git commit -m "feat: [desc]"`, `git push origin main`.
+5. Check Vercel via MCP to ensure the deployment turns green.
+6. Report in 2-4 lines: what was done, what was pushed, and anything the user must do manually.
+7. **STOP and wait for the user to say "NEXT".**
+
+### Suggested feature order (confirm before starting each)
+1. Project scaffold, Tailwind, shadcn/ui, Supabase clients, env setup
+2. Auth and roles (student / owner)
+3. Mess and tiffin listings and discovery
+4. Subscriptions and plans
+5. Meal Ledger core: schema, RLS, append-only entries
+6. Student pause flow with server-side cutoff
+7. Owner "Served" marking
+8. Dynamic end-date calculation (view/function + UI)
+9. Dispute logging and resolution
+10. Polish: animations, empty/error states, accessibility pass
+
+---
+
+## 6. Definition of Done (per feature)
+
+- [ ] Works on a mobile viewport first, then desktop
+- [ ] No `any`, no TS errors, no lint errors
+- [ ] Any new table has RLS enabled with explicit policies
+- [ ] Time-sensitive logic runs on the server
+- [ ] Loading, empty, and error states handled
+- [ ] `npm run build` passes
+- [ ] Committed with a `feat:` message and pushed to `origin main`
+- [ ] Stopped and waiting for "NEXT"
+
+---
+
+## 7. Communication Style
+
+- Be concise and plain. Explain unfamiliar concepts in simple language.
+- Flag risks (security, data loss, irreversible migrations) before acting.
+- Never claim something was built, tested, or pushed unless it actually was.
