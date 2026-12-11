@@ -2,7 +2,7 @@
 
 A hostel mess and tiffin discovery platform for students and mess owners. The product's core is a two-way verified Meal Ledger for breakfast, lunch, and dinner.
 
-> **Project status:** database foundation and authentication/session protection are implemented. Mess discovery, subscription and meal operations are separate upcoming features.
+> **Project status:** database foundation, authentication/session protection, and the first student mess-discovery experience are implemented. Subscription and meal operations remain separate upcoming features.
 
 ## Stack
 
@@ -17,7 +17,7 @@ A hostel mess and tiffin discovery platform for students and mess owners. The pr
 - Ref: `grrwawuqospxsulwiavy`
 - Region: `ap-southeast-1`
 
-The database includes profiles, mess listings, plans, per-meal settings, structured weekly menus, subscriptions, a legacy meal ledger, the canonical append-only event ledger, and disputes.
+The database includes profiles, mess listings (including dietary category and HTTPS cover-image metadata), plans, per-meal settings, structured weekly menus, subscriptions, a legacy meal ledger, the canonical append-only event ledger, and disputes.
 
 ### Local setup
 
@@ -48,6 +48,7 @@ The live database has four migrations recorded. Matching SQL files are committed
 2. `20261211134156_harden_default_grants_and_profile_timestamps.sql`
 3. `20261211134231_index_remaining_foreign_keys.sql`
 4. `20261211000400_mess_discovery_location_menu_radius.sql`
+5. `20261211153337_mess_discovery_metadata.sql`
 
 The legacy `meal_ledger` table remains for compatibility; new meal activity must use `meal_ledger_events`. Never add a stored subscription `end_date`: expiry must be derived from meal entitlement and ledger activity by a single server/database source of truth.
 
@@ -62,7 +63,7 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 
 ## Remaining work
 
-Authentication is in place, but trusted owner verification/promotion, mess discovery UI, subscription activation, scheduled meal-slot generation, cutoff-enforced pause/serve functions, end-date calculation, and dispute resolution still need their own tested feature increments. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
+Authentication and the first student discovery UI are in place. Discovery is served from the protected `/student-dashboard` route, reads approved messes and active INR plans on the server, and filters by dietary category and maximum starting price. Cover images and food type are optional listing metadata; listings without them remain honest placeholders. Numeric ratings are not shown because a review/rating system does not exist yet. Trusted owner verification/promotion, owner listing management/image uploads, subscription activation, scheduled meal-slot generation, cutoff-enforced pause/serve functions, end-date calculation, and dispute resolution still need their own tested feature increments. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
 
 ## Repository
 

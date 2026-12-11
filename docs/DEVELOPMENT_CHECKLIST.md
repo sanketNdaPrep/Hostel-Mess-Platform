@@ -26,6 +26,16 @@
 - [ ] Configure local and production callback URLs in Supabase Auth URL Configuration.
 - [ ] Define and implement the trusted owner verification/admin promotion workflow.
 
+## Student discovery (Phase 3)
+
+- [x] Added food type and HTTPS cover-image metadata to mess listings with database constraints.
+- [x] Kept the public listing query limited to approved messes under the existing RLS policy.
+- [x] Fetch active INR starting prices from mess plans on the server.
+- [x] Built responsive student discovery cards with food preference and maximum-price filters.
+- [x] Added reduced-motion-aware hover animation, accessible UI states, and an empty state.
+- [ ] Add owner listing edit and image-upload workflow; configure Supabase Storage policies before managed uploads.
+- [ ] Add a student review model and trusted aggregate ratings before displaying numeric stars.
+
 ## Still required before production use
 
 - [ ] Add server-only mutation helpers; validate input with Zod.

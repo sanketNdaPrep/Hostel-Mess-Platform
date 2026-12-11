@@ -1,20 +1,66 @@
-import { signOutAction } from '@/app/auth/actions'
+import { MessDiscovery, type DiscoveryMess } from '@/components/discovery/mess-discovery'
+import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 
 export default async function StudentDashboardPage() {
-  const user = await requireRole('student')
+  await requireRole('student')
+  const supabase = await createClient()
+
+  const { data: messRows, error: messError } = await supabase
+    .from('messes')
+    .select('id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at')
+    .eq('status', 'approved')
+    .order('created_at', { ascending: false })
+
+  if (messError) {
+    return <MessDiscovery messes={[]} maxPriceInr={null} loadError />
+  }
+
+  const messIds = (messRows ?? []).map((mess) => mess.id)
+  const { data: plans, error: planError } =
+    messIds.length > 0
+      ? await supabase
+          .from('mess_plans')
+          .select('mess_id, price_minor')
+          .in('mess_id', messIds)
+          .eq('is_active', true)
+          .eq('currency_code', 'INR')
+      : { data: [], error: null }
+
+  const startingPrices = new Map<string, number>()
+  for (const plan of plans ?? []) {
+    const current = startingPrices.get(plan.mess_id)
+    if (current === undefined || plan.price_minor < current) {
+      startingPrices.set(plan.mess_id, plan.price_minor)
+    }
+  }
+
+  const messes: DiscoveryMess[] = (messRows ?? []).map((mess) => ({
+    id: mess.id,
+    name: mess.name,
+    description: mess.description,
+    location: mess.address_line ?? mess.location,
+    city: mess.city,
+    state: mess.state,
+    foodType:
+      mess.food_type === 'veg' || mess.food_type === 'non_veg' || mess.food_type === 'both'
+        ? mess.food_type
+        : null,
+    coverImageUrl: mess.cover_image_url,
+    startingPriceMinor: startingPrices.get(mess.id) ?? null,
+  }))
+
+  const listedPrices = messes
+    .map((mess) => mess.startingPriceMinor)
+    .filter((price): price is number => price !== null)
+  const maxPriceInr =
+    listedPrices.length > 0 ? Math.ceil(Math.max(...listedPrices) / 100) : null
+
   return (
-    <main className="dashboard-page">
-      <section className="dashboard-card">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">HM</span><span>Hostel Mess Platform</span></div>
-        <p className="auth-kicker" style={{ marginTop: 36 }}>Student workspace</p>
-        <h1>Your meal space.</h1>
-        <p>You are signed in. Your student dashboard is protected by your verified profile role.</p>
-        <div className="dashboard-meta">Signed in as <strong>{user.email ?? 'Student account'}</strong></div>
-        <div className="dashboard-actions">
-          <form action={signOutAction}><button className="primary-button" type="submit">Sign out</button></form>
-        </div>
-      </section>
-    </main>
+    <MessDiscovery
+      messes={messes}
+      maxPriceInr={maxPriceInr}
+      planWarning={Boolean(planError)}
+    />
   )
 }

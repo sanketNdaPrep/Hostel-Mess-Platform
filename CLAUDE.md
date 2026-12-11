@@ -127,7 +127,7 @@ For each feature:
 ### Suggested feature order
 1. Project scaffold, Tailwind, shadcn/ui, Supabase clients, env setup
 2. Auth and roles (student / owner)
-3. Mess and tiffin listings and discovery
+3. Mess and tiffin listings and discovery (student discovery page implemented)
 4. Subscriptions and plans
 5. Meal Ledger core: schema, RLS, append-only entries
 6. Student pause flow with server-side cutoff
@@ -187,6 +187,7 @@ For each feature:
 ### Current implementation limits
 - Email/password registration, login, logout, PKCE email confirmation callback, SSR session refresh middleware, and student/owner dashboard role guards are implemented.
 - Owner onboarding review and trusted administrator promotion are not yet implemented. Owner-intent signups remain student accounts until a trusted administrator changes the database role.
-- Mess discovery UI, subscription workflows, transactional meal actions, scheduled slot generation, subscription progress/end-date calculation, and complete dispute resolution are not yet implemented.
+- Student mess discovery is implemented at `/student-dashboard`: approved listings and active INR starting prices are fetched on the server; food preference and maximum-price filters are client-side; cover-image and dietary metadata are optional. Numeric ratings remain unavailable until a review system is implemented.
+- Owner listing management/image uploads, subscription workflows, transactional meal actions, scheduled slot generation, subscription progress/end-date calculation, and complete dispute resolution are not yet implemented.
 - Do not imply these workflows work until they are implemented and tested independently.
 - Keep changes feature-sized and follow the NEXT rule. Never modify unrelated applications or repositories.

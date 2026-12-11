@@ -346,9 +346,11 @@ export type Database = {
           address_line: string | null
           city: string | null
           contact_phone: string | null
+          cover_image_url: string | null
           created_at: string
           delivery_radius_km: number
           description: string | null
+          food_type: string | null
           id: string
           latitude: number | null
           location: string | null
@@ -365,9 +367,11 @@ export type Database = {
           address_line?: string | null
           city?: string | null
           contact_phone?: string | null
+          cover_image_url?: string | null
           created_at?: string
           delivery_radius_km?: number
           description?: string | null
+          food_type?: string | null
           id?: string
           latitude?: number | null
           location?: string | null
@@ -383,9 +387,11 @@ export type Database = {
           address_line?: string | null
           city?: string | null
           contact_phone?: string | null
+          cover_image_url?: string | null
           created_at?: string
           delivery_radius_km?: number
           description?: string | null
+          food_type?: string | null
           id?: string
           latitude?: number | null
           location?: string | null

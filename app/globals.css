@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   color-scheme: light;
   --ink: #152433;
@@ -8,6 +12,26 @@
   --accent: #176b63;
   --accent-dark: #10534d;
   --accent-soft: #e6f3f0;
+  --background: 180 20% 97%;
+  --foreground: 205 30% 13%;
+  --card: 0 0% 100%;
+  --card-foreground: 205 30% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 205 30% 13%;
+  --primary: 171 64% 29%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 170 28% 93%;
+  --secondary-foreground: 171 64% 22%;
+  --muted: 180 14% 94%;
+  --muted-foreground: 204 12% 44%;
+  --accent: 171 34% 93%;
+  --accent-foreground: 171 64% 22%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 192 20% 88%;
+  --input: 192 20% 88%;
+  --ring: 171 64% 29%;
+  --radius: 0.875rem;
 }
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
