@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
+import type { Database } from '@/types/database'
 
 const mealPauseRequestSchema = z.object({
   subscriptionId: z.string().uuid(),
@@ -15,6 +16,18 @@ const mealPauseRequestSchema = z.object({
   mealType: z.enum(['breakfast', 'lunch', 'dinner']),
   idempotencyKey: z.string().uuid().optional(),
 })
+
+type ToggleMealPauseArgs = Database['public']['Functions']['toggle_meal_pause']['Args']
+
+type ToggleMealPauseRpcResponse = {
+  data: string | null
+  error: { message: string } | null
+}
+
+type ToggleMealPauseRpc = (
+  functionName: 'toggle_meal_pause',
+  args: ToggleMealPauseArgs
+) => Promise<ToggleMealPauseRpcResponse>
 
 function readFormString(formData: FormData, key: string): string | undefined {
   const value = formData.get(key)
@@ -68,7 +81,12 @@ export async function toggleMealPause(formData: FormData): Promise<{
   }
 
   const supabase = await createClient()
-  const { data: eventId, error: toggleError } = await supabase.rpc('toggle_meal_pause', {
+  // Supabase JS 2.45's generic RPC overload resolves this newly generated
+  // function's args as undefined through the older SSR client type. This
+  // adapter keeps the exact generated Args type while preserving the typed
+  // response and avoiding an unsafe any cast.
+  const toggleRpc = supabase.rpc.bind(supabase) as unknown as ToggleMealPauseRpc
+  const { data: eventId, error: toggleError } = await toggleRpc('toggle_meal_pause', {
     p_subscription_id: parsed.data.subscriptionId,
     p_meal_date: parsed.data.mealDate,
     p_meal_type: parsed.data.mealType,
