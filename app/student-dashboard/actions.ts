@@ -65,7 +65,6 @@ function messageForDatabaseError(message: string): string {
  */
 export async function toggleMealPause(formData: FormData): Promise<{
   eventId: string
-  paused: boolean
 }> {
   await requireRole('student')
 
@@ -101,20 +100,7 @@ export async function toggleMealPause(formData: FormData): Promise<{
     throw new Error('The meal pause request did not return a ledger event.')
   }
 
-  const { data: ledgerEvent, error: ledgerReadError } = await supabase
-    .from('meal_ledger_events')
-    .select('event_type')
-    .eq('id', eventId)
-    .maybeSingle()
-
-  if (ledgerReadError || !ledgerEvent) {
-    throw new Error('The ledger event was recorded, but its new state could not be loaded.')
-  }
-
   revalidatePath('/student-dashboard')
 
-  return {
-    eventId,
-    paused: ledgerEvent.event_type === 'STUDENT_PAUSED',
-  }
+  return { eventId }
 }
