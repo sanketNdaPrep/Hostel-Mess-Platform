@@ -526,6 +526,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_pending_subscription: {
+        Args: { p_plan_id: string }
+        Returns: string
+      }
       mark_meal_served: {
         Args: {
           p_idempotency_key?: string

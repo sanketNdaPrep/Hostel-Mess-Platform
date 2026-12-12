@@ -1,4 +1,4 @@
-import { MessDiscovery, type DiscoveryMess, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
+import { MessDiscovery, type DiscoveryMess, type DiscoveryPlan, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
 import {
   type WeeklyMealDay,
   type WeeklyMealSlot,
@@ -14,9 +14,13 @@ import type { Tables } from '@/types/database'
 type MessRow = Pick<
   Tables<'messes'>,
   'id' | 'name' | 'description' | 'location' | 'address_line' | 'city' | 'state' |
-  'food_type' | 'cover_image_url' | 'created_at'
+  'food_type' | 'cover_image_url' | 'created_at' | 'upi_id' | 'phone_number' | 'qr_code_url'
 >
-type ActivePlanPrice = Pick<Tables<'mess_plans'>, 'mess_id' | 'price_minor'>
+type ActivePlanPrice = Pick<
+  Tables<'mess_plans'>,
+  'id' | 'mess_id' | 'name' | 'entitled_meals' | 'meal_types' |
+  'billing_mode' | 'price_minor' | 'currency_code'
+>
 type ActiveSubscription = Pick<
   Tables<'subscriptions'>,
   'id' | 'plan_name' | 'start_date' | 'entitled_meals' | 'meal_types' |
@@ -188,7 +192,7 @@ export default async function StudentDashboardPage() {
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('messes')
-      .select('id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at')
+      .select('id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at, upi_id, phone_number, qr_code_url')
       .eq('status', 'approved')
       .order('created_at', { ascending: false }),
     supabase
@@ -272,15 +276,29 @@ export default async function StudentDashboardPage() {
     messIds.length > 0
       ? await supabase
           .from('mess_plans')
-          .select('mess_id, price_minor')
+          .select('id, mess_id, name, entitled_meals, meal_types, billing_mode, price_minor, currency_code')
           .in('mess_id', messIds)
           .eq('is_active', true)
           .eq('currency_code', 'INR')
       : { data: [] as ActivePlanPrice[], error: null }
 
   const plans = (planData ?? []) as ActivePlanPrice[]
+  const plansByMess = new Map<string, DiscoveryPlan[]>()
   const startingPrices = new Map<string, number>()
+
   for (const plan of plans) {
+    const messPlans = plansByMess.get(plan.mess_id) ?? []
+    messPlans.push({
+      id: plan.id,
+      name: plan.name,
+      entitledMeals: plan.entitled_meals,
+      mealTypes: plan.meal_types,
+      billingMode: plan.billing_mode,
+      priceMinor: plan.price_minor,
+      currencyCode: plan.currency_code,
+    })
+    plansByMess.set(plan.mess_id, messPlans)
+
     const current = startingPrices.get(plan.mess_id)
     if (current === undefined || plan.price_minor < current) {
       startingPrices.set(plan.mess_id, plan.price_minor)
@@ -300,6 +318,10 @@ export default async function StudentDashboardPage() {
         : null,
     coverImageUrl: mess.cover_image_url,
     startingPriceMinor: startingPrices.get(mess.id) ?? null,
+    plans: plansByMess.get(mess.id) ?? [],
+    upiId: mess.upi_id,
+    phoneNumber: mess.phone_number,
+    qrCodeUrl: mess.qr_code_url,
   }))
 
   const listedPrices = messes

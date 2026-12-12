@@ -78,10 +78,8 @@ async function performToggleMealPause(formData: FormData): Promise<{
   }
 
   const supabase = await createClient()
-  // Supabase JS 2.45's generic RPC overload resolves this newly generated
-  // function's args as undefined through the older SSR client type. This
-  // adapter keeps the exact generated Args type while preserving the typed
-  // response and avoiding an unsafe any cast.
+  // Supabase JS 2.45's generic RPC overload resolves this generated function's
+  // args as undefined through the older SSR client type. Keep the exact Args type.
   const toggleRpc = supabase.rpc.bind(supabase) as unknown as ToggleMealPauseRpc
   const { data: eventId, error: toggleError } = await toggleRpc('toggle_meal_pause', {
     p_subscription_id: parsed.data.subscriptionId,
@@ -99,10 +97,8 @@ async function performToggleMealPause(formData: FormData): Promise<{
   }
 
   revalidatePath('/student-dashboard')
-
   return { eventId }
 }
-
 
 export type MealPauseActionResult =
   | { success: true; eventId: string }
@@ -132,4 +128,59 @@ export async function toggleMealPauseForDashboard(
         : 'The meal pause could not be updated. Please try again.',
     }
   }
+}
+
+export type PendingSubscriptionActionResult =
+  | { success: true; subscriptionId: string }
+  | { success: false; message: string }
+
+/** Creates a payment-pending subscription; activation is a separate owner/admin workflow. */
+export async function createPendingSubscriptionForDashboard(
+  planId: string
+): Promise<PendingSubscriptionActionResult> {
+  await requireRole('student')
+
+  const parsedPlanId = z.string().uuid().safeParse(planId)
+  if (!parsedPlanId.success) {
+    return { success: false, message: 'Choose a valid meal plan and try again.' }
+  }
+
+  const supabase = await createClient()
+  type CreatePendingSubscriptionArgs =
+    Database['public']['Functions']['create_pending_subscription']['Args']
+  type CreatePendingSubscriptionRpcResponse = {
+    data: string | null
+    error: { message: string } | null
+  }
+  type CreatePendingSubscriptionRpc = (
+    functionName: 'create_pending_subscription',
+    args: CreatePendingSubscriptionArgs
+  ) => Promise<CreatePendingSubscriptionRpcResponse>
+  const createPendingRpc = supabase.rpc.bind(supabase) as unknown as CreatePendingSubscriptionRpc
+  const { data: subscriptionId, error } = await createPendingRpc('create_pending_subscription', {
+    p_plan_id: parsedPlanId.data,
+  })
+
+  if (error) {
+    if (error.message.includes('SUBSCRIPTION_ALREADY_EXISTS')) {
+      return { success: false, message: 'You already have a subscription or payment request for this mess.' }
+    }
+    if (error.message.includes('MESS_PAYMENT_NOT_CONFIGURED')) {
+      return { success: false, message: 'This mess has not completed its UPI payment setup yet.' }
+    }
+    if (error.message.includes('PLAN_NOT_AVAILABLE')) {
+      return { success: false, message: 'This plan is no longer available. Refresh the page and try another plan.' }
+    }
+    if (error.message.includes('AUTHENTICATION_REQUIRED') || error.message.includes('STUDENT_ROLE_REQUIRED')) {
+      return { success: false, message: 'Your student session could not be verified. Please sign in again.' }
+    }
+    return { success: false, message: 'We could not create your payment request. Please try again.' }
+  }
+
+  if (!subscriptionId) {
+    return { success: false, message: 'The payment request was not saved. Please try again.' }
+  }
+
+  revalidatePath('/student-dashboard')
+  return { success: true, subscriptionId }
 }
