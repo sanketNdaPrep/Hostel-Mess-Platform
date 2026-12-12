@@ -8,7 +8,7 @@ import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
 
-type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status'>
+type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status' | 'upi_id' | 'phone_number' | 'qr_code_url'>
 type ActiveSubscription = Pick<Tables<'subscriptions'>, 'id' | 'student_id' | 'plan_name'>
 type MealSetting = Pick<Tables<'mess_meal_settings'>, 'meal_type' | 'available_days' | 'is_available' | 'service_start_time' | 'service_end_time'>
 type LedgerEvent = Pick<Tables<'meal_ledger_events'>, 'event_no' | 'id' | 'subscription_id' | 'meal_date' | 'meal_type' | 'event_type' | 'related_event_id'>
@@ -138,7 +138,7 @@ async function buildMessCard(
     .filter((part): part is string => Boolean(part && part.trim())).join(', ') || null
 
   if (settingsResult.error || subscriptionsResult.error) {
-    return { id: mess.id, name: mess.name, address, status: mess.status, activeSubscriptions: 0, nextMeal: null, mealTimeMissing: false, loadError: true }
+    return { id: mess.id, name: mess.name, address, status: mess.status, activeSubscriptions: 0, nextMeal: null, mealTimeMissing: false, loadError: true, upiId: mess.upi_id, phoneNumber: mess.phone_number, qrCodeUrl: mess.qr_code_url }
   }
 
   const settings = (settingsResult.data ?? []) as MealSetting[]
@@ -148,6 +148,9 @@ async function buildMessCard(
   const base = {
     id: mess.id, name: mess.name, address, status: mess.status,
     activeSubscriptions: subscriptions.length,
+    upiId: mess.upi_id,
+    phoneNumber: mess.phone_number,
+    qrCodeUrl: mess.qr_code_url,
     mealTimeMissing: nextResult.mealTimeMissing,
     loadError: false,
   }
@@ -212,14 +215,14 @@ export default async function OwnerDashboardPage() {
   const [profileResult, messesResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase.from('messes')
-      .select('id, name, address_line, location, city, state, status')
+      .select('id, name, address_line, location, city, state, status, upi_id, phone_number, qr_code_url')
       .eq('owner_id', user.id).order('created_at', { ascending: false }),
   ])
   const profile = profileResult.data as OwnerProfile | null
   if (messesResult.error) {
-    return <OwnerOperationsDashboard ownerName={profile?.full_name ?? null} messes={[]} loadError />
+    return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={[]} loadError />
   }
   const ownedMesses = (messesResult.data ?? []) as OwnedMess[]
   const messes = await Promise.all(ownedMesses.map((mess) => buildMessCard(supabase, mess, now)))
-  return <OwnerOperationsDashboard ownerName={profile?.full_name ?? null} messes={messes} />
+  return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={messes} />
 }

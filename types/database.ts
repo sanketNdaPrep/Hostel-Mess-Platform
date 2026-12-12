@@ -535,6 +535,15 @@ export type Database = {
         }
         Returns: Json
       }
+      save_mess_payment_details: {
+        Args: {
+          p_mess_id: string
+          p_phone_number: string
+          p_qr_code_url: string
+          p_upi_id: string
+        }
+        Returns: boolean
+      }
       toggle_meal_pause: {
         Args: {
           p_idempotency_key?: string
