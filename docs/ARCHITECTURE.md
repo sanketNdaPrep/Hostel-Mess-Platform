@@ -72,7 +72,7 @@ A slot is identified by subscription, service date, and meal type. Events are or
 ## Authentication and route protection
 
 - Email/password sign-up and sign-in execute through Next.js Server Actions and the server-side Supabase client.
-- The `@supabase/ssr` middleware adapter reads all request cookies, writes refreshed cookies to both the forwarded request and response, and calls `auth.getUser()` to validate sessions.
+- The `@supabase/ssr` Next.js proxy adapter reads all request cookies, writes refreshed cookies to both the forwarded request and response, and calls `auth.getUser()` to validate sessions.
 - The PKCE email confirmation callback exchanges the one-time code for a cookie-backed session.
 - `/student-dashboard` requires a matching `profiles.role = 'student'`; `/owner-dashboard` requires `profiles.role = 'mess_owner'`.
 - Dashboard server components repeat the database role check. A cookie/session alone is not sufficient for authorization.

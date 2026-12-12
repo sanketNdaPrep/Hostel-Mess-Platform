@@ -14,9 +14,10 @@ const errors: Record<string, string> = {
   verification_failed: 'The confirmation link is invalid or has expired. Please request a new one.',
 }
 
-export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
-  const error = first(searchParams.error)
-  const notice = first(searchParams.notice)
+export default async function LoginPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const resolvedSearchParams = await searchParams
+  const error = first(resolvedSearchParams.error)
+  const notice = first(resolvedSearchParams.notice)
   return (
     <AuthShell
       label="Welcome back"

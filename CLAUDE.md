@@ -41,8 +41,8 @@ The Meal Ledger is the heart of the product. Every meal is a record that both si
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js 14 (App Router) |
-| UI | React, TypeScript (strict) |
+| Framework | Next.js 16.5.1 (App Router) |
+| UI | React 19, TypeScript (strict) |
 | Backend / DB | Supabase (PostgreSQL, Auth, RLS) |
 | Hosting | Vercel (auto-deploys from `main`) |
 | Local Environment | `C:\Users\acer\Projects\Hostel-Mess-Platform` |
@@ -52,7 +52,7 @@ You have access to the following tools. You MUST use them:
 1. **Desktop Commander**: Use this to read/edit local files, run terminal commands (`npm run build`), and use local Git to commit/push.
 2. **Supabase MCP**: Use to query the live DB, check schema, and verify RLS.
 3. **Vercel MCP**: Use to check deployment logs and ensure builds turn green.
-4. **Context7 MCP**: Use to fetch the latest Next.js 14, Supabase, and Tailwind documentation.
+4. **Context7 MCP**: Use to fetch the latest Next.js 16, Supabase, and Tailwind documentation.
 
 ### Architecture principles
 - **Server is the source of truth** for time, cutoffs, extensions, and end-dates.
@@ -95,7 +95,7 @@ You have access to the following tools. You MUST use them:
 
 ### Authentication and roles
 - Email/password sign-up and sign-in are implemented as Next.js Server Actions.
-- Session cookies and refresh are handled through `@supabase/ssr`; middleware calls `auth.getUser()` to validate sessions.
+- Session cookies and refresh are handled through `@supabase/ssr`; the Next.js `proxy.ts` entrypoint calls `auth.getUser()` to validate sessions.
 - `/student-dashboard` requires database role `student`; `/owner-dashboard` requires `mess_owner`.
 - Dashboard pages also verify the role server-side.
 - Every signup creates a `student` profile. Owner signup intent is informational only and never grants privileges.
@@ -187,7 +187,7 @@ For each feature:
 - Authenticated profile reads are self-scoped, with an additional owner-only read of active students subscribed to the owner's own mess. Do not grant owners general profile access.
 
 ### Current implementation limits
-- Email/password registration, login, logout, PKCE email confirmation callback, SSR session refresh middleware, and student/owner dashboard role guards are implemented.
+- Email/password registration, login, logout, PKCE email confirmation callback, SSR session refresh through `proxy.ts`, and student/owner dashboard role guards are implemented.
 - Owner onboarding review and trusted administrator promotion are not yet implemented. Owner-intent signups remain student accounts until a trusted administrator changes the database role.
 - Student mess discovery is implemented at `/student-dashboard`: approved listings and active INR starting prices are fetched on the server; food preference and maximum-price filters are client-side; cover-image and dietary metadata are optional. Numeric ratings remain unavailable until a review system is implemented.
 - Student meal pause/unpause is implemented as the `toggleMealPause` Server Action in `app/student-dashboard/actions.ts`. It validates input with Zod and requires the trusted `student` role. The `public.toggle_meal_pause` database function rechecks the authenticated student, active owned subscription, selected meal type, availability, scheduled slot, and current IST cutoff, then appends `STUDENT_PAUSED` or `STUDENT_UNPAUSED` to `meal_ledger_events`.

@@ -7,9 +7,10 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
 
-export default function AccessDeniedPage({ searchParams }: { searchParams: SearchParams }) {
-  const required = first(searchParams.required)
-  const reason = first(searchParams.reason)
+export default async function AccessDeniedPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const resolvedSearchParams = await searchParams
+  const required = first(resolvedSearchParams.required)
+  const reason = first(resolvedSearchParams.reason)
   const message = reason === 'profile'
     ? 'Your account profile is missing or unavailable. Contact platform support.'
     : required === 'mess_owner'

@@ -18,7 +18,7 @@
 ## Authentication and route protection
 
 - [x] Implemented email/password sign-up and sign-in through Next.js Server Actions.
-- [x] Added Supabase SSR cookie refresh middleware.
+- [x] Added Supabase SSR cookie refresh through the Next.js `proxy.ts` entrypoint.
 - [x] Added the PKCE email confirmation callback route.
 - [x] Protected student and owner dashboard paths with trusted database role checks.
 - [x] Added server-component role checks as defense in depth.
@@ -99,7 +99,8 @@
 - [ ] Decide whether the ledger needs realtime updates; enable publication only after RLS and event payloads are reviewed.
 - [ ] Define storage buckets and policies before uploading mess/profile images.
 - [ ] Add tests for RLS, cutoffs, concurrent pause/serve requests, idempotency, and disputes.
-- [ ] Add a lockfile and CI build/test workflow after the local toolchain is connected.
+- [x] Add and commit an npm lockfile for reproducible dependency installs.
+- [ ] Add a CI build/test workflow.
 - [ ] Run `npm run build`, review Vercel preview deployment, and complete accessibility/mobile checks.
 
 ## Important product rules to settle during the relevant feature

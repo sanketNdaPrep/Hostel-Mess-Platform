@@ -59,7 +59,8 @@ export async function signUpAction(formData: FormData): Promise<void> {
   }
   if (password.length < 8) redirect('/register?error=weak_password')
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || headers().get('origin')
+  const requestHeaders = await headers()
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || requestHeaders.get('origin')
   if (!origin) redirect('/register?error=configuration')
 
   let emailRedirectTo: string

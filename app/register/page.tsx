@@ -13,8 +13,9 @@ const errors: Record<string, string> = {
   configuration: 'Authentication is not configured yet. Please contact the platform administrator.',
 }
 
-export default function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
-  const error = first(searchParams.error)
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const resolvedSearchParams = await searchParams
+  const error = first(resolvedSearchParams.error)
   return (
     <AuthShell
       label="Get started"
