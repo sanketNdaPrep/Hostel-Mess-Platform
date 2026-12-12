@@ -1,4 +1,4 @@
-import { MessDiscovery, type DiscoveryMess, type DiscoveryPlan, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
+import { MessDiscovery, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
 import {
   type WeeklyMealDay,
   type WeeklyMealSlot,
@@ -188,13 +188,8 @@ export default async function StudentDashboardPage() {
   const supabase = await createClient()
   const asOfDate = getIstDate()
 
-  const [profileResult, messResult, subscriptionResult] = await Promise.all([
+  const [profileResult, subscriptionResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
-    supabase
-      .from('messes')
-      .select('id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at, upi_id, phone_number, qr_code_url')
-      .eq('status', 'approved')
-      .order('created_at', { ascending: false }),
     supabase
       .from('subscriptions')
       .select('id, plan_name, start_date, entitled_meals, meal_types, price_minor, currency_code, mess_id')
@@ -270,72 +265,12 @@ export default async function StudentDashboardPage() {
     weekDays = buildCurrentWeek(activeSubscription.id, mealTypes, settings, events, asOfDate)
   }
 
-  const messRows = (messResult.data ?? []) as MessRow[]
-  const messIds = messRows.map((mess) => mess.id)
-  const { data: planData, error: planError } =
-    messIds.length > 0
-      ? await supabase
-          .from('mess_plans')
-          .select('id, mess_id, name, entitled_meals, meal_types, billing_mode, price_minor, currency_code')
-          .in('mess_id', messIds)
-          .eq('is_active', true)
-          .eq('currency_code', 'INR')
-      : { data: [] as ActivePlanPrice[], error: null }
-
-  const plans = (planData ?? []) as ActivePlanPrice[]
-  const plansByMess = new Map<string, DiscoveryPlan[]>()
-  const startingPrices = new Map<string, number>()
-
-  for (const plan of plans) {
-    const messPlans = plansByMess.get(plan.mess_id) ?? []
-    messPlans.push({
-      id: plan.id,
-      name: plan.name,
-      entitledMeals: plan.entitled_meals,
-      mealTypes: plan.meal_types,
-      billingMode: plan.billing_mode,
-      priceMinor: plan.price_minor,
-      currencyCode: plan.currency_code,
-    })
-    plansByMess.set(plan.mess_id, messPlans)
-
-    const current = startingPrices.get(plan.mess_id)
-    if (current === undefined || plan.price_minor < current) {
-      startingPrices.set(plan.mess_id, plan.price_minor)
-    }
-  }
-
-  const messes: DiscoveryMess[] = messRows.map((mess) => ({
-    id: mess.id,
-    name: mess.name,
-    description: mess.description,
-    location: mess.address_line ?? mess.location,
-    city: mess.city,
-    state: mess.state,
-    foodType:
-      mess.food_type === 'veg' || mess.food_type === 'non_veg' || mess.food_type === 'both'
-        ? mess.food_type
-        : null,
-    coverImageUrl: mess.cover_image_url,
-    startingPriceMinor: startingPrices.get(mess.id) ?? null,
-    plans: plansByMess.get(mess.id) ?? [],
-    upiId: mess.upi_id,
-    phoneNumber: mess.phone_number,
-    qrCodeUrl: mess.qr_code_url,
-  }))
-
-  const listedPrices = messes
-    .map((mess) => mess.startingPriceMinor)
-    .filter((price): price is number => price !== null)
-  const maxPriceInr =
-    listedPrices.length > 0 ? Math.ceil(Math.max(...listedPrices) / 100) : null
-
   return (
     <MessDiscovery
-      messes={messes}
-      maxPriceInr={maxPriceInr}
-      loadError={Boolean(messResult.error)}
-      planWarning={Boolean(planError)}
+      messes={[]}
+      maxPriceInr={null}
+      loadError={false}
+      planWarning={false}
       studentName={profile?.full_name ?? null}
       subscription={subscriptionOverview}
       subscriptionLoadError={Boolean(subscriptionResult.error)}

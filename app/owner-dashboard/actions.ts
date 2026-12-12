@@ -83,6 +83,45 @@ async function performMarkMealServed(formData: FormData): Promise<{
   }
 }
 
+const messCoordinatesSchema = z.object({
+  messId: z.string().uuid(),
+  latitude: z.string().trim().min(1).transform(Number).pipe(z.number().finite().min(-90).max(90)),
+  longitude: z.string().trim().min(1).transform(Number).pipe(z.number().finite().min(-180).max(180)),
+})
+
+export type SaveMessCoordinatesResult = { success: true; message: string } | { success: false; message: string }
+
+type SaveMessCoordinatesRpc = (
+  functionName: 'save_mess_coordinates',
+  args: { p_mess_id: string; p_latitude: number; p_longitude: number }
+) => Promise<{ data: boolean | null; error: { message: string } | null }>
+
+export async function saveMessCoordinates(formData: FormData): Promise<SaveMessCoordinatesResult> {
+  await requireRole('mess_owner')
+  const parsed = messCoordinatesSchema.safeParse({
+    messId: formData.get('mess_id'),
+    latitude: formData.get('latitude'),
+    longitude: formData.get('longitude'),
+  })
+  if (!parsed.success) return { success: false, message: 'Enter valid latitude and longitude coordinates.' }
+
+  const supabase = await createClient()
+  const saveCoordinatesRpc = supabase.rpc.bind(supabase) as unknown as SaveMessCoordinatesRpc
+  const { data: saved, error } = await saveCoordinatesRpc('save_mess_coordinates', {
+    p_mess_id: parsed.data.messId,
+    p_latitude: parsed.data.latitude,
+    p_longitude: parsed.data.longitude,
+  })
+
+  if (error || saved !== true) {
+    return { success: false, message: 'The location could not be saved. Check that this mess belongs to your owner account.' }
+  }
+
+  revalidatePath('/owner-dashboard')
+  revalidatePath('/student-dashboard')
+  return { success: true, message: 'Mess coordinates saved. Students can now find your mess nearby.' }
+}
+
 export async function markMealServedForDashboard(formData: FormData): Promise<MarkServedActionResult> {
   await requireRole('mess_owner')
   try {

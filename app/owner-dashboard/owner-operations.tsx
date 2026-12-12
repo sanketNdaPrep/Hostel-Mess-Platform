@@ -8,6 +8,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Utensils, UtensilsCros
 import { signOutAction } from '@/app/auth/actions'
 import { markMealServedForDashboard } from '@/app/owner-dashboard/actions'
 import { MessPaymentSettingsForm } from '@/app/owner-dashboard/payment-settings-form'
+import { MessLocationSettingsForm } from '@/app/owner-dashboard/mess-location-settings-form'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -46,6 +47,8 @@ export type OwnerMessCard = {
   upiId: string | null
   phoneNumber: string | null
   qrCodeUrl: string | null
+  latitude: number | null
+  longitude: number | null
 }
 type OwnerOperationsProps = { ownerId: string; ownerName: string | null; messes: OwnerMessCard[]; loadError?: boolean }
 
@@ -161,6 +164,27 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
               <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-950">{messes.length}</p>
               <p className="mt-1 text-[11px] text-slate-400">Owner-managed listings</p>
             </Card>
+          </section>
+        ) : null}
+
+        {messes.length > 0 ? (
+          <section aria-labelledby="location-setup-heading" className="mb-8">
+            <div className="mb-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Local discovery</p>
+              <h2 id="location-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Mess location</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Save your exact coordinates so students nearby can find your approved mess.</p>
+            </div>
+            <div className="grid gap-5 xl:grid-cols-2">
+              {messes.map((mess) => (
+                <MessLocationSettingsForm
+                  key={mess.id}
+                  messId={mess.id}
+                  messName={mess.name}
+                  latitude={mess.latitude}
+                  longitude={mess.longitude}
+                />
+              ))}
+            </div>
           </section>
         ) : null}
 

@@ -354,6 +354,7 @@ export type Database = {
           id: string
           latitude: number | null
           location: string | null
+          location_geog: unknown
           longitude: number | null
           name: string
           owner_id: string
@@ -378,6 +379,7 @@ export type Database = {
           id?: string
           latitude?: number | null
           location?: string | null
+          location_geog?: unknown
           longitude?: number | null
           name: string
           owner_id: string
@@ -401,6 +403,7 @@ export type Database = {
           id?: string
           latitude?: number | null
           location?: string | null
+          location_geog?: unknown
           longitude?: number | null
           name?: string
           owner_id?: string
@@ -538,6 +541,29 @@ export type Database = {
           p_subscription_id: string
         }
         Returns: Json
+      }
+      nearby_messes: {
+        Args: { lat: number; lng: number; radius: number }
+        Returns: {
+          address_line: string
+          city: string
+          cover_image_url: string
+          created_at: string
+          description: string
+          distance_km: number
+          food_type: string
+          id: string
+          location: string
+          name: string
+          phone_number: string
+          qr_code_url: string
+          state: string
+          upi_id: string
+        }[]
+      }
+      save_mess_coordinates: {
+        Args: { p_latitude: number; p_longitude: number; p_mess_id: string }
+        Returns: boolean
       }
       save_mess_payment_details: {
         Args: {
