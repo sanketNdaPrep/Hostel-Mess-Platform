@@ -357,10 +357,13 @@ export type Database = {
           longitude: number | null
           name: string
           owner_id: string
+          phone_number: string | null
           postal_code: string | null
+          qr_code_url: string | null
           state: string | null
           status: string | null
           updated_at: string
+          upi_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -378,10 +381,13 @@ export type Database = {
           longitude?: number | null
           name: string
           owner_id: string
+          phone_number?: string | null
           postal_code?: string | null
+          qr_code_url?: string | null
           state?: string | null
           status?: string | null
           updated_at?: string
+          upi_id?: string | null
         }
         Update: {
           address_line?: string | null
@@ -398,10 +404,13 @@ export type Database = {
           longitude?: number | null
           name?: string
           owner_id?: string
+          phone_number?: string | null
           postal_code?: string | null
+          qr_code_url?: string | null
           state?: string | null
           status?: string | null
           updated_at?: string
+          upi_id?: string | null
         }
         Relationships: [
           {
