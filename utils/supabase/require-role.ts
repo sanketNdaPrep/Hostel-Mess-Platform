@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 
-export type AppRole = 'student' | 'mess_owner'
+export type AppRole = 'student' | 'mess_owner' | 'admin'
 
 export async function requireRole(requiredRole: AppRole) {
   const supabase = await createClient()
@@ -9,11 +9,14 @@ export async function requireRole(requiredRole: AppRole) {
   if (authError || !user) redirect('/login?error=session_required')
 
   const { data: profile, error: profileError } = await supabase
-    .from('profiles').select('role').eq('id', user.id).maybeSingle()
-  const role = (profile as { role: string | null } | null)?.role
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle()
 
-  if (profileError || !role || role !== requiredRole) {
-    redirect(`/access-denied?required=${requiredRole}`)
+  if (profileError || profile?.role !== requiredRole) {
+    redirect('/access-denied?required=' + requiredRole)
   }
+
   return user
 }

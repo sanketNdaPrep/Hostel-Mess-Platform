@@ -22,16 +22,11 @@ export async function proxy(request: NextRequest) {
         cookiesToSet: Array<{ name: string; value: string; options: CookieOptions }>,
         headers: Record<string, string>
       ) {
-        // Keep the refreshed cookie state available to downstream Server Components.
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
         response = NextResponse.next({ request })
-
-        // Persist the same cookie changes in the browser response.
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options)
         })
-
-        // Supabase supplies private/no-store headers when auth cookies change.
         Object.entries(headers).forEach(([name, value]) => {
           response.headers.set(name, value)
         })
@@ -39,13 +34,30 @@ export async function proxy(request: NextRequest) {
     },
   })
 
-  // Refresh/verify the session without fetching profile or role data here.
-  // Server Components remain responsible for the authoritative role checks.
-  await supabase.auth.getClaims()
+  if (request.nextUrl.pathname.startsWith('/admin-dashboard')) {
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
+      return NextResponse.redirect(new URL('/login?error=session_required', request.url))
+    }
 
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    if (profileError || profile?.role !== 'admin') {
+      return NextResponse.redirect(new URL('/access-denied?required=admin', request.url))
+    }
+
+    return response
+  }
+
+  // Other protected dashboards retain the lightweight session refresh path.
+  await supabase.auth.getClaims()
   return response
 }
 
 export const config = {
-  matcher: ['/student-dashboard/:path*', '/owner-dashboard/:path*'],
+  matcher: ['/student-dashboard/:path*', '/owner-dashboard/:path*', '/admin-dashboard/:path*'],
 }

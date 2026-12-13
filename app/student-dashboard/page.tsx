@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { MessDiscovery, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
 import {
   type WeeklyMealDay,
@@ -268,7 +269,19 @@ export default async function StudentDashboardPage() {
   }
 
   return (
-    <MessDiscovery
+    <>
+      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <p className="text-sm font-bold text-slate-900">Run a mess or tiffin service?</p>
+            <p className="mt-1 text-xs leading-5 text-slate-600">Apply to list your service and manage it on the platform.</p>
+          </div>
+          <Link href="/apply-owner" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900">
+            Want to list your mess? Apply here
+          </Link>
+        </div>
+      </div>
+      <MessDiscovery
       messes={discoveryResult.success ? discoveryResult.messes : []}
       maxPriceInr={discoveryResult.success ? discoveryResult.maxPriceInr : null}
       initialHasMore={discoveryResult.success ? discoveryResult.hasMore : false}
@@ -279,6 +292,7 @@ export default async function StudentDashboardPage() {
       subscriptionLoadError={Boolean(subscriptionResult.error)}
       weekDays={weekDays}
       ledgerLoadError={ledgerLoadError}
-    />
+      />
+    </>
   )
 }

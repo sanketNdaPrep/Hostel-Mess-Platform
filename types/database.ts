@@ -425,6 +425,45 @@ export type Database = {
           },
         ]
       }
+      owner_applications: {
+        Row: {
+          created_at: string
+          id: string
+          mess_name: string
+          phone_number: string
+          status: string
+          upi_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          mess_name: string
+          phone_number: string
+          status?: string
+          upi_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mess_name?: string
+          phone_number?: string
+          status?: string
+          upi_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -529,6 +568,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_approve_owner_application: {
+        Args: { p_application_id: string; p_user_id: string }
+        Returns: string
+      }
+      admin_list_pending_owner_applications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          application_id: string
+          created_at: string
+          email: string
+          mess_name: string
+          phone_number: string
+          upi_id: string
+          user_id: string
+        }[]
+      }
       create_pending_subscription: {
         Args: { p_plan_id: string }
         Returns: string
