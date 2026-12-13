@@ -688,13 +688,28 @@ export function MessDiscovery({
           )}
         </section>
 
-        <StudentMealLedger
-          days={weekDays}
-          hasSubscription={Boolean(subscription)}
-          hasConfiguredMeals={Boolean(subscription && subscription.mealTypes.some((meal) => ['breakfast', 'lunch', 'dinner'].includes(meal)))}
-          pendingSubscription={pendingSubscription}
-          loadError={ledgerLoadError}
-        />
+        {pendingSubscription && !subscription ? (
+          <Card className="mb-9 border-amber-200 bg-amber-50/70 p-5 sm:p-6 motion-preset-fade motion-duration-200">
+            <Badge variant="muted">Payment pending</Badge>
+            <h2 className="mt-3 text-lg font-bold tracking-tight text-slate-950">Payment Pending</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-700">
+              Waiting for the Mess Owner to verify your UPI transfer.
+            </p>
+            <div className="mt-4 rounded-xl border border-amber-200/80 bg-white/80 px-4 py-3">
+              <p className="text-sm font-semibold text-slate-900">{pendingSubscription.messName}</p>
+              <p className="mt-1 text-xs text-slate-600">{pendingSubscription.planName}</p>
+              <p className="mt-1 text-xs text-slate-500">Your meal ledger will become available as soon as the owner confirms your payment.</p>
+            </div>
+          </Card>
+        ) : (
+          <StudentMealLedger
+            days={weekDays}
+            hasSubscription={Boolean(subscription)}
+            hasConfiguredMeals={Boolean(subscription && subscription.mealTypes.some((meal) => ['breakfast', 'lunch', 'dinner'].includes(meal)))}
+            pendingSubscription={pendingSubscription}
+            loadError={ledgerLoadError}
+          />
+        )}
 
         <section id="discover" aria-labelledby="discovery-heading">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

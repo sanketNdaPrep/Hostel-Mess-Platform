@@ -134,3 +134,68 @@ export async function markMealServedForDashboard(formData: FormData): Promise<Ma
     }
   }
 }
+
+
+const activateSubscriptionSchema = z.object({
+  subscriptionId: z.string().uuid(),
+  studentId: z.string().uuid(),
+  planId: z.string().uuid(),
+})
+
+export type ActivateSubscriptionResult =
+  | { success: true; subscriptionId: string }
+  | { success: false; message: string }
+
+type ActivatePendingSubscriptionArgs =
+  Database['public']['Functions']['activate_pending_subscription']['Args']
+
+type ActivatePendingSubscriptionRpc = (
+  functionName: 'activate_pending_subscription',
+  args: ActivatePendingSubscriptionArgs
+) => Promise<{ data: string | null; error: { message: string } | null }>
+
+/**
+ * Verifies a manual UPI transfer and activates the exact pending subscription.
+ * The database RPC independently verifies the owner role and mess ownership.
+ */
+export async function activateSubscription(
+  subscriptionId: string,
+  studentId: string,
+  planId: string
+): Promise<ActivateSubscriptionResult> {
+  await requireRole('mess_owner')
+
+  const parsed = activateSubscriptionSchema.safeParse({ subscriptionId, studentId, planId })
+  if (!parsed.success) {
+    return { success: false, message: 'This payment request is invalid. Refresh and try again.' }
+  }
+
+  const supabase = await createClient()
+  const activateRpc = supabase.rpc.bind(supabase) as unknown as ActivatePendingSubscriptionRpc
+  const { data, error } = await activateRpc('activate_pending_subscription', {
+    p_subscription_id: parsed.data.subscriptionId,
+    p_student_id: parsed.data.studentId,
+    p_plan_id: parsed.data.planId,
+  })
+
+  if (error) {
+    if (error.message.includes('SUBSCRIPTION_NOT_PENDING')) {
+      return { success: false, message: 'This payment request is no longer pending.' }
+    }
+    if (error.message.includes('SUBSCRIPTION_NOT_ACCESSIBLE')) {
+      return { success: false, message: 'This request does not belong to a mess you own.' }
+    }
+    if (error.message.includes('MESS_OWNER_ROLE_REQUIRED') || error.message.includes('AUTHENTICATION_REQUIRED')) {
+      return { success: false, message: 'A verified mess owner session is required. Sign in again.' }
+    }
+    return { success: false, message: 'Payment verification could not be saved. Please refresh and try again.' }
+  }
+
+  if (!data) {
+    return { success: false, message: 'The subscription was not activated. Please try again.' }
+  }
+
+  revalidatePath('/owner-dashboard')
+  revalidatePath('/student-dashboard')
+  return { success: true, subscriptionId: data }
+}

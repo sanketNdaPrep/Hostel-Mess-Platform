@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Utensils, UtensilsCrossed, Users } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
-import { markMealServedForDashboard } from '@/app/owner-dashboard/actions'
+import { activateSubscription, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
 import { MessPaymentSettingsForm } from '@/app/owner-dashboard/payment-settings-form'
 import { MessLocationSettingsForm } from '@/app/owner-dashboard/mess-location-settings-form'
 import { Badge } from '@/components/ui/badge'
@@ -35,12 +35,23 @@ export type OwnerNextMeal = {
   scheduleGenerated: boolean
   students: OwnerMealStudent[]
 }
+export type OwnerPendingPayment = {
+  id: string
+  studentId: string
+  planId: string | null
+  studentName: string
+  planName: string
+  requestedAt: string
+  priceMinor: number | null
+  currencyCode: string | null
+}
 export type OwnerMessCard = {
   id: string
   name: string
   address: string | null
   status: string | null
   activeSubscriptions: number
+  pendingPayments: OwnerPendingPayment[]
   nextMeal: OwnerNextMeal | null
   mealTimeMissing: boolean
   loadError: boolean
@@ -74,6 +85,25 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
   const firstName = ownerName?.trim().split(/\s+/)[0]
   const liveHeadcount = messes.reduce((total, mess) => total + (mess.nextMeal?.activeHeadcount ?? 0), 0)
   const pausedCount = messes.reduce((total, mess) => total + (mess.nextMeal?.pausedHeadcount ?? 0), 0)
+
+  async function handleActivatePayment(payment: OwnerPendingPayment) {
+    if (pendingKey || !payment.planId) return
+    setPendingKey(payment.id)
+    setFeedback(null)
+    try {
+      const result = await activateSubscription(payment.id, payment.studentId, payment.planId)
+      if (result.success) {
+        setFeedback({ key: payment.id, message: 'Payment confirmed. Subscription activated successfully.', error: false })
+        router.refresh()
+      } else {
+        setFeedback({ key: payment.id, message: result.message, error: true })
+      }
+    } catch {
+      setFeedback({ key: payment.id, message: 'Payment verification could not be saved. Refresh and try again.', error: true })
+    } finally {
+      setPendingKey(null)
+    }
+  }
 
   async function handleMarkServed(student: OwnerMealStudent) {
     if (pendingKey) return
@@ -206,6 +236,58 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
                   phoneNumber={mess.phoneNumber}
                   qrCodeUrl={mess.qrCodeUrl}
                 />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {messes.length > 0 ? (
+          <section aria-labelledby="pending-payments-heading" className="mb-8">
+            <div className="mb-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Manual UPI verification</p>
+              <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pending Payments</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Review the student's payment request and activate access only after you verify the UPI transfer in your account.</p>
+            </div>
+            <div className="grid gap-4 xl:grid-cols-2">
+              {messes.map((mess) => (
+                <Card key={mess.id} className="overflow-hidden border-slate-200/80 bg-white p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="truncate text-base font-bold text-slate-950">{mess.name}</h3>
+                    <Badge variant="muted">{mess.pendingPayments.length} pending</Badge>
+                  </div>
+                  {mess.pendingPayments.length > 0 ? (
+                    <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                      {mess.pendingPayments.map((payment) => {
+                        const isActivating = pendingKey === payment.id
+                        const priceLabel = payment.priceMinor === null
+                          ? 'Price unavailable'
+                          : (payment.currencyCode === 'INR' || !payment.currencyCode
+                            ? '₹' + (payment.priceMinor / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
+                            : payment.currencyCode + ' ' + (payment.priceMinor / 100).toFixed(2))
+                        return (
+                          <div key={payment.id} className="flex flex-col gap-3 p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-slate-900">{payment.studentName}</p>
+                                <p className="mt-0.5 text-xs text-slate-500">{payment.planName} · {priceLabel}</p>
+                                <p className="mt-1 text-[11px] text-slate-400">Requested {new Date(payment.requestedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST</p>
+                              </div>
+                              <Badge variant="muted">Awaiting verification</Badge>
+                            </div>
+                            {feedback?.key === payment.id ? <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'text-xs text-rose-700' : 'text-xs text-emerald-700'}>{feedback.message}</p> : null}
+                            <Button type="button" className="min-h-11 w-full" disabled={Boolean(pendingKey) || !payment.planId} onClick={() => void handleActivatePayment(payment)}>
+                              {isActivating ? 'Activating…' : 'Confirm Payment & Activate'}
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                            {!payment.planId ? <p className="text-xs text-rose-700">This request has no linked plan ID and cannot be activated automatically.</p> : null}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">No pending payment requests for this mess.</p>
+                  )}
+                </Card>
               ))}
             </div>
           </section>

@@ -10,6 +10,8 @@ import type { Tables } from '@/types/database'
 
 type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status' | 'upi_id' | 'phone_number' | 'qr_code_url' | 'latitude' | 'longitude'>
 type ActiveSubscription = Pick<Tables<'subscriptions'>, 'id' | 'student_id' | 'plan_name'>
+type PendingSubscription = Pick<Tables<'subscriptions'>, 'id' | 'student_id' | 'plan_id' | 'plan_name' | 'created_at' | 'price_minor' | 'currency_code'>
+type PendingPayment = { id: string; studentId: string; planId: string | null; studentName: string; planName: string; requestedAt: string; priceMinor: number | null; currencyCode: string | null }
 type MealSetting = Pick<Tables<'mess_meal_settings'>, 'meal_type' | 'available_days' | 'is_available' | 'service_start_time' | 'service_end_time'>
 type LedgerEvent = Pick<Tables<'meal_ledger_events'>, 'event_no' | 'id' | 'subscription_id' | 'meal_date' | 'meal_type' | 'event_type' | 'related_event_id'>
 type StudentProfile = Pick<Tables<'profiles'>, 'id' | 'full_name'>
@@ -127,27 +129,54 @@ async function buildMessCard(
   mess: OwnedMess,
   now: IstNow
 ): Promise<OwnerMessCard> {
-  const [settingsResult, subscriptionsResult] = await Promise.all([
+  const [settingsResult, subscriptionsResult, pendingSubscriptionsResult] = await Promise.all([
     supabase.from('mess_meal_settings')
       .select('meal_type, available_days, is_available, service_start_time, service_end_time')
       .eq('mess_id', mess.id),
     supabase.from('subscriptions').select('id, student_id, plan_name')
       .eq('mess_id', mess.id).eq('status', 'active').order('created_at', { ascending: false }),
+    supabase.from('subscriptions')
+      .select('id, student_id, plan_id, plan_name, created_at, price_minor, currency_code')
+      .eq('mess_id', mess.id).eq('status', 'pending').order('created_at', { ascending: true }),
   ])
   const address = [mess.address_line ?? mess.location, mess.city, mess.state]
     .filter((part): part is string => Boolean(part && part.trim())).join(', ') || null
 
-  if (settingsResult.error || subscriptionsResult.error) {
-    return { id: mess.id, name: mess.name, address, status: mess.status, activeSubscriptions: 0, nextMeal: null, mealTimeMissing: false, loadError: true, upiId: mess.upi_id, phoneNumber: mess.phone_number, qrCodeUrl: mess.qr_code_url, latitude: mess.latitude, longitude: mess.longitude }
+  if (settingsResult.error || subscriptionsResult.error || pendingSubscriptionsResult.error) {
+    return { id: mess.id, name: mess.name, address, status: mess.status, activeSubscriptions: 0, pendingPayments: [], nextMeal: null, mealTimeMissing: false, loadError: true, upiId: mess.upi_id, phoneNumber: mess.phone_number, qrCodeUrl: mess.qr_code_url, latitude: mess.latitude, longitude: mess.longitude }
   }
 
   const settings = (settingsResult.data ?? []) as MealSetting[]
   const subscriptions = (subscriptionsResult.data ?? []) as ActiveSubscription[]
+  const pendingSubscriptions = (pendingSubscriptionsResult.data ?? []) as PendingSubscription[]
+  const pendingStudentIds = pendingSubscriptions.map((subscription) => subscription.student_id)
+    .filter((id, index, ids) => ids.indexOf(id) === index)
+  const pendingProfilesResult = pendingStudentIds.length > 0
+    ? await supabase.from('profiles').select('id, full_name').in('id', pendingStudentIds)
+    : { data: [] as StudentProfile[], error: null }
+  if (pendingProfilesResult.error) {
+    return { id: mess.id, name: mess.name, address, status: mess.status, activeSubscriptions: subscriptions.length, pendingPayments: [], nextMeal: null, mealTimeMissing: false, loadError: true, upiId: mess.upi_id, phoneNumber: mess.phone_number, qrCodeUrl: mess.qr_code_url, latitude: mess.latitude, longitude: mess.longitude }
+  }
+  const pendingNameById = new Map<string, string>()
+  ;((pendingProfilesResult.data ?? []) as StudentProfile[]).forEach((profile) => {
+    if (profile.full_name?.trim()) pendingNameById.set(profile.id, profile.full_name.trim())
+  })
+  const pendingPayments: PendingPayment[] = pendingSubscriptions.map((subscription) => ({
+    id: subscription.id,
+    studentId: subscription.student_id,
+    planId: subscription.plan_id,
+    studentName: pendingNameById.get(subscription.student_id) ?? ('Student · ' + subscription.student_id.slice(-6).toUpperCase()),
+    planName: subscription.plan_name,
+    requestedAt: subscription.created_at,
+    priceMinor: subscription.price_minor,
+    currencyCode: subscription.currency_code,
+  }))
   const nextResult = findNextMeal(settings, now)
   const candidate = nextResult.candidate
   const base = {
     id: mess.id, name: mess.name, address, status: mess.status,
     activeSubscriptions: subscriptions.length,
+    pendingPayments,
     upiId: mess.upi_id,
     phoneNumber: mess.phone_number,
     qrCodeUrl: mess.qr_code_url,

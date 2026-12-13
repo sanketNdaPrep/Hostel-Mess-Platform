@@ -588,6 +588,10 @@ export type Database = {
         Args: { p_plan_id: string }
         Returns: string
       }
+      activate_pending_subscription: {
+        Args: { p_plan_id: string; p_student_id: string; p_subscription_id: string }
+        Returns: string
+      }
       mark_meal_served: {
         Args: {
           p_idempotency_key?: string
