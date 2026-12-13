@@ -61,6 +61,8 @@ export type DiscoveryMess = {
   phoneNumber: string | null
   qrCodeUrl: string | null
   distanceKm: number | null
+  averageRating: number | null
+  reviewCount: number
 }
 
 export type StudentSubscriptionOverview = {
@@ -234,7 +236,7 @@ function MessCard({ mess }: { mess: DiscoveryMess }) {
             </div>
             <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-500">
               <Star className="h-4 w-4 text-amber-500" aria-hidden="true" />
-              <span>No ratings yet</span>
+              <span>{mess.reviewCount > 0 && mess.averageRating !== null ? mess.averageRating.toFixed(1) + ' ★ (' + mess.reviewCount + ')' : 'No ratings yet'}</span>
             </div>
           </div>
 

@@ -47,22 +47,16 @@ export async function fetchApprovedMessesPage(
   supabase: ServerSupabaseClient,
   offset: number
 ): Promise<ApprovedMessesPageResult> {
-  const { data, error, count } = await supabase
-    .from('messes')
-    .select(
-      'id, name, description, location, address_line, city, state, food_type, cover_image_url, created_at, upi_id, phone_number, qr_code_url',
-      { count: 'exact' }
-    )
-    .eq('status', 'approved')
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: true })
-    .range(offset, offset + PAGE_SIZE - 1)
+  const { data, error } = await supabase.rpc('get_top_rated_approved_messes', {
+    p_offset: offset,
+    p_limit: PAGE_SIZE,
+  })
 
   if (error) {
     return { success: false, message: 'Approved mess listings could not be loaded. Please try again.' }
   }
 
-  const rows = (data ?? []) as MessRow[]
+  const rows = (data ?? []) as (MessRow & { average_rating: number | null; review_count: number; total_count: number })[]
   const messIds = rows.map((mess) => mess.id)
   const { data: planData, error: planError } = messIds.length > 0
     ? await supabase
@@ -113,6 +107,8 @@ export async function fetchApprovedMessesPage(
     phoneNumber: mess.phone_number,
     qrCodeUrl: mess.qr_code_url,
     distanceKm: null,
+    averageRating: mess.average_rating === null ? null : Number(mess.average_rating),
+    reviewCount: Number(mess.review_count),
   }))
 
   const prices = messes
@@ -124,7 +120,7 @@ export async function fetchApprovedMessesPage(
     success: true,
     messes,
     maxPriceInr,
-    hasMore: offset + rows.length < (count ?? offset + rows.length),
+    hasMore: offset + rows.length < (rows[0]?.total_count ?? offset + rows.length),
     planWarning: Boolean(planError),
   }
 }

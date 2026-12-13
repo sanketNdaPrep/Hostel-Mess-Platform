@@ -184,3 +184,99 @@ export async function createPendingSubscriptionForDashboard(
   revalidatePath('/student-dashboard')
   return { success: true, subscriptionId }
 }
+
+export type MessReviewActionResult =
+  | { success: true }
+  | { success: false; message: string }
+
+const messReviewSchema = z.object({
+  messId: z.string().uuid(),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(1000).optional().default(''),
+})
+
+export async function submitMessReview(input: {
+  messId: string
+  rating: number
+  comment?: string
+}): Promise<MessReviewActionResult> {
+  const user = await requireRole('student')
+  const parsed = messReviewSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, message: 'Choose a rating from 1 to 5 and keep your review under 1,000 characters.' }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('reviews').insert({
+    student_id: user.id,
+    mess_id: parsed.data.messId,
+    rating: parsed.data.rating,
+    comment: parsed.data.comment || null,
+  })
+
+  if (error) {
+    if (error.code === '23505') {
+      return { success: false, message: 'You have already reviewed this mess.' }
+    }
+    if (error.code === '42501' || error.message.includes('row-level security')) {
+      return { success: false, message: 'Only students with an active or completed subscription can review this mess.' }
+    }
+    return { success: false, message: 'Your review could not be saved. Please try again.' }
+  }
+
+  revalidatePath('/student-dashboard')
+  return { success: true }
+}
+
+export type PushSubscriptionActionResult =
+  | { success: true }
+  | { success: false; message: string }
+
+const browserPushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(2048),
+  expirationTime: z.number().finite().positive().nullable().optional(),
+  keys: z.object({
+    p256dh: z.string().min(20).max(256),
+    auth: z.string().min(8).max(128),
+  }),
+})
+
+export async function savePushSubscription(input: {
+  endpoint: string
+  expirationTime?: number | null
+  keys: { p256dh: string; auth: string }
+}): Promise<PushSubscriptionActionResult> {
+  const user = await requireRole('student')
+  const parsed = browserPushSubscriptionSchema.safeParse(input)
+  if (!parsed.success) return { success: false, message: 'The browser subscription could not be validated. Please try again.' }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('push_subscriptions').upsert({
+    student_id: user.id,
+    endpoint: parsed.data.endpoint,
+    p256dh: parsed.data.keys.p256dh,
+    auth: parsed.data.keys.auth,
+    expiration_time: parsed.data.expirationTime ? new Date(parsed.data.expirationTime).toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'endpoint' })
+
+  if (error) return { success: false, message: 'Your notification settings could not be saved. Please try again.' }
+  revalidatePath('/student-dashboard')
+  return { success: true }
+}
+
+export async function removePushSubscription(endpoint: string): Promise<PushSubscriptionActionResult> {
+  const user = await requireRole('student')
+  const parsed = z.string().url().max(2048).safeParse(endpoint)
+  if (!parsed.success) return { success: false, message: 'The browser subscription is invalid.' }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('push_subscriptions')
+    .delete()
+    .eq('student_id', user.id)
+    .eq('endpoint', parsed.data)
+
+  if (error) return { success: false, message: 'Your notification subscription could not be removed.' }
+  revalidatePath('/student-dashboard')
+  return { success: true }
+}

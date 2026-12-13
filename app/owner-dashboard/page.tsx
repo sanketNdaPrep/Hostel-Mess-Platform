@@ -220,7 +220,8 @@ async function buildMessCard(
     if (latest?.event_type === 'STUDENT_PAUSED') status = 'paused'
     else if (latest?.event_type === 'OWNER_MARKED_SERVED') status = 'served'
     else if (latest?.event_type === 'OWNER_MARKED_NOT_SERVED') status = 'not_served'
-    else if (latest?.event_type === 'DISPUTE_OPENED' || latest?.event_type === 'DISPUTE_ADJUSTMENT') status = 'disputed'
+    else if (latest?.event_type === 'DISPUTE_OPENED') status = 'disputed'
+    else if (latest?.event_type === 'DISPUTE_ADJUSTMENT') status = 'credited'
     const studentId = subscription.student_id
     return {
       key: slot.id, subscriptionId: subscription.id, mealDate: candidate.date, mealType: candidate.mealType,

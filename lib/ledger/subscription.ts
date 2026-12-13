@@ -37,7 +37,7 @@ export interface SubscriptionLedgerSummary {
   projectionAvailable: boolean
 }
 
-type SlotState = 'STUDENT_PAUSED' | 'STUDENT_UNPAUSED' | 'OWNER_MARKED_SERVED'
+type SlotState = 'STUDENT_PAUSED' | 'STUDENT_UNPAUSED' | 'OWNER_MARKED_SERVED' | 'DISPUTE_ADJUSTMENT'
 
 const MEAL_ORDER: readonly MealType[] = ['breakfast', 'lunch', 'dinner']
 const MAX_PROJECTION_DAYS = 3660
@@ -152,7 +152,8 @@ export function calculateSubscriptionLedgerSummary(
     if (
       event.event_type === 'STUDENT_PAUSED' ||
       event.event_type === 'STUDENT_UNPAUSED' ||
-      event.event_type === 'OWNER_MARKED_SERVED'
+      event.event_type === 'OWNER_MARKED_SERVED' ||
+      event.event_type === 'DISPUTE_ADJUSTMENT'
     ) {
       latestStateBySlotId.set(event.related_event_id, event.event_type)
     }

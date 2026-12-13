@@ -31,6 +31,7 @@ export type WeeklyMealSlot = {
     | 'not_served'
     | 'disputed'
     | 'finalized'
+    | 'credited'
   cutoffTime: string | null
   canToggle: boolean
 }
@@ -68,11 +69,12 @@ function statusLabel(status: WeeklyMealSlot['status']): string {
   if (status === 'not_served') return 'Not served'
   if (status === 'disputed') return 'Under review'
   if (status === 'finalized') return 'Finalized'
+  if (status === 'credited') return 'Credited back'
   return 'Scheduled'
 }
 
 function statusVariant(status: WeeklyMealSlot['status']): 'success' | 'danger' | 'muted' | 'outline' | 'default' {
-  if (status === 'served' || status === 'finalized') return 'success'
+  if (status === 'served' || status === 'finalized' || status === 'credited') return 'success'
   if (status === 'paused') return 'muted'
   if (status === 'not_served' || status === 'disputed') return 'danger'
   if (status === 'no_service' || status === 'awaiting_schedule') return 'outline'

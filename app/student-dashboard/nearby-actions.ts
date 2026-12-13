@@ -80,14 +80,20 @@ export async function loadNearbyMessesForDashboard(
 
   const rows = nearbyRows ?? []
   const messIds = rows.map((mess) => mess.id)
-  const { data: planData, error: planError } = messIds.length > 0
-    ? await supabase
-        .from('mess_plans')
-        .select('id, mess_id, name, entitled_meals, meal_types, billing_mode, price_minor, currency_code')
-        .in('mess_id', messIds)
-        .eq('is_active', true)
-        .eq('currency_code', 'INR')
-    : { data: [], error: null }
+  const [{ data: planData, error: planError }, { data: ratingData }] = await Promise.all([
+    messIds.length > 0
+      ? supabase
+          .from('mess_plans')
+          .select('id, mess_id, name, entitled_meals, meal_types, billing_mode, price_minor, currency_code')
+          .in('mess_id', messIds)
+          .eq('is_active', true)
+          .eq('currency_code', 'INR')
+      : Promise.resolve({ data: [], error: null }),
+    messIds.length > 0
+      ? supabase.rpc('get_mess_rating_summary', { p_mess_ids: messIds })
+      : Promise.resolve({ data: [], error: null }),
+  ])
+  const ratingsByMess = new Map((ratingData ?? []).map((rating) => [rating.mess_id, rating]))
 
   type PlanRow = {
     id: string
@@ -132,6 +138,8 @@ export async function loadNearbyMessesForDashboard(
     phoneNumber: mess.phone_number,
     qrCodeUrl: mess.qr_code_url,
     distanceKm: mess.distance_km,
+    averageRating: ratingsByMess.get(mess.id)?.average_rating ?? null,
+    reviewCount: ratingsByMess.get(mess.id)?.review_count ?? 0,
   }))
   const prices = messes.map((mess) => mess.startingPriceMinor).filter((price): price is number => price !== null)
   const maxPriceInr = prices.length > 0 ? Math.ceil(Math.max(...prices) / 100) : null

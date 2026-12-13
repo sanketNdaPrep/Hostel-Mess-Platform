@@ -13,6 +13,8 @@ import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
 import { fetchApprovedMessesPage } from '@/lib/discovery/messes'
+import { CompletedSubscriptionReviews, type ReviewableSubscription } from '@/components/student-dashboard/completed-subscription-reviews'
+import { PushNotificationOptIn } from '@/components/student-dashboard/push-notification-opt-in'
 
 type MessRow = Pick<
   Tables<'messes'>,
@@ -34,6 +36,7 @@ type PendingSubscription = Pick<
   'id' | 'plan_name' | 'start_date' | 'entitled_meals' | 'meal_types' |
   'price_minor' | 'currency_code' | 'mess_id'
 >
+type CompletedSubscription = Pick<Tables<'subscriptions'>, 'id' | 'mess_id' | 'plan_name' | 'start_date'>
 type LedgerEvent = Pick<
   Tables<'meal_ledger_events'>,
   'event_no' | 'id' | 'subscription_id' | 'meal_date' | 'meal_type' |
@@ -162,7 +165,7 @@ function buildCurrentWeek(
         else if (latest?.event_type === 'OWNER_MARKED_SERVED') status = 'served'
         else if (latest?.event_type === 'OWNER_MARKED_NOT_SERVED') status = 'not_served'
         else if (latest?.event_type === 'DISPUTE_OPENED') status = 'disputed'
-        else if (latest?.event_type === 'DISPUTE_ADJUSTMENT') status = 'finalized'
+        else if (latest?.event_type === 'DISPUTE_ADJUSTMENT') status = 'credited'
       }
 
       return {
@@ -196,7 +199,7 @@ export default async function StudentDashboardPage() {
   const supabase = await createClient()
   const asOfDate = getIstDate()
 
-  const [profileResult, subscriptionResult, pendingSubscriptionResult, discoveryResult] = await Promise.all([
+  const [profileResult, subscriptionResult, pendingSubscriptionResult, discoveryResult, completedSubscriptionResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('subscriptions')
@@ -215,6 +218,13 @@ export default async function StudentDashboardPage() {
       .limit(1)
       .maybeSingle(),
     fetchApprovedMessesPage(supabase, 0),
+    supabase
+      .from('subscriptions')
+      .select('id, mess_id, plan_name, start_date')
+      .eq('student_id', user.id)
+      .eq('status', 'completed')
+      .order('created_at', { ascending: false })
+      .limit(20),
   ])
 
   const profile = profileResult.data as ProfileSummary | null
@@ -239,6 +249,28 @@ export default async function StudentDashboardPage() {
       }
     }
   }
+  const completedSubscriptions = (completedSubscriptionResult.data ?? []) as CompletedSubscription[]
+  const completedMessIds = Array.from(new Set(completedSubscriptions.map((subscription) => subscription.mess_id)))
+  const [completedMessesResult, existingReviewsResult] = completedMessIds.length > 0
+    ? await Promise.all([
+        supabase.from('messes').select('id, name').in('id', completedMessIds),
+        supabase.from('reviews').select('mess_id, rating').eq('student_id', user.id).in('mess_id', completedMessIds),
+      ])
+    : [{ data: [], error: null }, { data: [], error: null }]
+
+  const completedMessNames = new Map((completedMessesResult.data ?? []).map((mess) => [mess.id, mess.name]))
+  const existingReviewRatings = new Map((existingReviewsResult.data ?? []).map((review) => [review.mess_id, review.rating]))
+  const reviewableSubscriptions: ReviewableSubscription[] = completedSubscriptions
+    .filter((subscription) => completedMessNames.has(subscription.mess_id))
+    .map((subscription) => ({
+      id: subscription.id,
+      messId: subscription.mess_id,
+      messName: completedMessNames.get(subscription.mess_id) ?? 'Mess',
+      planName: subscription.plan_name,
+      startDate: subscription.start_date,
+      reviewedRating: existingReviewRatings.get(subscription.mess_id) ?? null,
+    }))
+
   let subscriptionOverview: StudentSubscriptionOverview | null = null
   let weekDays: WeeklyMealDay[] = []
   let ledgerLoadError = false
@@ -314,6 +346,10 @@ export default async function StudentDashboardPage() {
             Want to list your mess? Apply here
           </Link>
         </div>
+      </div>
+      <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 lg:px-8">
+        <PushNotificationOptIn />
+        <CompletedSubscriptionReviews subscriptions={reviewableSubscriptions} />
       </div>
       <MessDiscovery
       messes={discoveryResult.success ? discoveryResult.messes : []}

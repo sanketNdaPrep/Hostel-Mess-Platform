@@ -489,6 +489,83 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          expiration_time: string | null
+          id: string
+          p256dh: string
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          expiration_time?: string | null
+          id?: string
+          p256dh: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          expiration_time?: string | null
+          id?: string
+          p256dh?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          mess_id: string
+          rating: number
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          mess_id: string
+          rating: number
+          student_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          mess_id?: string
+          rating?: number
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_mess_id_fkey"
+            columns: ["mess_id"]
+            isOneToOne: false
+            referencedRelation: "messes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           billing_mode: string | null
@@ -572,6 +649,26 @@ export type Database = {
         Args: { p_application_id: string; p_user_id: string }
         Returns: string
       }
+      admin_list_open_disputes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          dispute_id: string
+          meal_date: string
+          meal_type: string
+          owner_name: string
+          reason: string
+          student_name: string
+        }[]
+      }
+      admin_resolve_dispute_for_owner: {
+        Args: { p_dispute_id: string }
+        Returns: string
+      }
+      admin_resolve_dispute_for_student: {
+        Args: { p_dispute_id: string }
+        Returns: string
+      }
       admin_list_pending_owner_applications: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -582,6 +679,35 @@ export type Database = {
           phone_number: string
           upi_id: string
           user_id: string
+        }[]
+      }
+      get_mess_rating_summary: {
+        Args: { p_mess_ids: string[] }
+        Returns: {
+          average_rating: number
+          mess_id: string
+          review_count: number
+        }[]
+      }
+      get_top_rated_approved_messes: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          address_line: string | null
+          average_rating: number | null
+          city: string | null
+          cover_image_url: string | null
+          created_at: string
+          description: string | null
+          food_type: string | null
+          id: string
+          location: string | null
+          name: string
+          phone_number: string | null
+          qr_code_url: string | null
+          review_count: number
+          state: string | null
+          total_count: number
+          upi_id: string | null
         }[]
       }
       create_pending_subscription: {

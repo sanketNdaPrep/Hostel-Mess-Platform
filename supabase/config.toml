@@ -1,0 +1,4 @@
+project_id = "hostel-mess-platform"
+
+[functions.meal-reminders]
+verify_jwt = false

@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
-export type OwnerStudentStatus = 'scheduled' | 'paused' | 'served' | 'not_served' | 'disputed'
+export type OwnerStudentStatus = 'scheduled' | 'paused' | 'served' | 'not_served' | 'disputed' | 'credited'
 export type OwnerMealStudent = {
   key: string
   subscriptionId: string
@@ -68,12 +68,14 @@ function statusLabel(status: OwnerStudentStatus): string {
   if (status === 'served') return 'Marked served'
   if (status === 'not_served') return 'Not served'
   if (status === 'disputed') return 'Dispute opened'
+  if (status === 'credited') return 'Credited to student'
   return 'Scheduled'
 }
 function statusVariant(status: OwnerStudentStatus): 'success' | 'danger' | 'muted' | 'outline' | 'default' {
   if (status === 'served') return 'success'
   if (status === 'paused') return 'muted'
   if (status === 'not_served' || status === 'disputed') return 'danger'
+  if (status === 'credited') return 'success'
   return 'outline'
 }
 
@@ -356,7 +358,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
                                     </Button>
                                   ) : student.status === 'served' ? (
                                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Verified</span>
-                                  ) : student.status === 'disputed' ? <span className="text-xs font-semibold text-rose-700">Review required</span> : null}
+                                  ) : student.status === 'credited' ? <span className="text-xs font-semibold text-emerald-700">Meal credited to student</span> : student.status === 'disputed' ? <span className="text-xs font-semibold text-rose-700">Review required</span> : null}
                                 </motion.div>
                               )
                             })}

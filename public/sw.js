@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hostel-mess-shell-v1'
+const CACHE_NAME = 'hostel-mess-shell-v2'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {
@@ -15,6 +15,43 @@ self.addEventListener('activate', (event) => {
     )
   )
   self.clients.claim()
+})
+
+self.addEventListener('push', (event) => {
+  let payload = {}
+  try {
+    payload = event.data ? event.data.json() : {}
+  } catch {
+    payload = { body: event.data?.text() ?? '' }
+  }
+
+  const title = payload.title || 'Meal Ledger reminder'
+  const options = {
+    body: payload.body || 'A meal pause cutoff is approaching.',
+    icon: '/icons/icon-192.svg',
+    badge: '/icons/icon-192.svg',
+    tag: payload.tag || 'meal-ledger-reminder',
+    data: { url: payload.url || '/student-dashboard' },
+    renotify: false,
+  }
+
+  event.waitUntil(self.registration.showNotification(title, options))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url || '/student-dashboard', self.location.origin).href
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if (new URL(client.url).origin === self.location.origin) {
+          return client.navigate(target).then((navigated) => (navigated || client).focus())
+        }
+      }
+      return self.clients.openWindow(target)
+    })
+  )
 })
 
 self.addEventListener('fetch', (event) => {
