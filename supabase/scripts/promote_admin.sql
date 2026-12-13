@@ -1,9 +1,8 @@
--- Replace the placeholder with the exact email address of the intended administrator.
--- Run this once in the Supabase SQL Editor. It fails safely if the placeholder is unchanged
--- or if no matching profile exists.
+-- Run after navinpramanik098@gmail.com has registered and verified the account.
+-- The script fails safely unless exactly one matching Auth user and profile exist.
 DO $$
 DECLARE
-  target_email text := 'REPLACE_WITH_ADMIN_EMAIL';
+  target_email text := 'navinpramanik098@gmail.com';
   updated_rows integer;
 BEGIN
   IF target_email = 'REPLACE_WITH_ADMIN_EMAIL' THEN

@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useMemo, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import {
   ArrowUpRight,
@@ -20,7 +21,7 @@ import {
 import { signOutAction } from '@/app/auth/actions'
 import { createPendingSubscriptionForDashboard } from '@/app/student-dashboard/actions'
 import { loadMoreApprovedMessesForDashboard, loadNearbyMessesForDashboard } from '@/app/student-dashboard/nearby-actions'
-import { StudentMealLedger, type WeeklyMealDay } from '@/components/student-dashboard/student-meal-ledger'
+import { StudentMealLedger, type PendingSubscriptionNotice, type WeeklyMealDay } from '@/components/student-dashboard/student-meal-ledger'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -84,6 +85,7 @@ type MessDiscoveryProps = {
   messes: DiscoveryMess[]
   studentName?: string | null
   subscription?: StudentSubscriptionOverview | null
+  pendingSubscription?: PendingSubscriptionNotice | null
   subscriptionLoadError?: boolean
   weekDays?: WeeklyMealDay[]
   ledgerLoadError?: boolean
@@ -131,6 +133,7 @@ function foodBadgeVariant(foodType: FoodType): 'success' | 'danger' | 'muted' {
 }
 
 function MessCard({ mess }: { mess: DiscoveryMess }) {
+  const router = useRouter()
   const shouldReduceMotion = useReducedMotion() !== false
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [selectedPlanId, setSelectedPlanId] = useState(mess.plans[0]?.id ?? '')
@@ -157,6 +160,7 @@ function MessCard({ mess }: { mess: DiscoveryMess }) {
     startTransition(async () => {
       const result = await createPendingSubscriptionForDashboard(selectedPlan.id)
       setActionResult(result)
+      if (result.success) router.refresh()
     })
   }
 
@@ -373,6 +377,7 @@ export function MessDiscovery({
   initialHasMore = false,
   studentName = null,
   subscription = null,
+  pendingSubscription = null,
   subscriptionLoadError = false,
   weekDays = [],
   ledgerLoadError = false,
@@ -671,7 +676,9 @@ export function MessDiscovery({
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   {subscriptionLoadError
                     ? 'We could not retrieve your subscription. Please refresh the page to try again.'
-                    : 'Explore approved mess services below. Your meal balance and projected end date will appear here after an active subscription is created.'}
+                    : pendingSubscription
+                      ? 'Your payment request for ' + pendingSubscription.messName + ' is waiting for the mess owner to verify it. Meal access will start after confirmation.'
+                      : 'Explore approved mess services below. Your meal balance and projected end date will appear here after an active subscription is created.'}
                 </p>
               </div>
               <Link href="#discover" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90">
@@ -685,6 +692,7 @@ export function MessDiscovery({
           days={weekDays}
           hasSubscription={Boolean(subscription)}
           hasConfiguredMeals={Boolean(subscription && subscription.mealTypes.some((meal) => ['breakfast', 'lunch', 'dinner'].includes(meal)))}
+          pendingSubscription={pendingSubscription}
           loadError={ledgerLoadError}
         />
 

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { MessDiscovery, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
 import {
+  type PendingSubscriptionNotice,
   type WeeklyMealDay,
   type WeeklyMealSlot,
 } from '@/components/student-dashboard/student-meal-ledger'
@@ -24,6 +25,11 @@ type ActivePlanPrice = Pick<
   'billing_mode' | 'price_minor' | 'currency_code'
 >
 type ActiveSubscription = Pick<
+  Tables<'subscriptions'>,
+  'id' | 'plan_name' | 'start_date' | 'entitled_meals' | 'meal_types' |
+  'price_minor' | 'currency_code' | 'mess_id'
+>
+type PendingSubscription = Pick<
   Tables<'subscriptions'>,
   'id' | 'plan_name' | 'start_date' | 'entitled_meals' | 'meal_types' |
   'price_minor' | 'currency_code' | 'mess_id'
@@ -190,7 +196,7 @@ export default async function StudentDashboardPage() {
   const supabase = await createClient()
   const asOfDate = getIstDate()
 
-  const [profileResult, subscriptionResult, discoveryResult] = await Promise.all([
+  const [profileResult, subscriptionResult, pendingSubscriptionResult, discoveryResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('subscriptions')
@@ -200,11 +206,39 @@ export default async function StudentDashboardPage() {
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from('subscriptions')
+      .select('id, plan_name, start_date, entitled_meals, meal_types, price_minor, currency_code, mess_id')
+      .eq('student_id', user.id)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     fetchApprovedMessesPage(supabase, 0),
   ])
 
   const profile = profileResult.data as ProfileSummary | null
   const activeSubscription = subscriptionResult.data as ActiveSubscription | null
+  const pendingSubscription = pendingSubscriptionResult.data as PendingSubscription | null
+  let pendingSubscriptionNotice: PendingSubscriptionNotice | null = null
+  if (pendingSubscription) {
+    const pendingMessResult = await supabase
+      .from('messes')
+      .select('name')
+      .eq('id', pendingSubscription.mess_id)
+      .maybeSingle()
+    if (pendingMessResult.data) {
+      pendingSubscriptionNotice = {
+        messName: pendingMessResult.data.name,
+        planName: pendingSubscription.plan_name,
+        startDate: pendingSubscription.start_date,
+        entitledMeals: pendingSubscription.entitled_meals,
+        mealTypes: pendingSubscription.meal_types ?? [],
+        priceMinor: pendingSubscription.price_minor,
+        currencyCode: pendingSubscription.currency_code,
+      }
+    }
+  }
   let subscriptionOverview: StudentSubscriptionOverview | null = null
   let weekDays: WeeklyMealDay[] = []
   let ledgerLoadError = false
@@ -289,7 +323,8 @@ export default async function StudentDashboardPage() {
       planWarning={discoveryResult.success ? discoveryResult.planWarning : false}
       studentName={profile?.full_name ?? null}
       subscription={subscriptionOverview}
-      subscriptionLoadError={Boolean(subscriptionResult.error)}
+      pendingSubscription={pendingSubscriptionNotice}
+      subscriptionLoadError={Boolean(subscriptionResult.error || pendingSubscriptionResult.error)}
       weekDays={weekDays}
       ledgerLoadError={ledgerLoadError}
       />

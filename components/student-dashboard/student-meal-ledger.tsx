@@ -42,10 +42,21 @@ export type WeeklyMealDay = {
   slots: WeeklyMealSlot[]
 }
 
+export type PendingSubscriptionNotice = {
+  messName: string
+  planName: string
+  startDate: string
+  entitledMeals: number | null
+  mealTypes: string[]
+  priceMinor: number | null
+  currencyCode: string | null
+}
+
 type StudentMealLedgerProps = {
   days: WeeklyMealDay[]
   hasSubscription: boolean
   hasConfiguredMeals: boolean
+  pendingSubscription?: PendingSubscriptionNotice | null
   loadError?: boolean
 }
 
@@ -73,10 +84,21 @@ function displayCutoff(value: string | null): string | null {
   return value.slice(0, 5)
 }
 
+function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day, 12)))
+}
+
 export function StudentMealLedger({
   days,
   hasSubscription,
   hasConfiguredMeals,
+  pendingSubscription = null,
   loadError = false,
 }: StudentMealLedgerProps) {
   const router = useRouter()
@@ -143,14 +165,44 @@ export function StudentMealLedger({
         </p>
       ) : null}
 
+      {pendingSubscription ? (
+        <Card className="mb-4 border-amber-200 bg-amber-50/70 p-4 motion-preset-fade motion-duration-200 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-800">Payment reported</p>
+              <h3 className="mt-1 text-base font-bold tracking-tight text-slate-950">{pendingSubscription.planName}</h3>
+              <p className="mt-1 text-sm font-medium text-slate-700">{pendingSubscription.messName}</p>
+              <p className="mt-2 text-sm leading-5 text-slate-600">
+                You marked this payment as completed. The mess owner has not verified it yet. Your meal access and schedule will begin only after the owner confirms your payment.
+              </p>
+            </div>
+            <Badge variant="outline" className="w-fit shrink-0 border-amber-300 bg-white text-amber-900">
+              Awaiting owner verification
+            </Badge>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-amber-200 pt-3 text-xs font-medium text-slate-600">
+            <span>{pendingSubscription.entitledMeals ?? '—'} meals</span>
+            <span>{pendingSubscription.mealTypes.length > 0 ? pendingSubscription.mealTypes.join(', ') : 'Meal types not specified'}</span>
+            <span>Requested {formatDate(pendingSubscription.startDate)}</span>
+            {pendingSubscription.priceMinor !== null ? (
+              <span>{pendingSubscription.currencyCode === 'INR' || !pendingSubscription.currencyCode
+                ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(pendingSubscription.priceMinor / 100)
+                : pendingSubscription.currencyCode + ' ' + (pendingSubscription.priceMinor / 100).toFixed(2)}</span>
+            ) : null}
+          </div>
+        </Card>
+      ) : null}
+
       {!hasSubscription ? (
         <Card className="flex flex-col items-center px-6 py-10 text-center motion-preset-fade motion-duration-200">
           <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-600">
             <Utensils className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h3 className="font-semibold text-slate-900">Your meal ledger starts with a subscription</h3>
+          <h3 className="font-semibold text-slate-900">{pendingSubscription ? 'Your meals are not active yet' : 'Your meal ledger starts with a subscription'}</h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
-            Once you subscribe to a mess, scheduled breakfast, lunch, and dinner slots will appear here.
+            {pendingSubscription
+              ? 'The weekly meal schedule will appear here as soon as the mess owner verifies your payment.'
+              : 'Once you subscribe to a mess, scheduled breakfast, lunch, and dinner slots will appear here.'}
           </p>
         </Card>
       ) : !hasConfiguredMeals ? (
