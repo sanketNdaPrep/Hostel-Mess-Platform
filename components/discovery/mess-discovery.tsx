@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
 import { createPendingSubscriptionForDashboard } from '@/app/student-dashboard/actions'
-import { loadNearbyMessesForDashboard } from '@/app/student-dashboard/nearby-actions'
+import { loadMoreApprovedMessesForDashboard, loadNearbyMessesForDashboard } from '@/app/student-dashboard/nearby-actions'
 import { StudentMealLedger, type WeeklyMealDay } from '@/components/student-dashboard/student-meal-ledger'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -59,7 +59,7 @@ export type DiscoveryMess = {
   upiId: string | null
   phoneNumber: string | null
   qrCodeUrl: string | null
-  distanceKm: number
+  distanceKm: number | null
 }
 
 export type StudentSubscriptionOverview = {
@@ -88,6 +88,7 @@ type MessDiscoveryProps = {
   weekDays?: WeeklyMealDay[]
   ledgerLoadError?: boolean
   maxPriceInr: number | null
+  initialHasMore?: boolean
   loadError?: boolean
   planWarning?: boolean
 }
@@ -193,11 +194,13 @@ function MessCard({ mess }: { mess: DiscoveryMess }) {
               {foodLabel(mess.foodType)}
             </Badge>
           </div>
-          <div className="absolute right-4 top-4">
-            <Badge variant="outline" className="border-white/70 bg-white/90 text-slate-700 shadow-sm">
-              {mess.distanceKm.toFixed(1)} km away
-            </Badge>
-          </div>
+          {mess.distanceKm !== null ? (
+            <div className="absolute right-4 top-4">
+              <Badge variant="outline" className="border-white/70 bg-white/90 text-slate-700 shadow-sm">
+                {mess.distanceKm.toFixed(1)} km away
+              </Badge>
+            </div>
+          ) : null}
         </div>
 
         <div className="space-y-4 p-5 sm:p-6">
@@ -365,6 +368,9 @@ function MessCard({ mess }: { mess: DiscoveryMess }) {
 }
 
 export function MessDiscovery({
+  messes,
+  maxPriceInr,
+  initialHasMore = false,
   studentName = null,
   subscription = null,
   subscriptionLoadError = false,
@@ -375,14 +381,22 @@ export function MessDiscovery({
 }: MessDiscoveryProps) {
   const shouldReduceMotion = useReducedMotion() !== false
   const [foodFilter, setFoodFilter] = useState<FoodFilter>('all')
-  const [nearbyMesses, setNearbyMesses] = useState<DiscoveryMess[]>([])
-  const [nearbyMaxPriceInr, setNearbyMaxPriceInr] = useState<number | null>(null)
-  const [maxPrice, setMaxPrice] = useState<number | null>(null)
+  const [fallbackMesses, setFallbackMesses] = useState<DiscoveryMess[]>(messes)
+  const [discoveryMesses, setDiscoveryMesses] = useState<DiscoveryMess[]>(messes)
+  const [discoveryMode, setDiscoveryMode] = useState<'fallback' | 'nearby'>('fallback')
+  const [visibleNearbyCount, setVisibleNearbyCount] = useState(5)
+  const [fallbackOffset, setFallbackOffset] = useState(messes.length)
+  const [hasMoreFallback, setHasMoreFallback] = useState(initialHasMore)
+  const [fallbackMaxPriceInr, setFallbackMaxPriceInr] = useState<number | null>(maxPriceInr)
+  const [availableMaxPriceInr, setAvailableMaxPriceInr] = useState<number | null>(maxPriceInr)
+  const [maxPrice, setMaxPrice] = useState<number | null>(maxPriceInr)
   const [radiusKm, setRadiusKm] = useState(10)
   const [locationCoords, setLocationCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [locationState, setLocationState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [locationMessage, setLocationMessage] = useState<string | null>(null)
   const [nearbyPlanWarning, setNearbyPlanWarning] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+  const [isLoadingMore, startLoadingMore] = useTransition()
 
   async function loadAtCoordinates(lat: number, lng: number) {
     setLocationState('loading')
@@ -391,22 +405,35 @@ export function MessDiscovery({
       const result = await loadNearbyMessesForDashboard({ lat, lng, radiusKm })
       if (!result.success) {
         setLocationState('error')
-        setLocationMessage(result.message)
-        setNearbyMesses([])
+        setLocationMessage(result.message + (discoveryMode === 'fallback'
+          ? ' Showing recently added approved listings instead.'
+          : ' Your previous nearby results are still shown.'))
         return
       }
-      setNearbyMesses(result.messes)
-      setNearbyMaxPriceInr(result.maxPriceInr)
+
+      setLocationState('ready')
+      setVisibleNearbyCount(5)
+      setLoadMoreError(null)
+
+      if (result.messes.length === 0) {
+        setDiscoveryMode('fallback')
+        setDiscoveryMesses(fallbackMesses)
+        setAvailableMaxPriceInr(fallbackMaxPriceInr)
+        setMaxPrice(fallbackMaxPriceInr)
+        setNearbyPlanWarning(false)
+        setLocationMessage('No approved messes with saved coordinates were found within your selected radius. Showing recently added approved listings instead.')
+        return
+      }
+
+      setDiscoveryMode('nearby')
+      setDiscoveryMesses(result.messes)
+      setAvailableMaxPriceInr(result.maxPriceInr)
       setMaxPrice(result.maxPriceInr)
       setNearbyPlanWarning(result.planWarning)
-      setLocationState('ready')
-      setLocationMessage(result.messes.length === 0
-        ? 'No approved messes with saved coordinates were found within your selected radius.'
-        : 'Showing messes that serve your location within ' + radiusKm + ' km.')
+      setLocationMessage('Showing messes that serve your location within ' + radiusKm + ' km.')
     } catch {
       setLocationState('error')
-      setLocationMessage('Nearby messes could not be loaded. Please try again.')
-      setNearbyMesses([])
+      setLocationMessage('Nearby messes could not be loaded. Showing your current approved listings instead.')
     }
   }
 
@@ -417,7 +444,7 @@ export function MessDiscovery({
     }
     if (!navigator.geolocation) {
       setLocationState('error')
-      setLocationMessage('This browser does not support location access. Try a supported browser.')
+      setLocationMessage('This browser does not support location access. Showing recently added approved listings instead.')
       return
     }
     setLocationState('loading')
@@ -431,39 +458,82 @@ export function MessDiscovery({
       (error) => {
         setLocationState('error')
         setLocationMessage(error.code === error.PERMISSION_DENIED
-          ? 'Location permission was denied. Allow location access in your browser to find nearby messes.'
+          ? 'Location permission was denied. Showing recently added approved listings instead. You can allow location access to find nearby messes.'
           : error.code === error.TIMEOUT
-            ? 'Your location request timed out. Please try again.'
-            : 'Your location could not be determined. Check your device location settings and try again.')
+            ? 'Your location request timed out. Showing recently added approved listings instead.'
+            : 'Your location could not be determined. Showing recently added approved listings instead. Check your device location settings and try again.')
       },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
     )
   }
 
-  const filteredMesses = useMemo(
-    () =>
-      nearbyMesses.filter((mess) => {
-        const foodMatches =
-          foodFilter === 'all' ||
-          (foodFilter === 'veg' && (mess.foodType === 'veg' || mess.foodType === 'both')) ||
-          (foodFilter === 'non_veg' &&
-            (mess.foodType === 'non_veg' || mess.foodType === 'both'))
+  const filteredMesses = useMemo(() => {
+    const visibleMesses = discoveryMode === 'nearby'
+      ? discoveryMesses.slice(0, visibleNearbyCount)
+      : discoveryMesses
 
-        if (!foodMatches) return false
+    return visibleMesses.filter((mess) => {
+      const foodMatches =
+        foodFilter === 'all' ||
+        (foodFilter === 'veg' && (mess.foodType === 'veg' || mess.foodType === 'both')) ||
+        (foodFilter === 'non_veg' &&
+          (mess.foodType === 'non_veg' || mess.foodType === 'both'))
 
-        if (nearbyMaxPriceInr !== null && maxPrice !== null && maxPrice < nearbyMaxPriceInr) {
-          if (mess.startingPriceMinor === null) return false
-          if (mess.startingPriceMinor / 100 > maxPrice) return false
+      if (!foodMatches) return false
+
+      if (availableMaxPriceInr !== null && maxPrice !== null && maxPrice < availableMaxPriceInr) {
+        if (mess.startingPriceMinor === null) return false
+        if (mess.startingPriceMinor / 100 > maxPrice) return false
+      }
+
+      return true
+    })
+  }, [availableMaxPriceInr, discoveryMesses, discoveryMode, foodFilter, maxPrice, visibleNearbyCount])
+
+  function handleLoadMore() {
+    setLoadMoreError(null)
+
+    if (discoveryMode === 'nearby') {
+      setVisibleNearbyCount((current) => Math.min(current + 5, discoveryMesses.length))
+      return
+    }
+
+    startLoadingMore(() => {
+      void (async () => {
+        const result = await loadMoreApprovedMessesForDashboard(fallbackOffset)
+        if (!result.success) {
+          setLoadMoreError(result.message)
+          return
         }
 
-        return true
-      }),
-    [foodFilter, maxPrice, nearbyMaxPriceInr, nearbyMesses]
-  )
+        const appendUnique = (current: DiscoveryMess[]) => {
+          const knownIds = new Set(current.map((mess) => mess.id))
+          return [...current, ...result.messes.filter((mess) => !knownIds.has(mess.id))]
+        }
+
+        setFallbackMesses(appendUnique)
+        setDiscoveryMesses(appendUnique)
+        setFallbackOffset((current) => current + result.messes.length)
+        setHasMoreFallback(result.hasMore)
+
+        const nextMaxPrice = Math.max(fallbackMaxPriceInr ?? 0, result.maxPriceInr ?? 0) || null
+        setFallbackMaxPriceInr(nextMaxPrice)
+        setAvailableMaxPriceInr(nextMaxPrice)
+        setMaxPrice((current) => current === fallbackMaxPriceInr ? nextMaxPrice : current)
+        if (result.planWarning) setNearbyPlanWarning(true)
+      })().catch(() => {
+        setLoadMoreError('More approved messes could not be loaded. Please try again.')
+      })
+    })
+  }
+
+  const hasMoreResults = discoveryMode === 'nearby'
+    ? visibleNearbyCount < discoveryMesses.length
+    : hasMoreFallback
 
   const clearFilters = () => {
     setFoodFilter('all')
-    setMaxPrice(nearbyMaxPriceInr)
+    setMaxPrice(availableMaxPriceInr)
   }
 
   const consumed = subscription?.summary.consumedMeals ?? 0
@@ -523,7 +593,7 @@ export function MessDiscovery({
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-600 shadow-sm">
             <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
-            {nearbyMesses.length} {nearbyMesses.length === 1 ? 'nearby listing' : 'nearby listings'}
+            {discoveryMesses.length} {discoveryMesses.length === 1 ? (discoveryMode === 'nearby' ? 'nearby listing' : 'approved listing') : (discoveryMode === 'nearby' ? 'nearby listings' : 'approved listings')}
           </div>
         </section>
 
@@ -639,7 +709,7 @@ export function MessDiscovery({
               <div className="min-w-0">
                 <p className="text-sm font-bold text-slate-900">Find messes near your hostel</p>
                 <p className="mt-1 text-xs leading-5 text-slate-600">Your precise location is used to find approved messes that serve your area. It is not saved to your profile.</p>
-                {locationMessage ? <p role={locationState === 'error' ? 'alert' : 'status'} className={locationState === 'error' ? 'mt-2 text-xs font-medium text-rose-700' : 'mt-2 text-xs font-medium text-emerald-800'}>{locationMessage}</p> : null}
+                {locationMessage ? <p role={locationState === 'error' ? 'alert' : 'status'} className={locationState === 'error' ? 'mt-2 text-xs font-medium text-rose-700' : 'mt-2 text-xs font-medium text-emerald-800'}>{locationMessage}</p> : discoveryMode === 'fallback' ? <p role="status" className="mt-2 text-xs font-medium text-emerald-800">Showing recently added approved messes. Use your location to find services nearby.</p> : null}
               </div>
             </div>
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
@@ -688,7 +758,7 @@ export function MessDiscovery({
                 Price range
               </label>
               <span className="text-xs font-semibold tabular-nums text-slate-500">
-                {nearbyMaxPriceInr === null || maxPrice === null
+                {availableMaxPriceInr === null || maxPrice === null
                   ? 'Not available'
                   : 'Up to ₹' + maxPrice.toLocaleString('en-IN')}
               </span>
@@ -697,16 +767,16 @@ export function MessDiscovery({
               id="max-price"
               type="range"
               min={0}
-              max={nearbyMaxPriceInr ?? 0}
-              step={Math.max(1, Math.ceil((nearbyMaxPriceInr ?? 0) / 50))}
+              max={availableMaxPriceInr ?? 0}
+              step={Math.max(1, Math.ceil((availableMaxPriceInr ?? 0) / 50))}
               value={maxPrice ?? 0}
-              disabled={nearbyMaxPriceInr === null}
+              disabled={availableMaxPriceInr === null}
               onChange={(event) => setMaxPrice(Number(event.target.value))}
               className="h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
             />
             <div className="mt-2 flex justify-between text-[11px] text-slate-400">
               <span>₹0</span>
-              <span>{nearbyMaxPriceInr === null ? 'Find nearby messes to see plan prices' : 'Highest nearby plan price'}</span>
+              <span>{availableMaxPriceInr === null ? 'Plan prices are not available yet.' : 'Highest available plan price'}</span>
             </div>
           </div>
         </section>
@@ -733,7 +803,7 @@ export function MessDiscovery({
               <h2 className="text-sm font-semibold text-slate-800">
                 {filteredMesses.length} {filteredMesses.length === 1 ? 'result' : 'results'}
               </h2>
-              {foodFilter !== 'all' || (nearbyMaxPriceInr !== null && maxPrice !== nearbyMaxPriceInr) ? (
+              {foodFilter !== 'all' || (availableMaxPriceInr !== null && maxPrice !== availableMaxPriceInr) ? (
                 <Button variant="ghost" size="sm" onClick={clearFilters}>
                   Clear filters
                 </Button>
@@ -760,7 +830,7 @@ export function MessDiscovery({
                   ))}
                 </AnimatePresence>
               </div>
-            ) : nearbyMesses.length > 0 ? (
+            ) : discoveryMesses.length > 0 ? (
               <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
                 <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-500">
                   <Search className="h-6 w-6" aria-hidden="true" />
@@ -778,15 +848,33 @@ export function MessDiscovery({
                 <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-primary">
                   <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <h2 className="text-lg font-bold text-slate-900">{locationState === 'ready' ? 'No messes found nearby' : 'Start with your location'}</h2>
+                <h2 className="text-lg font-bold text-slate-900">{discoveryMode === 'fallback' ? 'No approved messes available yet' : 'No messes found nearby'}</h2>
                 <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
-                  {locationState === 'ready'
-                    ? 'Try increasing your search radius. A mess will appear only when it has saved coordinates and serves your location.'
-                    : 'Allow location access to see approved messes that are close to your hostel.'}
+                  {discoveryMode === 'fallback'
+                    ? 'New approved listings will appear here as mess owners join the platform.'
+                    : 'Try increasing your search radius. A mess will appear only when it has saved coordinates and serves your location.'}
                 </p>
-                {locationState !== 'ready' ? <Button className="mt-5" onClick={handleFindNearby}>Use my location</Button> : null}
+                {discoveryMode === 'nearby' && locationState !== 'ready' ? <Button className="mt-5" onClick={handleFindNearby}>Use my location</Button> : null}
               </Card>
             )}
+            {hasMoreResults ? (
+              <div className="mt-7 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 min-w-40"
+                  onClick={handleLoadMore}
+                  disabled={isLoadingMore}
+                >
+                  {isLoadingMore ? 'Loading more…' : 'Show more messes'}
+                </Button>
+              </div>
+            ) : null}
+            {loadMoreError ? (
+              <p role="alert" className="mt-4 text-center text-sm font-medium text-rose-700">
+                {loadMoreError}
+              </p>
+            ) : null}
           </>
           )}
         </section>

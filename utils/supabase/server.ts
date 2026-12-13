@@ -32,8 +32,8 @@ export async function createClient() {
             cookieStore.set(name, value, options)
           )
         } catch {
-          // Server Components cannot write cookies. A Next.js 14 middleware
-          // session-refresh layer will handle refreshes before protected pages.
+          // Server Components cannot write cookies. The root proxy refreshes
+          // sessions before protected pages render.
         }
       },
     },

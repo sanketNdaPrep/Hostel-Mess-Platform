@@ -10,6 +10,7 @@ import {
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
+import { fetchApprovedMessesPage } from '@/lib/discovery/messes'
 
 type MessRow = Pick<
   Tables<'messes'>,
@@ -188,7 +189,7 @@ export default async function StudentDashboardPage() {
   const supabase = await createClient()
   const asOfDate = getIstDate()
 
-  const [profileResult, subscriptionResult] = await Promise.all([
+  const [profileResult, subscriptionResult, discoveryResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('subscriptions')
@@ -198,6 +199,7 @@ export default async function StudentDashboardPage() {
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    fetchApprovedMessesPage(supabase, 0),
   ])
 
   const profile = profileResult.data as ProfileSummary | null
@@ -267,10 +269,11 @@ export default async function StudentDashboardPage() {
 
   return (
     <MessDiscovery
-      messes={[]}
-      maxPriceInr={null}
-      loadError={false}
-      planWarning={false}
+      messes={discoveryResult.success ? discoveryResult.messes : []}
+      maxPriceInr={discoveryResult.success ? discoveryResult.maxPriceInr : null}
+      initialHasMore={discoveryResult.success ? discoveryResult.hasMore : false}
+      loadError={!discoveryResult.success}
+      planWarning={discoveryResult.success ? discoveryResult.planWarning : false}
       studentName={profile?.full_name ?? null}
       subscription={subscriptionOverview}
       subscriptionLoadError={Boolean(subscriptionResult.error)}

@@ -35,11 +35,10 @@ export async function signInAction(formData: FormData): Promise<void> {
   if (!email || !password || !isValidEmail(email)) redirect('/login?error=missing_fields')
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) redirect('/login?error=invalid_credentials')
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error || !data.user) redirect('/login?error=invalid_credentials')
 
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) redirect('/login?error=invalid_credentials')
+  const user = data.user
 
   const signupIntent: AccountIntent | undefined =
     user.user_metadata.signup_intent === 'mess_owner' ? 'mess_owner' : undefined
@@ -84,11 +83,9 @@ export async function signUpAction(formData: FormData): Promise<void> {
     },
   })
   if (error) redirect('/register?error=signup_failed')
-  if (!data.session) redirect('/login?notice=check_email')
+  if (!data.session || !data.user) redirect('/login?notice=check_email')
 
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) redirect('/login?notice=check_email')
-  await redirectForUser(supabase, user.id, accountType)
+  await redirectForUser(supabase, data.user.id, accountType)
 }
 
 export async function signOutAction(): Promise<void> {

@@ -5,6 +5,7 @@ import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Database } from '@/types/database'
 import type { DiscoveryMess } from '@/components/discovery/mess-discovery'
+import { fetchApprovedMessesPage } from '@/lib/discovery/messes'
 
 const nearbyRequestSchema = z.object({
   lat: z.number().finite().min(-90).max(90),
@@ -42,6 +43,21 @@ type NearbyMessesRpc = (
 export type NearbyMessesActionResult =
   | { success: true; messes: DiscoveryMess[]; maxPriceInr: number | null; planWarning: boolean }
   | { success: false; message: string }
+
+const approvedPageRequestSchema = z.number().int().nonnegative().max(10000)
+
+export async function loadMoreApprovedMessesForDashboard(
+  offset: number
+): Promise<Awaited<ReturnType<typeof fetchApprovedMessesPage>>> {
+  await requireRole('student')
+  const parsedOffset = approvedPageRequestSchema.safeParse(offset)
+  if (!parsedOffset.success) {
+    return { success: false, message: 'The requested listing page is invalid. Please refresh and try again.' }
+  }
+
+  const supabase = await createClient()
+  return fetchApprovedMessesPage(supabase, parsedOffset.data)
+}
 
 export async function loadNearbyMessesForDashboard(
   input: { lat: number; lng: number; radiusKm: number }
