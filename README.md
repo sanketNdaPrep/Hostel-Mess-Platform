@@ -63,3 +63,4 @@ The student dashboard shows the active subscription projection, weekly ledger, p
 ## Repository
 
 This repository is the source of truth for the Hostel Mess Platform. Do not build unrelated projects in this repository.
+<!-- Connector check: Claude session verified read/commit/push access on 2026-12-14. -->
