@@ -18,7 +18,7 @@ This repository and its Supabase project are only for the Hostel Mess Platform: 
 | `meal_ledger_events` | Canonical append-only event history |
 | `disputes` | Persistent dispute record linked to a ledger event |
 | `owner_applications` | Owner verification applications; admin approval is the only path to `mess_owner` |
-| `reviews` | One 1–5 rating and optional comment per student per mess; only students with active/completed subscriptions can insert |
+| `reviews` | One immutable 1–5 rating and optional comment per student per mess. Students can insert only for messes they subscribe to and read only their own rows; public ratings come from `private.mess_rating_stats` |
 | `push_subscriptions` | Browser push endpoints, each owned by one student |
 | `meal_reminder_deliveries` | Idempotent record of push delivery attempts; RLS enabled with no client-facing policies (service role only) |
 
@@ -117,14 +117,14 @@ The schema and student pause cutoff RPC are implemented. Pure progress and proje
 
 ## Migration discipline
 
-The live Supabase project records 27 migrations. Their matching files under `supabase/migrations` are the schema source of truth, and each file's version number equals the version recorded in `supabase_migrations.schema_migrations` (reconciled 14 Dec 2026). New schema changes must be added as new timestamped migrations, verified with SQL checks and Supabase advisors, and committed with generated database types. After applying a migration, name the committed file with the exact version the database recorded so history never drifts.
+Every migration recorded in the live Supabase project has a matching file under `supabase/migrations`. Those files are the schema source of truth, and each file's version number equals the version recorded in `supabase_migrations.schema_migrations` (reconciled 14 Dec 2026). New schema changes must be added as new timestamped migrations, verified with SQL checks and Supabase advisors, and committed with generated database types. After applying a migration, name the committed file with the exact version the database recorded so history never drifts.
 
 ## Later phases (8–20), as of 14 Dec 2026
 
 - **Owner onboarding:** `/apply-owner` writes an `owner_applications` row; an admin approves it in `/admin-dashboard` through a trusted workflow. `/owner-pending` is shown while waiting.
 - **Manual UPI subscriptions:** a student creates a pending subscription; the owner verifies the transfer outside the app and activates the exact request through an RPC that checks owner, mess, student, plan, and pending state. Activation does not create scheduled meal slots.
 - **Admin dispute resolution (Phase 18):** `admin_list_open_disputes`, `admin_resolve_dispute_for_student` (appends a `DISPUTE_ADJUSTMENT` credit), and `admin_resolve_dispute_for_owner` (appends `OWNER_MARKED_SERVED`). Each function checks the caller's trusted admin role; history is never edited.
-- **Reviews and ratings (Phase 19):** the `reviews` table plus `get_mess_rating_summary` and `get_top_rated_approved_messes` feed discovery cards and the "top rated" fallback.
+- **Reviews and ratings (Phase 19):** the `reviews` table plus `get_mess_rating_summary` and `get_top_rated_approved_messes` feed discovery cards and the "top rated" fallback. Fixed 14 Dec 2026 (roadmap task 3): signed-in users previously had no table privileges on `reviews`, so submitting reviews and the discovery listing failed. Reads are now limited to the author's own rows, inserts to the four columns a student supplies, and both RPCs read ratings through the aggregate-only `private.mess_rating_stats` helper (no reviewer identity, no comments).
 - **Push reminders (Phase 20):** `push_subscriptions` and `meal_reminder_deliveries`; the `meal-reminders` Edge Function runs every five minutes from Supabase Cron (`pg_cron` + `pg_net`), selects meals about two hours before cutoff in `Asia/Kolkata`, claims deliveries idempotently, and deletes endpoints that return 404/410. The VAPID private key and cron secret live in Supabase Vault. The client side is `public/sw.js` and `app/manifest.ts`.
 
 ## Roles and onboarding

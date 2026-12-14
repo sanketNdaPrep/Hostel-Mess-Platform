@@ -166,7 +166,7 @@ For each feature:
 - Supabase project ref: `grrwawuqospxsulwiavy` (`hostel-mess-platform`).
 - Matching schema migrations are tracked in `supabase/migrations`.
 - Current database types are in `types/database.ts`; regenerate after every schema change.
-- The live database records 27 migrations and each file in `supabase/migrations` uses the exact recorded version. After applying any migration, name the committed file with the version the database recorded.
+- Every migration recorded in the live database has a matching file in `supabase/migrations` with the exact recorded version. After applying any migration, name the committed file with the version the database recorded.
 
 ### Canonical tables and rules
 - `meal_ledger` is a legacy table retained for compatibility. Do not add new writes to it.
@@ -177,7 +177,7 @@ For each feature:
 - `messes.delivery_radius_km` stores the delivery radius in kilometers (greater than 0 and at most 50); latitude and longitude must be supplied together.
 - `disputes` stores persistent disputes. Resolution must append an adjustment event.
 - `owner_applications` stores owner verification requests; only an admin approval promotes a user to `mess_owner`.
-- `reviews` stores one rating per student per mess. `push_subscriptions` stores student browser push endpoints. `meal_reminder_deliveries` is service-role only (RLS enabled, no client policies).
+- `reviews` stores one immutable rating per student per mess; students can read and insert only their own rows, and public ratings come only from the aggregate helper `private.mess_rating_stats`. Never expose `student_id` or review comments publicly. `push_subscriptions` stores student browser push endpoints. `meal_reminder_deliveries` is service-role only (RLS enabled, no client policies).
 - There is no subscription `end_date` column. Do not add one.
 
 ### Auth and keys

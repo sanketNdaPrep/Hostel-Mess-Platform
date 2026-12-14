@@ -55,7 +55,7 @@ Only publishable keys belong in public application configuration. A Supabase sec
 
 ## Database migrations
 
-The live database records 27 migrations, and every file under `supabase/migrations` uses the same version number the database recorded. This was reconciled on 14 Dec 2026: four files were renamed to the recorded versions, and `admin_dispute_resolution` and `reviews_and_mess_ratings` (applied earlier but never recorded) were added to the history without re-running their SQL.
+Every migration recorded in the live database has a matching file under `supabase/migrations` with the identical version number. This was reconciled on 14 Dec 2026: four files were renamed to the recorded versions, and `admin_dispute_resolution` and `reviews_and_mess_ratings` (applied earlier but never recorded) were added to the history without re-running their SQL.
 
 **Rule for new migrations:** after applying a migration (Supabase MCP `apply_migration` or the dashboard), name the committed file with the exact version the database recorded, so the repo and live history never drift again.
 
@@ -75,7 +75,7 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 - Generate scheduled meal slots automatically when an owner activates a subscription (activation does not create slots today).
 - Owner "not served" marking, and the business rule for whether it consumes entitlement.
 - Automated tests (ledger math, RLS, cutoffs, concurrency, disputes) and a CI workflow.
-- Security hardening: stop exposing reviewer identifiers and complete the full RLS audit. Supabase's built-in leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead. No admin account exists yet; the first one must be created by a trusted manual database change.
+- Security hardening: complete the full RLS audit. Supabase's built-in leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead. No admin account exists yet; the first one must be created by a trusted manual database change.
 - Manual UPI is not a payment gateway: there is no automated reconciliation, refund, or payout flow.
 
 ## Repository
