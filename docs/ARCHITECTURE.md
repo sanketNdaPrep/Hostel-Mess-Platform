@@ -86,10 +86,17 @@ A slot is identified by subscription, service date, and meal type. Events are or
 
 - `private.generate_subscription_slots(subscription_id, horizon_days default 14)` is `SECURITY DEFINER`, `search_path=''`, and revoked from every API role. It locks the subscription row, then appends `SCHEDULED` events with `actor_id` null.
 - Window: from `max(start_date, today IST)` for `horizon_days` IST days. Only meal types in `subscriptions.meal_types` that are `is_available` on that ISO weekday. Today's meal is skipped once its service window (or cutoff, when no service end is set) has ended.
-- Cap: committed slots never exceed `entitled_meals`. A slot is committed unless its latest state (same rule as `lib/ledger/subscription.ts`) is `STUDENT_PAUSED` or `DISPUTE_ADJUSTMENT`. Unresolved past slots stay committed, so the generator under-schedules rather than guessing the undecided not-served rule.
+- Cap: committed slots never exceed `entitled_meals`. A slot is committed unless its latest state (same rule as `lib/ledger/subscription.ts`) is `STUDENT_PAUSED`, `OWNER_MARKED_NOT_SERVED` or `DISPUTE_ADJUSTMENT`. Unresolved past slots stay committed, so the generator under-schedules rather than guessing the undecided not-served rule.
 - Triggers: `subscriptions_generate_slots_on_activation` (AFTER UPDATE OF status, when it becomes `active`) and pg_cron `hostel-mess-slot-top-up` at 18:30 UTC (00:00 IST) via `private.top_up_active_subscription_slots`.
 - Known edge: if a student unpauses a slot after the generator replaced it, the subscription can briefly hold one slot more than `entitled_meals`. The ledger math caps consumption at the entitlement; serving beyond it is not yet blocked and belongs with the Task 5 rules.
 - The `subscriptions_owner_activate_pending` policy uses `private.is_current_user_mess_owner()` instead of joining `profiles`; the join caused infinite RLS recursion (42P17) on every owner UPDATE.
+
+## Owner not-served marking (Task 5)
+
+- Rule: `OWNER_MARKED_NOT_SERVED` means the mess failed to serve the meal. It is credited back: never counted as consumed, skipped in the end-date projection (so the date moves later), and the slot generator schedules a replacement.
+- `public.mark_meal_not_served` (SECURITY INVOKER) wraps `private.mark_meal_not_served` (SECURITY DEFINER, `search_path=''`). It checks the owner role, mess ownership, active subscription, purchased meal, availability, existing slot, and rejects future dates.
+- Rejected: finalized slots (served, not served, disputed, credited) and slots the student already paused (both sides already agree, nothing is owed). Idempotency keys return the original event; key reuse on another slot fails.
+- Marking is final. The owner UI asks for confirmation first; corrections go through the dispute flow.
 
 ## Security model
 
@@ -122,7 +129,7 @@ Other accepted advisor notes:
 - Enforce cutoffs using database/server time, not a client-provided timestamp.
 - Do not store a subscription `end_date`. The future single-source-of-truth calculation must account for entitlement, served meals, pauses, and mess availability.
 
-The schema and student pause cutoff RPC are implemented. Pure progress and projected end-date calculations are in `lib/ledger/subscription.ts`; they take a server-supplied IST `asOfDate`, count distinct served slots, and project remaining entitlement through weekly availability while retaining paused meals as owed. The helper does not persist `end_date` and feeds the student dashboard's progress panel. Owner served marking and admin dispute resolution are implemented. Scheduled-slot generation for newly activated subscriptions, owner not-served marking, and the no-show entitlement rule remain separate feature increments.
+The schema and student pause cutoff RPC are implemented. Pure progress and projected end-date calculations are in `lib/ledger/subscription.ts`; they take a server-supplied IST `asOfDate`, count distinct served slots, and project remaining entitlement through weekly availability while retaining paused meals as owed. The helper does not persist `end_date` and feeds the student dashboard's progress panel. Owner served marking and admin dispute resolution are implemented. Scheduled-slot generation and owner not-served marking are implemented; the student no-show entitlement rule remains separate feature increments.
 
 ## Migration discipline
 

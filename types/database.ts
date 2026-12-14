@@ -718,6 +718,15 @@ export type Database = {
         Args: { p_plan_id: string; p_student_id: string; p_subscription_id: string }
         Returns: string
       }
+      mark_meal_not_served: {
+        Args: {
+          p_idempotency_key?: string
+          p_meal_date: string
+          p_meal_type: string
+          p_subscription_id: string
+        }
+        Returns: Json
+      }
       mark_meal_served: {
         Args: {
           p_idempotency_key?: string

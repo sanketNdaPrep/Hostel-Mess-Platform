@@ -37,7 +37,12 @@ export interface SubscriptionLedgerSummary {
   projectionAvailable: boolean
 }
 
-type SlotState = 'STUDENT_PAUSED' | 'STUDENT_UNPAUSED' | 'OWNER_MARKED_SERVED' | 'DISPUTE_ADJUSTMENT'
+type SlotState =
+  | 'STUDENT_PAUSED'
+  | 'STUDENT_UNPAUSED'
+  | 'OWNER_MARKED_SERVED'
+  | 'OWNER_MARKED_NOT_SERVED'
+  | 'DISPUTE_ADJUSTMENT'
 
 const MEAL_ORDER: readonly MealType[] = ['breakfast', 'lunch', 'dinner']
 const MAX_PROJECTION_DAYS = 3660
@@ -95,8 +100,9 @@ function slotKey(mealDate: string, mealType: string): string {
  * unconsumed entitlement; future paused slots are skipped during projection,
  * while earlier pauses remain owed and therefore extend the future projection.
  *
- * OWNER_MARKED_NOT_SERVED/no-show entitlement treatment is intentionally not
- * inferred here; that business rule remains to be decided.
+ * OWNER_MARKED_NOT_SERVED means the mess failed to serve the meal: it is
+ * credited back (never consumed) and its date is skipped during projection, so
+ * the end date moves later. Student no-shows are not modelled.
  */
 export function calculateSubscriptionLedgerSummary(
   input: SubscriptionLedgerInput
@@ -153,6 +159,7 @@ export function calculateSubscriptionLedgerSummary(
       event.event_type === 'STUDENT_PAUSED' ||
       event.event_type === 'STUDENT_UNPAUSED' ||
       event.event_type === 'OWNER_MARKED_SERVED' ||
+      event.event_type === 'OWNER_MARKED_NOT_SERVED' ||
       event.event_type === 'DISPUTE_ADJUSTMENT'
     ) {
       latestStateBySlotId.set(event.related_event_id, event.event_type)
@@ -161,10 +168,12 @@ export function calculateSubscriptionLedgerSummary(
 
   const pausedSlotIds = new Set<string>()
   const consumedSlotIds = new Set<string>()
+  const notServedSlotIds = new Set<string>()
 
   latestStateBySlotId.forEach((state, scheduledId) => {
     if (state === 'STUDENT_PAUSED') pausedSlotIds.add(scheduledId)
     if (state === 'OWNER_MARKED_SERVED') consumedSlotIds.add(scheduledId)
+    if (state === 'OWNER_MARKED_NOT_SERVED') notServedSlotIds.add(scheduledId)
   })
 
   const consumedMeals = Math.min(entitledMeals, consumedSlotIds.size)
@@ -210,6 +219,7 @@ export function calculateSubscriptionLedgerSummary(
 
   const pausedSlotKeys = new Set<string>()
   const consumedSlotKeys = new Set<string>()
+  const notServedSlotKeys = new Set<string>()
 
   pausedSlotIds.forEach((id) => {
     const scheduled = scheduledById.get(id)
@@ -219,6 +229,11 @@ export function calculateSubscriptionLedgerSummary(
   consumedSlotIds.forEach((id) => {
     const scheduled = scheduledById.get(id)
     if (scheduled) consumedSlotKeys.add(slotKey(scheduled.meal_date, scheduled.meal_type))
+  })
+
+  notServedSlotIds.forEach((id) => {
+    const scheduled = scheduledById.get(id)
+    if (scheduled) notServedSlotKeys.add(slotKey(scheduled.meal_date, scheduled.meal_type))
   })
 
   const startDate =
@@ -240,7 +255,7 @@ export function calculateSubscriptionLedgerSummary(
       }
 
       const key = slotKey(serviceDate, mealType)
-      if (pausedSlotKeys.has(key) || consumedSlotKeys.has(key)) continue
+      if (pausedSlotKeys.has(key) || consumedSlotKeys.has(key) || notServedSlotKeys.has(key)) continue
 
       slotsRemaining -= 1
       if (slotsRemaining === 0) {

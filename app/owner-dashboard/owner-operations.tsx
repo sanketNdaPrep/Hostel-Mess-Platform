@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Utensils, UtensilsCrossed, Users } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
-import { activateSubscription, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
+import { activateSubscription, markMealNotServedForDashboard, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
 import { MessPaymentSettingsForm } from '@/app/owner-dashboard/payment-settings-form'
 import { MessLocationSettingsForm } from '@/app/owner-dashboard/mess-location-settings-form'
 import { Badge } from '@/components/ui/badge'
@@ -102,6 +102,35 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
       }
     } catch {
       setFeedback({ key: payment.id, message: 'Payment verification could not be saved. Refresh and try again.', error: true })
+    } finally {
+      setPendingKey(null)
+    }
+  }
+
+  async function handleMarkNotServed(student: OwnerMealStudent) {
+    if (pendingKey) return
+    const confirmed = window.confirm(
+      'Mark this meal as not served for ' + student.studentName + '? It will be credited back to the student and this cannot be undone.'
+    )
+    if (!confirmed) return
+    setPendingKey(student.key)
+    setFeedback(null)
+    const formData = new FormData()
+    formData.set('subscription_id', student.subscriptionId)
+    formData.set('meal_date', student.mealDate)
+    formData.set('meal_type', student.mealType)
+    formData.set('idempotency_key', crypto.randomUUID())
+
+    try {
+      const result = await markMealNotServedForDashboard(formData)
+      if (result.success) {
+        setFeedback({ key: student.key, message: 'Marked as not served. The meal is credited back to the student.', error: false })
+        router.refresh()
+      } else {
+        setFeedback({ key: student.key, message: result.message, error: true })
+      }
+    } catch {
+      setFeedback({ key: student.key, message: 'The not-served status could not be saved. Refresh and try again.', error: true })
     } finally {
       setPendingKey(null)
     }
@@ -352,11 +381,18 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
                                     {feedback?.key === student.key ? <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'mt-2 text-xs text-rose-700' : 'mt-2 text-xs text-emerald-700'}>{feedback.message}</p> : null}
                                   </div>
                                   {student.status === 'scheduled' || student.status === 'paused' ? (
-                                    <Button type="button" size="sm" className="min-h-11 w-full shrink-0 sm:w-auto" variant={student.status === 'paused' ? 'destructive' : 'default'} disabled={Boolean(pendingKey)} onClick={() => void handleMarkServed(student)}>
-                                      {isPending ? 'Saving…' : student.status === 'paused' ? 'Mark served · open dispute' : 'Mark served'}
-                                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                    </Button>
-                                  ) : student.status === 'served' ? (
+                                    <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
+                                      {student.status === 'scheduled' ? (
+                                        <Button type="button" size="sm" variant="outline" className="min-h-11 w-full sm:w-auto" disabled={Boolean(pendingKey)} onClick={() => void handleMarkNotServed(student)}>
+                                          {isPending ? 'Saving…' : 'Not served'}
+                                        </Button>
+                                      ) : null}
+                                      <Button type="button" size="sm" className="min-h-11 w-full sm:w-auto" variant={student.status === 'paused' ? 'destructive' : 'default'} disabled={Boolean(pendingKey)} onClick={() => void handleMarkServed(student)}>
+                                        {isPending ? 'Saving…' : student.status === 'paused' ? 'Mark served · open dispute' : 'Mark served'}
+                                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </Button>
+                                    </div>
+                                  ) : student.status === 'not_served' ? <span className="text-xs font-semibold text-slate-600">Credited back to student</span> : student.status === 'served' ? (
                                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Verified</span>
                                   ) : student.status === 'credited' ? <span className="text-xs font-semibold text-emerald-700">Meal credited to student</span> : student.status === 'disputed' ? <span className="text-xs font-semibold text-rose-700">Review required</span> : null}
                                 </motion.div>
@@ -368,7 +404,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
                         <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center">
                           <UtensilsCrossed className="mx-auto h-5 w-5 text-slate-400" aria-hidden="true" />
                           <p className="mt-2 text-sm font-semibold text-slate-700">No meal slots generated yet</p>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">{mess.activeSubscriptions > 0 ? 'Active subscriptions exist, but no scheduled ledger rows were found for this service. Headcount will appear after slot generation is implemented.' : 'There are no active student subscriptions for this mess yet.'}</p>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">{mess.activeSubscriptions > 0 ? 'Active subscriptions exist, but no scheduled ledger rows were found for this service. Slots are created when a subscription is activated and topped up daily at midnight IST.' : 'There are no active student subscriptions for this mess yet.'}</p>
                         </div>
                       )}
                     </div>

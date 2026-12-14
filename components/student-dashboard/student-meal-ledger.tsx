@@ -66,7 +66,7 @@ function statusLabel(status: WeeklyMealSlot['status']): string {
   if (status === 'awaiting_schedule') return 'Awaiting schedule'
   if (status === 'paused') return 'Paused by you'
   if (status === 'served') return 'Marked served'
-  if (status === 'not_served') return 'Not served'
+  if (status === 'not_served') return 'Not served · credited back'
   if (status === 'disputed') return 'Under review'
   if (status === 'finalized') return 'Finalized'
   if (status === 'credited') return 'Credited back'

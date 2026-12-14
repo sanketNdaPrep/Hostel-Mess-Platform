@@ -44,6 +44,8 @@ function messageForDatabaseError(message: string): string {
   if (message.includes('MEAL_NOT_INCLUDED_IN_SUBSCRIPTION')) return 'This meal is not included in the student subscription.'
   if (message.includes('MEAL_NOT_AVAILABLE_ON_DATE')) return 'This meal is not configured as available for that date.'
   if (message.includes('CANNOT_MARK_FUTURE_MEAL_SERVED')) return 'A future meal cannot be marked as served.'
+  if (message.includes('CANNOT_MARK_FUTURE_MEAL_NOT_SERVED')) return 'A future meal cannot be marked as not served.'
+  if (message.includes('MEAL_ALREADY_PAUSED_BY_STUDENT')) return 'The student already paused this meal, so nothing is owed.'
   if (message.includes('MESS_OWNER_ROLE_REQUIRED')) return 'A verified mess owner account is required.'
   return 'The served status could not be saved. Please try again.'
 }
@@ -81,6 +83,58 @@ async function performMarkMealServed(formData: FormData): Promise<{
     disputeId: response.data.dispute_id,
     disputed: response.data.disputed,
   }
+}
+
+type MarkMealNotServedArgs = Database['public']['Functions']['mark_meal_not_served']['Args']
+type MarkMealNotServedRpc = (
+  functionName: 'mark_meal_not_served',
+  args: MarkMealNotServedArgs
+) => Promise<RpcResponse>
+
+const notServedResponseSchema = z.object({ event_id: z.string().uuid() })
+
+export type MarkNotServedActionResult =
+  | { success: true; eventId: string }
+  | { success: false; message: string }
+
+/**
+ * The mess failed to serve this meal. The database appends OWNER_MARKED_NOT_SERVED,
+ * the meal is credited back, and the calculated end date moves later.
+ */
+export async function markMealNotServedForDashboard(formData: FormData): Promise<MarkNotServedActionResult> {
+  await requireRole('mess_owner')
+  const parsed = requestSchema.safeParse({
+    subscriptionId: readFormString(formData, 'subscription_id'),
+    mealDate: readFormString(formData, 'meal_date'),
+    mealType: readFormString(formData, 'meal_type'),
+    idempotencyKey: readFormString(formData, 'idempotency_key'),
+  })
+  if (!parsed.success) return { success: false, message: 'Invalid meal verification request.' }
+
+  const supabase = await createClient()
+  const markRpc = supabase.rpc.bind(supabase) as unknown as MarkMealNotServedRpc
+  const { data, error } = await markRpc('mark_meal_not_served', {
+    p_subscription_id: parsed.data.subscriptionId,
+    p_meal_date: parsed.data.mealDate,
+    p_meal_type: parsed.data.mealType,
+    p_idempotency_key: parsed.data.idempotencyKey ?? randomUUID(),
+  })
+  if (error) {
+    const message = messageForDatabaseError(error.message)
+    return {
+      success: false,
+      message: message.startsWith('The served status')
+        ? 'The not-served status could not be saved. Please try again.'
+        : message,
+    }
+  }
+
+  const response = notServedResponseSchema.safeParse(data)
+  if (!response.success) return { success: false, message: 'The meal verification returned an invalid response.' }
+
+  revalidatePath('/owner-dashboard')
+  revalidatePath('/student-dashboard')
+  return { success: true, eventId: response.data.event_id }
 }
 
 const messCoordinatesSchema = z.object({

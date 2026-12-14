@@ -45,7 +45,7 @@
 - [x] Added pure TypeScript progress and projected end-date helpers under `lib/ledger`; no `end_date` is stored.
 - [ ] Connect the projection helper to a subscription detail/progress screen once subscription activation exists.
 - [x] Generate scheduled meal-slot events from active subscription entitlements and weekly meal settings (`private.generate_subscription_slots`, rolling 14 IST days, capped at `entitled_meals`).
-- [ ] Define whether `OWNER_MARKED_NOT_SERVED` consumes entitlement before implementing owner meal marking.
+- [x] Define whether `OWNER_MARKED_NOT_SERVED` consumes entitlement: it does not. The mess failed to serve, so the meal is credited back and the end date moves later.
 
 ## Student dashboard UI (Phase 5)
 
@@ -71,7 +71,7 @@
 - [x] Limit owner profile reads to active students subscribed to the owner's own mess with one combined SELECT policy.
 - [x] Add owner dashboard loading, no-mess, no-schedule, missing-meal-time, and error states.
 - [ ] Add owner served/dispute integration tests using real student, subscription, and scheduled-slot fixtures.
-- [ ] Implement owner not-served marking and decide its entitlement treatment.
+- [x] Implement owner not-served marking and decide its entitlement treatment (`mark_meal_not_served`).
 
 ## Polish, loading states, and animation (Phase 7)
 
@@ -92,7 +92,7 @@
 - [x] Implement subscription purchase and owner activation (manual UPI; purchase snapshot fields on `subscriptions`). Slot generation is tracked separately below.
 - [x] Generate scheduled meal slots from mess settings and the purchased meal types.
 - [x] Implement the student pause/unpause transaction; reject toggles after the database-calculated IST cutoff.
-- [ ] Implement owner not-served marking and define its entitlement treatment. Paused served marking now opens an automatic dispute transaction.
+- [x] Implement owner not-served marking and define its entitlement treatment. Paused served marking now opens an automatic dispute transaction.
 - [x] Implement current pause/unpause/served slot-state derivation in the pure ledger helper.
 - [x] Implement the pure subscription progress and projected end-date calculation. Do not persist `end_date`.
 - [x] Implement dispute review/resolution as a transaction that appends the adjustment event (Phase 18; automated tests still pending).
@@ -106,7 +106,7 @@
 ## Important product rules to settle during the relevant feature
 
 - Whether plan entitlement is measured in individual meal slots or service days.
-- Whether a no-show or owner-marked-not-served meal consumes entitlement.
+- Decided: an owner-marked-not-served meal does not consume entitlement (credited back). A student no-show rule is still not modelled.
 - How holidays, mess closure days, and paused meals extend the subscription.
 - The dispute review SLA, eligible resolvers, and allowed adjustment outcomes.
 - Payment provider, refund handling, and owner payout requirements.
@@ -122,7 +122,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [x] 2. Audit `SECURITY DEFINER` functions (all self-authorize; proven with 18 rolled-back attack tests), lock the trigger function, document accepted advisor warnings. Leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead.
 - [x] 3. Reviews: fixed missing table privileges (review submit and the discovery listing were failing for students), restricted reads to the author, public sees aggregates only. Proven with 17 rolled-back tests.
 - [x] 4. Generate scheduled meal slots automatically for newly activated subscriptions (and backfill). Also fixed `subscriptions_owner_activate_pending` infinite RLS recursion that blocked every owner activation.
-- [ ] 5. Owner "not served" action and its entitlement rule (needs a business decision).
+- [x] 5. Owner "not served" action and its entitlement rule (decided: mess failed to serve, so the meal is credited back).
 - [ ] 6. Error boundaries (`error.tsx`, `global-error.tsx`, `not-found.tsx`) with Sentry capture.
 
 **B. Backend and logic hardening**
