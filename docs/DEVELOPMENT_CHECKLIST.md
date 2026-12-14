@@ -24,7 +24,7 @@
 - [x] Added server-component role checks as defense in depth.
 - [x] Prevented owner self-promotion; owner-intent accounts remain students until trusted admin promotion.
 - [ ] Configure local and production callback URLs in Supabase Auth URL Configuration.
-- [ ] Define and implement the trusted owner verification/admin promotion workflow.
+- [x] Define and implement the trusted owner verification/admin promotion workflow (owner applications approved by an admin).
 
 ## Student discovery (Phase 3)
 
@@ -34,7 +34,7 @@
 - [x] Built responsive student discovery cards with food preference and maximum-price filters.
 - [x] Added reduced-motion-aware hover animation, accessible UI states, and an empty state.
 - [ ] Add owner listing edit and image-upload workflow; configure Supabase Storage policies before managed uploads.
-- [ ] Add a student review model and trusted aggregate ratings before displaying numeric stars.
+- [x] Add a student review model and trusted aggregate ratings before displaying numeric stars (Phase 19; reviewer privacy still to be tightened, see roadmap task 3).
 
 ## Meal ledger backend (Phase 4)
 
@@ -89,13 +89,13 @@
 ## Still required before production use
 
 - [x] Add the student pause Server Action and validate input with Zod.
-- [ ] Implement subscription purchase/activation with immutable plan snapshots.
+- [x] Implement subscription purchase and owner activation (manual UPI; purchase snapshot fields on `subscriptions`). Slot generation is tracked separately below.
 - [ ] Generate scheduled meal slots from mess settings and the purchased meal types.
 - [x] Implement the student pause/unpause transaction; reject toggles after the database-calculated IST cutoff.
 - [ ] Implement owner not-served marking and define its entitlement treatment. Paused served marking now opens an automatic dispute transaction.
 - [x] Implement current pause/unpause/served slot-state derivation in the pure ledger helper.
 - [x] Implement the pure subscription progress and projected end-date calculation. Do not persist `end_date`.
-- [ ] Implement dispute review/resolution as a transaction that appends the adjustment event.
+- [x] Implement dispute review/resolution as a transaction that appends the adjustment event (Phase 18; automated tests still pending).
 - [ ] Decide whether the ledger needs realtime updates; enable publication only after RLS and event payloads are reviewed.
 - [ ] Define storage buckets and policies before uploading mess/profile images.
 - [ ] Add tests for RLS, cutoffs, concurrent pause/serve requests, idempotency, and disputes.
@@ -112,3 +112,33 @@
 - Payment provider, refund handling, and owner payout requirements.
 
 Do not guess these rules in the UI. Resolve them before implementing the related transactional functions.
+
+## Hardening roadmap (started 14 Dec 2026)
+
+One task at a time; each ends with a passing `npm run build`, a push to `main`, and a green Vercel deployment.
+
+**A. Critical fixes**
+- [x] 1. Reconcile migration history (27 live = 27 files, versions identical) and refresh docs.
+- [ ] 2. Lock down `SECURITY DEFINER` function grants and `search_path`; enable leaked-password protection.
+- [ ] 3. Reviews privacy: stop exposing `student_id`; public sees aggregates only.
+- [ ] 4. Generate scheduled meal slots automatically for newly activated subscriptions (and backfill).
+- [ ] 5. Owner "not served" action and its entitlement rule (needs a business decision).
+- [ ] 6. Error boundaries (`error.tsx`, `global-error.tsx`, `not-found.tsx`) with Sentry capture.
+
+**B. Backend and logic hardening**
+- [ ] 7. Ledger math test suite (IST boundaries, pause, serve, dispute credit, not-served).
+- [ ] 8. RLS audit of every table plus automated RLS tests.
+- [ ] 9. Auth/session speed and reliability review of `proxy.ts`.
+- [ ] 10. Discovery page caching with tag-based revalidation.
+- [ ] 11. CI workflow: typecheck, lint, tests, build.
+- [ ] 12. Push reminders verified end to end on a real phone.
+
+**C. UI/UX polish**
+- [ ] 13. Split oversized components (for example `mess-discovery.tsx`) with no behaviour change.
+- [ ] 14. Native-feel mobile shell: design tokens, bottom navigation, 44px tap targets.
+- [ ] 15. Manual UPI payment UX: Scan, Pay, "I have paid", plus a clear owner alert.
+- [ ] 16. Motion pass: page transitions, list reordering, modals, button feedback.
+- [ ] 17. Skeletons and friendly empty/error states on every route.
+- [ ] 18. `next/image` for mess covers and QR codes.
+- [ ] 19. SEO and sharing: sitemap, robots, Open Graph/Twitter tags, titles.
+- [ ] 20. Final QA: accessibility, mobile screenshots, performance, docs refresh.

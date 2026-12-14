@@ -160,12 +160,13 @@ For each feature:
 
 ---
 
-## 8. Current Foundation State (2026-12-11)
+## 8. Current Foundation State (2026-12-14)
 
 ### Connected project
 - Supabase project ref: `grrwawuqospxsulwiavy` (`hostel-mess-platform`).
 - Matching schema migrations are tracked in `supabase/migrations`.
 - Current database types are in `types/database.ts`; regenerate after every schema change.
+- The live database records 27 migrations and each file in `supabase/migrations` uses the exact recorded version. After applying any migration, name the committed file with the version the database recorded.
 
 ### Canonical tables and rules
 - `meal_ledger` is a legacy table retained for compatibility. Do not add new writes to it.
@@ -175,6 +176,8 @@ For each feature:
 - `mess_weekly_menu` stores menu items by ISO weekday and meal type; approved mess menus are publicly readable and only the owning mess owner can manage them.
 - `messes.delivery_radius_km` stores the delivery radius in kilometers (greater than 0 and at most 50); latitude and longitude must be supplied together.
 - `disputes` stores persistent disputes. Resolution must append an adjustment event.
+- `owner_applications` stores owner verification requests; only an admin approval promotes a user to `mess_owner`.
+- `reviews` stores one rating per student per mess. `push_subscriptions` stores student browser push endpoints. `meal_reminder_deliveries` is service-role only (RLS enabled, no client policies).
 - There is no subscription `end_date` column. Do not add one.
 
 ### Auth and keys
@@ -188,17 +191,18 @@ For each feature:
 
 ### Current implementation limits
 - Email/password registration, login, logout, PKCE email confirmation callback, SSR session refresh through `proxy.ts`, and student/owner dashboard role guards are implemented.
-- Owner onboarding review and trusted administrator promotion are not yet implemented. Owner-intent signups remain student accounts until a trusted administrator changes the database role.
-- Student mess discovery is implemented at `/student-dashboard`: approved listings and active INR starting prices are fetched on the server; food preference and maximum-price filters are client-side; cover-image and dietary metadata are optional. Numeric ratings remain unavailable until a review system is implemented.
+- Owner onboarding is implemented: users apply at `/apply-owner`, wait at `/owner-pending`, and an admin approves in `/admin-dashboard`. Owner-intent signups remain `student` accounts until that approval.
+- Student mess discovery is implemented at `/student-dashboard`: approved listings and active INR starting prices are fetched on the server; food preference and maximum-price filters are client-side; cover-image and dietary metadata are optional. Ratings come from the `reviews` table through `get_mess_rating_summary` and `get_top_rated_approved_messes`; no reviews have been submitted yet.
 - Student meal pause/unpause is implemented as the `toggleMealPause` Server Action in `app/student-dashboard/actions.ts`. It validates input with Zod and requires the trusted `student` role. The `public.toggle_meal_pause` database function rechecks the authenticated student, active owned subscription, selected meal type, availability, scheduled slot, and current IST cutoff, then appends `STUDENT_PAUSED` or `STUDENT_UNPAUSED` to `meal_ledger_events`.
 - Never write new rows to legacy `meal_ledger`; all new ledger history goes to append-only `meal_ledger_events` through approved database functions. Direct authenticated inserts remain denied.
-- Pure progress and projected end-date helpers live in `lib/ledger/subscription.ts`. The student dashboard now fetches the active subscription and its append-only event history on the server, displays ledger progress and the calculated end-date projection, and renders the current week from actual scheduled slots. The pause/resume controls call the Phase 4 Server Action; the database remains authoritative for cutoffs. No `end_date` is stored. Subscription activation and scheduled-slot generation remain unimplemented, so the UI displays empty/awaiting-schedule states rather than fabricated data. The treatment of `OWNER_MARKED_NOT_SERVED` remains undecided; do not guess it.
+- Pure progress and projected end-date helpers live in `lib/ledger/subscription.ts`. The student dashboard now fetches the active subscription and its append-only event history on the server, displays ledger progress and the calculated end-date projection, and renders the current week from actual scheduled slots. The pause/resume controls call the Phase 4 Server Action; the database remains authoritative for cutoffs. No `end_date` is stored. Owner activation of paid (manual UPI) subscriptions exists, but scheduled-slot generation remains unimplemented, so the UI displays empty/awaiting-schedule states rather than fabricated data. The treatment of `OWNER_MARKED_NOT_SERVED` remains undecided; do not guess it.
 - Owner meal verification is implemented at `/owner-dashboard`: the server scopes messes and subscriptions to the trusted owner, selects the next configured meal using IST service settings, and derives headcount from actual scheduled rows excluding paused slots.
 - `markMealServedForDashboard` calls the public `SECURITY INVOKER` RPC `mark_meal_served`. The internal `private.mark_meal_served` function rechecks owner role, mess ownership, active subscription, configured meal availability, service date, and scheduled slot.
 - If the latest slot state is `STUDENT_PAUSED`, the function atomically appends `OWNER_MARKED_SERVED`, creates an OPEN dispute, and appends `DISPUTE_OPENED`. It serializes against student pause requests by locking the same subscription row and returns an idempotent result on retry.
 - Owner reads of student names are restricted by the combined `profiles_select_own_or_active_mess_students` policy. Do not broaden this to all profiles.
 - Student and owner dashboards have layout-matched Skeleton loading states, short Motion page entrances, Motion layout transitions for changing lists, and `tailwindcss-motion` card fades. Motion honours `prefers-reduced-motion`; loading and empty states do not fabricate database records.
 - Tailwind CSS is pinned to `3.4.17` for compatibility with `tailwindcss-motion@1.1.1`; verify the plugin before upgrading the patch release.
-- Subscription activation, scheduled slot generation, owner not-served marking, and complete dispute resolution are not yet implemented. Empty UI states are used when records do not exist; do not imply those workflows work.
+- Admin dispute resolution is implemented (`admin_resolve_dispute_for_student` appends `DISPUTE_ADJUSTMENT`; `admin_resolve_dispute_for_owner` appends `OWNER_MARKED_SERVED`). Web-push meal reminders run from a Supabase Edge Function and Cron job. Scheduled slot generation for newly activated subscriptions and owner not-served marking are not yet implemented. Empty UI states are used when records do not exist; do not imply those workflows work.
+- A hardening roadmap of 20 micro-tasks is tracked in `docs/DEVELOPMENT_CHECKLIST.md`; follow it in order and stop for "NEXT" after each task.
 - Do not imply these workflows work until they are implemented and tested independently.
 - Keep changes feature-sized and follow the NEXT rule. Never modify unrelated applications or repositories.

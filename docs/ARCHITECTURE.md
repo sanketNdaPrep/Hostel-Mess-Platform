@@ -17,6 +17,10 @@ This repository and its Supabase project are only for the Hostel Mess Platform: 
 | `meal_ledger` | Legacy table retained for compatibility; do not use for new writes |
 | `meal_ledger_events` | Canonical append-only event history |
 | `disputes` | Persistent dispute record linked to a ledger event |
+| `owner_applications` | Owner verification applications; admin approval is the only path to `mess_owner` |
+| `reviews` | One 1–5 rating and optional comment per student per mess; only students with active/completed subscriptions can insert |
+| `push_subscriptions` | Browser push endpoints, each owned by one student |
+| `meal_reminder_deliveries` | Idempotent record of push delivery attempts; RLS enabled with no client-facing policies (service role only) |
 
 ## Ledger event model
 
@@ -95,11 +99,19 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - Enforce cutoffs using database/server time, not a client-provided timestamp.
 - Do not store a subscription `end_date`. The future single-source-of-truth calculation must account for entitlement, served meals, pauses, and mess availability.
 
-The schema and student pause cutoff RPC are implemented. Pure progress and projected end-date calculations are in `lib/ledger/subscription.ts`; they take a server-supplied IST `asOfDate`, count distinct served slots, and project remaining entitlement through weekly availability while retaining paused meals as owed. The helper does not persist `end_date` and is not yet connected to subscription UI. Scheduled-slot generation, owner served/not-served marking, the no-show entitlement rule, and dispute resolution remain separate feature increments.
+The schema and student pause cutoff RPC are implemented. Pure progress and projected end-date calculations are in `lib/ledger/subscription.ts`; they take a server-supplied IST `asOfDate`, count distinct served slots, and project remaining entitlement through weekly availability while retaining paused meals as owed. The helper does not persist `end_date` and feeds the student dashboard's progress panel. Owner served marking and admin dispute resolution are implemented. Scheduled-slot generation for newly activated subscriptions, owner not-served marking, and the no-show entitlement rule remain separate feature increments.
 
 ## Migration discipline
 
-The live Supabase project has ten migrations recorded. Their matching files under `supabase/migrations` are the schema source of truth. New schema changes must be added as new timestamped migrations, applied to a development/test environment first when available, verified with SQL checks and Supabase advisors, and committed with generated database types.
+The live Supabase project records 27 migrations. Their matching files under `supabase/migrations` are the schema source of truth, and each file's version number equals the version recorded in `supabase_migrations.schema_migrations` (reconciled 14 Dec 2026). New schema changes must be added as new timestamped migrations, verified with SQL checks and Supabase advisors, and committed with generated database types. After applying a migration, name the committed file with the exact version the database recorded so history never drifts.
+
+## Later phases (8–20), as of 14 Dec 2026
+
+- **Owner onboarding:** `/apply-owner` writes an `owner_applications` row; an admin approves it in `/admin-dashboard` through a trusted workflow. `/owner-pending` is shown while waiting.
+- **Manual UPI subscriptions:** a student creates a pending subscription; the owner verifies the transfer outside the app and activates the exact request through an RPC that checks owner, mess, student, plan, and pending state. Activation does not create scheduled meal slots.
+- **Admin dispute resolution (Phase 18):** `admin_list_open_disputes`, `admin_resolve_dispute_for_student` (appends a `DISPUTE_ADJUSTMENT` credit), and `admin_resolve_dispute_for_owner` (appends `OWNER_MARKED_SERVED`). Each function checks the caller's trusted admin role; history is never edited.
+- **Reviews and ratings (Phase 19):** the `reviews` table plus `get_mess_rating_summary` and `get_top_rated_approved_messes` feed discovery cards and the "top rated" fallback.
+- **Push reminders (Phase 20):** `push_subscriptions` and `meal_reminder_deliveries`; the `meal-reminders` Edge Function runs every five minutes from Supabase Cron (`pg_cron` + `pg_net`), selects meals about two hours before cutoff in `Asia/Kolkata`, claims deliveries idempotently, and deletes endpoints that return 404/410. The VAPID private key and cron secret live in Supabase Vault. The client side is `public/sw.js` and `app/manifest.ts`.
 
 ## Roles and onboarding
 
