@@ -2,7 +2,7 @@
 
 A hostel mess and tiffin discovery platform for students and mess owners. The product's core is a two-way verified Meal Ledger for breakfast, lunch, and dinner.
 
-> **Project status (14 Dec 2026):** deployed on Vercel with a Supabase backend. Implemented: authentication and roles, owner applications with admin approval, mess discovery (filters, nearby search, ratings), manual-UPI subscription requests with owner activation, student pause/unpause, owner served verification with automatic disputes, admin dispute resolution, reviews and ratings, and web-push meal reminders. Still open: scheduled-slot generation for newly activated subscriptions, owner "not served" marking, automated tests and CI, and a security/privacy hardening pass. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
+> **Project status (14 Dec 2026):** deployed on Vercel with a Supabase backend. Implemented: authentication and roles, owner applications with admin approval, mess discovery (filters, nearby search, ratings), manual-UPI subscription requests with owner activation, student pause/unpause, owner served verification with automatic disputes, admin dispute resolution, reviews and ratings, and web-push meal reminders. Still open: owner "not served" marking, automated tests and CI, and a security/privacy hardening pass. See [docs/DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md).
 
 ## Stack
 
@@ -72,7 +72,6 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 
 ## Remaining work
 
-- Generate scheduled meal slots automatically when an owner activates a subscription (activation does not create slots today).
 - Owner "not served" marking, and the business rule for whether it consumes entitlement.
 - Automated tests (ledger math, RLS, cutoffs, concurrency, disputes) and a CI workflow.
 - Security hardening: complete the full RLS audit. Supabase's built-in leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead. No admin account exists yet; the first one must be created by a trusted manual database change.

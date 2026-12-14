@@ -44,7 +44,7 @@
 - [x] Added idempotency-key handling and a unique scheduled-slot index.
 - [x] Added pure TypeScript progress and projected end-date helpers under `lib/ledger`; no `end_date` is stored.
 - [ ] Connect the projection helper to a subscription detail/progress screen once subscription activation exists.
-- [ ] Generate scheduled meal-slot events from active subscription entitlements and weekly meal settings.
+- [x] Generate scheduled meal-slot events from active subscription entitlements and weekly meal settings (`private.generate_subscription_slots`, rolling 14 IST days, capped at `entitled_meals`).
 - [ ] Define whether `OWNER_MARKED_NOT_SERVED` consumes entitlement before implementing owner meal marking.
 
 ## Student dashboard UI (Phase 5)
@@ -55,7 +55,7 @@
 - [x] Add mobile-first pause/resume controls for eligible scheduled slots.
 - [x] Surface cutoff and slot errors in the dashboard without bypassing server validation.
 - [x] Keep mess discovery available below the subscription and ledger sections.
-- [ ] Implement subscription activation and scheduled-slot generation before testing the full student lifecycle with real data.
+- [x] Implement subscription activation and scheduled-slot generation before testing the full student lifecycle with real data (activation policy recursion fixed in Task 4).
 - [ ] Add automated UI, Server Action, RLS, cutoff, concurrency, and idempotency tests.
 
 ## Owner dashboard and verification (Phase 6)
@@ -90,7 +90,7 @@
 
 - [x] Add the student pause Server Action and validate input with Zod.
 - [x] Implement subscription purchase and owner activation (manual UPI; purchase snapshot fields on `subscriptions`). Slot generation is tracked separately below.
-- [ ] Generate scheduled meal slots from mess settings and the purchased meal types.
+- [x] Generate scheduled meal slots from mess settings and the purchased meal types.
 - [x] Implement the student pause/unpause transaction; reject toggles after the database-calculated IST cutoff.
 - [ ] Implement owner not-served marking and define its entitlement treatment. Paused served marking now opens an automatic dispute transaction.
 - [x] Implement current pause/unpause/served slot-state derivation in the pure ledger helper.
@@ -121,7 +121,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [x] 1. Reconcile migration history (27 live = 27 files, versions identical) and refresh docs.
 - [x] 2. Audit `SECURITY DEFINER` functions (all self-authorize; proven with 18 rolled-back attack tests), lock the trigger function, document accepted advisor warnings. Leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead.
 - [x] 3. Reviews: fixed missing table privileges (review submit and the discovery listing were failing for students), restricted reads to the author, public sees aggregates only. Proven with 17 rolled-back tests.
-- [ ] 4. Generate scheduled meal slots automatically for newly activated subscriptions (and backfill).
+- [x] 4. Generate scheduled meal slots automatically for newly activated subscriptions (and backfill). Also fixed `subscriptions_owner_activate_pending` infinite RLS recursion that blocked every owner activation.
 - [ ] 5. Owner "not served" action and its entitlement rule (needs a business decision).
 - [ ] 6. Error boundaries (`error.tsx`, `global-error.tsx`, `not-found.tsx`) with Sentry capture.
 

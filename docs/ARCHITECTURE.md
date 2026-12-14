@@ -51,7 +51,7 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - The active subscription panel shows its plan snapshot and progress. The projected end date is calculated with \`calculateSubscriptionLedgerSummary\` from the current IST service date; no \`end_date\` is stored.
 - The current-week ledger is built only from real \`SCHEDULED\` rows and their latest linked events. A slot without a \`SCHEDULED\` event is shown as awaiting scheduling; it is never fabricated or made pausable.
 - Pause/resume controls call \`toggleMealPauseForDashboard\`, which wraps the existing \`toggleMealPause\` Server Action and returns readable errors to the client. The database RPC remains authoritative for cutoff and slot-state validation.
-- Where subscription activation or scheduled-slot generation is not implemented, the dashboard shows an explicit empty state rather than fabricated data.
+- Where no scheduled slots exist yet, the dashboard shows an explicit empty state rather than fabricated data.
 
 ## Owner dashboard and served verification (Phase 6)
 
@@ -81,6 +81,15 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - `/student-dashboard` requires a matching `profiles.role = 'student'`; `/owner-dashboard` requires `profiles.role = 'mess_owner'`.
 - Dashboard server components repeat the database role check. A cookie/session alone is not sufficient for authorization.
 - The requested account type from signup metadata is informational only. New profiles remain `student` until a trusted administrator promotes them. Do not use `raw_user_meta_data` to authorize access.
+
+## Scheduled slot generation (Task 4)
+
+- `private.generate_subscription_slots(subscription_id, horizon_days default 14)` is `SECURITY DEFINER`, `search_path=''`, and revoked from every API role. It locks the subscription row, then appends `SCHEDULED` events with `actor_id` null.
+- Window: from `max(start_date, today IST)` for `horizon_days` IST days. Only meal types in `subscriptions.meal_types` that are `is_available` on that ISO weekday. Today's meal is skipped once its service window (or cutoff, when no service end is set) has ended.
+- Cap: committed slots never exceed `entitled_meals`. A slot is committed unless its latest state (same rule as `lib/ledger/subscription.ts`) is `STUDENT_PAUSED` or `DISPUTE_ADJUSTMENT`. Unresolved past slots stay committed, so the generator under-schedules rather than guessing the undecided not-served rule.
+- Triggers: `subscriptions_generate_slots_on_activation` (AFTER UPDATE OF status, when it becomes `active`) and pg_cron `hostel-mess-slot-top-up` at 18:30 UTC (00:00 IST) via `private.top_up_active_subscription_slots`.
+- Known edge: if a student unpauses a slot after the generator replaced it, the subscription can briefly hold one slot more than `entitled_meals`. The ledger math caps consumption at the entitlement; serving beyond it is not yet blocked and belongs with the Task 5 rules.
+- The `subscriptions_owner_activate_pending` policy uses `private.is_current_user_mess_owner()` instead of joining `profiles`; the join caused infinite RLS recursion (42P17) on every owner UPDATE.
 
 ## Security model
 
