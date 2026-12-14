@@ -75,7 +75,7 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 - Generate scheduled meal slots automatically when an owner activates a subscription (activation does not create slots today).
 - Owner "not served" marking, and the business rule for whether it consumes entitlement.
 - Automated tests (ledger math, RLS, cutoffs, concurrency, disputes) and a CI workflow.
-- Security hardening: review `SECURITY DEFINER` function grants, enable leaked-password protection, and stop exposing reviewer identifiers.
+- Security hardening: stop exposing reviewer identifiers and complete the full RLS audit. Supabase's built-in leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead. No admin account exists yet; the first one must be created by a trusted manual database change.
 - Manual UPI is not a payment gateway: there is no automated reconciliation, refund, or payout flow.
 
 ## Repository

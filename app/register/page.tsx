@@ -9,6 +9,7 @@ function first(value: string | string[] | undefined): string | undefined {
 const errors: Record<string, string> = {
   invalid_fields: 'Complete all fields with a valid name and email address.',
   weak_password: 'Use a password with at least 8 characters.',
+  breached_password: 'That password has appeared in a known data breach. Please choose a different one.',
   signup_failed: 'We could not create the account. Check the details and try again.',
   configuration: 'Authentication is not configured yet. Please contact the platform administrator.',
 }

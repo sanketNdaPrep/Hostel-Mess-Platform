@@ -3,6 +3,7 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { isPasswordBreached } from '@/lib/auth/password-policy'
 
 type AccountIntent = 'student' | 'mess_owner'
 type ServerClient = Awaited<ReturnType<typeof createClient>>
@@ -57,6 +58,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
     redirect('/register?error=invalid_fields')
   }
   if (password.length < 8) redirect('/register?error=weak_password')
+  if (await isPasswordBreached(password)) redirect('/register?error=breached_password')
 
   const requestHeaders = await headers()
   const origin = process.env.NEXT_PUBLIC_SITE_URL || requestHeaders.get('origin')

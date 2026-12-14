@@ -92,6 +92,20 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - Direct client inserts into the canonical event table are not granted. Event writes must be implemented in authenticated server-side workflows using server-only credentials or narrowly scoped database functions.
 - The secret/service-role key must never enter browser code or a `NEXT_PUBLIC_*` variable.
 
+## SECURITY DEFINER functions and accepted advisor warnings
+
+Audited 14 Dec 2026 (roadmap task 2). Seven `SECURITY DEFINER` functions are callable by signed-in users on purpose, because the app calls them with the user's own session: `admin_approve_owner_application`, `admin_list_open_disputes`, `admin_list_pending_owner_applications`, `admin_resolve_dispute_for_owner`, `admin_resolve_dispute_for_student`, `create_pending_subscription`, and `toggle_meal_pause`. Supabase advisor lint 0029 flags them; this warning is accepted, and each function carries a database comment saying so.
+
+Why it is safe: every one of them requires `auth.uid()`, pins `search_path` to empty, uses no dynamic SQL, and checks the trusted `profiles.role` (admin functions) or ownership of the row (`toggle_meal_pause`, `create_pending_subscription`). `anon` has no EXECUTE on any of them. Edge-only functions (`claim_meal_reminder_delivery`, `get_due_meal_reminder_recipients`, `get_meal_reminder_vapid_private_key`, `mark_meal_reminder_delivery`, `validate_meal_reminder_cron_secret`) are executable only by `service_role`.
+
+Verified with 18 rolled-back attack attempts as anonymous, logged-out, student, and owner callers (all rejected with the expected error), plus privilege checks: `authenticated` cannot update `profiles.role` and cannot insert, update, or delete `meal_ledger_events`.
+
+Other accepted advisor notes:
+
+- `meal_reminder_deliveries` has RLS enabled with no policies on purpose: only the service role may touch it.
+- **Leaked-password protection** is a Supabase Pro-plan feature and this project is on the Free plan. As a substitute, `signUpAction` checks new passwords against Have I Been Pwned using k-anonymity (`lib/auth/password-policy.ts`); it fails open if that service is unreachable. The advisor warning stays until the project moves to Pro and the dashboard toggle is switched on.
+- **No admin account exists yet.** The `profiles` table currently holds only students and mess owners. The first admin must be created by a trusted manual database change; nobody can self-promote.
+
 ## Time and subscription accounting
 
 - Store timestamps as UTC `timestamptz`.

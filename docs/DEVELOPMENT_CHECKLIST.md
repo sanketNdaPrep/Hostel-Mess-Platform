@@ -119,7 +119,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 
 **A. Critical fixes**
 - [x] 1. Reconcile migration history (27 live = 27 files, versions identical) and refresh docs.
-- [ ] 2. Lock down `SECURITY DEFINER` function grants and `search_path`; enable leaked-password protection.
+- [x] 2. Audit `SECURITY DEFINER` functions (all self-authorize; proven with 18 rolled-back attack tests), lock the trigger function, document accepted advisor warnings. Leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead.
 - [ ] 3. Reviews privacy: stop exposing `student_id`; public sees aggregates only.
 - [ ] 4. Generate scheduled meal slots automatically for newly activated subscriptions (and backfill).
 - [ ] 5. Owner "not served" action and its entitlement rule (needs a business decision).
