@@ -123,7 +123,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [x] 3. Reviews: fixed missing table privileges (review submit and the discovery listing were failing for students), restricted reads to the author, public sees aggregates only. Proven with 17 rolled-back tests.
 - [x] 4. Generate scheduled meal slots automatically for newly activated subscriptions (and backfill). Also fixed `subscriptions_owner_activate_pending` infinite RLS recursion that blocked every owner activation.
 - [x] 5. Owner "not served" action and its entitlement rule (decided: mess failed to serve, so the meal is credited back).
-- [ ] 6. Error boundaries (`error.tsx`, `global-error.tsx`, `not-found.tsx`) with Sentry capture.
+- [x] 6. Error boundaries (`error.tsx`, `global-error.tsx`, `not-found.tsx`) with Sentry capture. Live delivery of events to Sentry is not yet confirmed from production.
 
 **B. Backend and logic hardening**
 - [ ] 7. Ledger math test suite (IST boundaries, pause, serve, dispute credit, not-served).

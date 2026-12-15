@@ -98,6 +98,13 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - Rejected: finalized slots (served, not served, disputed, credited) and slots the student already paused (both sides already agree, nothing is owed). Idempotency keys return the original event; key reuse on another slot fails.
 - Marking is final. The owner UI asks for confirmation first; corrections go through the dispute flow.
 
+## Error handling and monitoring (Task 6)
+
+- Boundaries: `app/error.tsx` (root), `app/{student,owner,admin}-dashboard/error.tsx`, `app/global-error.tsx` (replaces the document if the root layout fails; inline styles), and `app/not-found.tsx`. All share `components/ErrorState.tsx` (44px tap targets, retry, back link, error reference digest).
+- Sentry (`@sentry/nextjs`, manual setup without the build plugin): `instrumentation.ts` registers server/edge configs and `onRequestError`; `instrumentation-client.ts` initialises the browser SDK. Options live in `lib/monitoring/sentry-options.ts`: errors only, tracing off, and no cookies, headers, request bodies, query strings or user info, so the Supabase session cookie is never sent.
+- Enabled by `NEXT_PUBLIC_SENTRY_DSN` (a public client key, set in Vercel for production and preview). Without it the SDK stays disabled. No source-map upload is configured, so stack traces are minified.
+- `package.json` override for `postcss` uses the explicit range `^8.5.35` (the `$postcss` reference stopped resolving once new dependencies were added).
+
 ## Security model
 
 - RLS is enabled on every public table.

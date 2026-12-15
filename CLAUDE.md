@@ -204,6 +204,7 @@ For each feature:
 - Student and owner dashboards have layout-matched Skeleton loading states, short Motion page entrances, Motion layout transitions for changing lists, and `tailwindcss-motion` card fades. Motion honours `prefers-reduced-motion`; loading and empty states do not fabricate database records.
 - Tailwind CSS is pinned to `3.4.17` for compatibility with `tailwindcss-motion@1.1.1`; verify the plugin before upgrading the patch release.
 - Admin dispute resolution is implemented (`admin_resolve_dispute_for_student` appends `DISPUTE_ADJUSTMENT`; `admin_resolve_dispute_for_owner` appends `OWNER_MARKED_SERVED`). Web-push meal reminders run from a Supabase Edge Function and Cron job. Owner not-served marking is implemented (`mark_meal_not_served`). Empty UI states are used when records do not exist; do not imply those workflows work.
+- Error boundaries and Sentry error reporting are in place (`NEXT_PUBLIC_SENTRY_DSN`, errors only, no cookies/headers/bodies/user info collected; see `lib/monitoring/sentry-options.ts`). Never enable tracing, replay or PII collection without reviewing what leaves the app.
 - A hardening roadmap of 20 micro-tasks is tracked in `docs/DEVELOPMENT_CHECKLIST.md`; follow it in order and stop for "NEXT" after each task.
 - Do not imply these workflows work until they are implemented and tested independently.
 - Keep changes feature-sized and follow the NEXT rule. Never modify unrelated applications or repositories.

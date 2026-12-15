@@ -39,6 +39,7 @@ The database includes profiles, mess listings, plans, per-meal settings, structu
 2. Copy `.env.example` to `.env.local`.
 3. Add the project URL and **publishable key** from the Supabase dashboard.
 4. Set `NEXT_PUBLIC_SITE_URL=http://localhost:3000` for local email confirmation callbacks.
+   Optionally set `NEXT_PUBLIC_SENTRY_DSN` to report errors to Sentry (leave empty to disable).
 5. In Supabase Auth URL Configuration, allow the local callback (`http://localhost:3000/auth/callback`) and production callback (`https://hostel-mess-platform.vercel.app/auth/callback`).
 6. Run `npm run dev`.
 7. Run `npm run build` before proposing or merging application changes.
