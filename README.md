@@ -42,7 +42,7 @@ The database includes profiles, mess listings, plans, per-meal settings, structu
    Optionally set `NEXT_PUBLIC_SENTRY_DSN` to report errors to Sentry (leave empty to disable).
 5. In Supabase Auth URL Configuration, allow the local callback (`http://localhost:3000/auth/callback`) and production callback (`https://hostel-mess-platform.vercel.app/auth/callback`).
 6. Run `npm run dev`.
-7. Run `npm run build` before proposing or merging application changes.
+7. Run `npm test` (Vitest, ledger math and IST helpers) and `npm run build` before proposing or merging application changes.
 
 Only publishable keys belong in public application configuration. A Supabase secret/service-role key must remain server-only and must never use a `NEXT_PUBLIC_*` variable.
 
@@ -74,7 +74,7 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 ## Remaining work
 
 - Student no-show handling (owner "not served" means the mess failed to serve and is credited back; a student who simply does not turn up is not modelled).
-- Automated tests (ledger math, RLS, cutoffs, concurrency, disputes) and a CI workflow.
+- Automated database tests (RLS, cutoffs, concurrency, disputes) and a CI workflow. Ledger math and IST date helpers are covered by `npm test`.
 - Security hardening: complete the full RLS audit. Supabase's built-in leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead. No admin account exists yet; the first one must be created by a trusted manual database change.
 - Manual UPI is not a payment gateway: there is no automated reconciliation, refund, or payout flow.
 

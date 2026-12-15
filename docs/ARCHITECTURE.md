@@ -105,6 +105,13 @@ A slot is identified by subscription, service date, and meal type. Events are or
 - Enabled by `NEXT_PUBLIC_SENTRY_DSN` (a public client key, set in Vercel for production and preview). Without it the SDK stays disabled. No source-map upload is configured, so stack traces are minified.
 - `package.json` override for `postcss` uses the explicit range `^8.5.35` (the `$postcss` reference stopped resolving once new dependencies were added).
 
+## Automated tests (Task 7)
+
+- `npm test` runs Vitest over `lib/**/*.test.ts`: the end-date projection and ledger states in `lib/ledger/subscription.ts` (pauses, serves, dispute credits, not-served, weekday availability, year and leap-day rollover, invalid input) and the IST helpers in `lib/ledger/ist.ts` (rollover at 18:30:00 UTC, year and leap boundaries, no daylight saving).
+- Both dashboard pages derive "today in IST" from `lib/ledger/ist.ts` instead of private copies.
+- Tooling note: Vitest 5 requires `@types/node` 22 or newer, so the dev dependency moved from 20 to 22 (matches the Node 22 runtime). Older Vitest lines pulled in packages with known critical advisories, so avoid downgrading.
+- These tests cover the TypeScript projection only. The Postgres functions (slot generation, pause cutoffs, served, not-served, disputes) are still verified by manual rolled-back SQL tests; automating them belongs with Tasks 8 and 11.
+
 ## Security model
 
 - RLS is enabled on every public table.

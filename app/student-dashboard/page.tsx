@@ -9,6 +9,7 @@ import {
   calculateSubscriptionLedgerSummary,
   type MealType,
 } from '@/lib/ledger/subscription'
+import { getIstDate } from '@/lib/ledger/ist'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
@@ -49,20 +50,6 @@ type MealSetting = Pick<
 type MessDetails = Pick<Tables<'messes'>, 'name' | 'address_line' | 'location' | 'city' | 'state'>
 type ProfileSummary = Pick<Tables<'profiles'>, 'full_name'>
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>
-
-function getIstDate(): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date())
-  const year = parts.find((part) => part.type === 'year')?.value
-  const month = parts.find((part) => part.type === 'month')?.value
-  const day = parts.find((part) => part.type === 'day')?.value
-  if (!year || !month || !day) throw new Error('Could not determine the current India service date.')
-  return year + '-' + month + '-' + day
-}
 
 function addDays(isoDate: string, amount: number): string {
   const parts = isoDate.split('-').map(Number)

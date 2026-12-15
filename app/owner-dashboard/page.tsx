@@ -6,6 +6,7 @@ import {
 } from '@/app/owner-dashboard/owner-operations'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
+import { getIstDateTime, type IstDateTime } from '@/lib/ledger/ist'
 import type { Tables } from '@/types/database'
 
 type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status' | 'upi_id' | 'phone_number' | 'qr_code_url' | 'latitude' | 'longitude'>
@@ -16,24 +17,7 @@ type MealSetting = Pick<Tables<'mess_meal_settings'>, 'meal_type' | 'available_d
 type LedgerEvent = Pick<Tables<'meal_ledger_events'>, 'event_no' | 'id' | 'subscription_id' | 'meal_date' | 'meal_type' | 'event_type' | 'related_event_id'>
 type StudentProfile = Pick<Tables<'profiles'>, 'id' | 'full_name'>
 type OwnerProfile = Pick<Tables<'profiles'>, 'full_name'>
-type IstNow = { date: string; time: string }
-
-function getIstNow(): IstNow {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  }).formatToParts(new Date())
-  const value = (key: string) => parts.find((part) => part.type === key)?.value
-  const year = value('year')
-  const month = value('month')
-  const day = value('day')
-  const hour = value('hour')
-  const minute = value('minute')
-  const second = value('second')
-  if (!year || !month || !day || !hour || !minute || !second) throw new Error('Could not determine current IST service time.')
-  return { date: year + '-' + month + '-' + day, time: hour + ':' + minute + ':' + second }
-}
+type IstNow = IstDateTime
 
 function addDays(isoDate: string, amount: number): string {
   const parts = isoDate.split('-').map(Number)
@@ -243,7 +227,7 @@ async function buildMessCard(
 export default async function OwnerDashboardPage() {
   const user = await requireRole('mess_owner')
   const supabase = await createClient()
-  const now = getIstNow()
+  const now = getIstDateTime()
   const [profileResult, messesResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase.from('messes')
