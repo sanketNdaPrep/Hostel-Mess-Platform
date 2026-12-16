@@ -292,7 +292,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
             <div className="mb-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Manual UPI verification</p>
               <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pending Payments</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Review the student's payment request and activate access only after you verify the UPI transfer in your account.</p>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Review the student&apos;s payment request and activate access only after you verify the UPI transfer in your account.</p>
             </div>
             <div className="grid gap-4 xl:grid-cols-2">
               {messes.map((mess) => (

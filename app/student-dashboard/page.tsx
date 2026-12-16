@@ -17,16 +17,6 @@ import { fetchApprovedMessesPage } from '@/lib/discovery/messes'
 import { CompletedSubscriptionReviews, type ReviewableSubscription } from '@/components/student-dashboard/completed-subscription-reviews'
 import { PushNotificationOptIn } from '@/components/student-dashboard/push-notification-opt-in'
 
-type MessRow = Pick<
-  Tables<'messes'>,
-  'id' | 'name' | 'description' | 'location' | 'address_line' | 'city' | 'state' |
-  'food_type' | 'cover_image_url' | 'created_at' | 'upi_id' | 'phone_number' | 'qr_code_url'
->
-type ActivePlanPrice = Pick<
-  Tables<'mess_plans'>,
-  'id' | 'mess_id' | 'name' | 'entitled_meals' | 'meal_types' |
-  'billing_mode' | 'price_minor' | 'currency_code'
->
 type ActiveSubscription = Pick<
   Tables<'subscriptions'>,
   'id' | 'plan_name' | 'start_date' | 'entitled_meals' | 'meal_types' |

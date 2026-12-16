@@ -13,6 +13,8 @@ export default function InstallAppButton() {
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(display-mode: standalone)')
+    // Display mode is only known in the browser, after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (mediaQuery.matches) setInstalled(true)
 
     const handleBeforeInstall = (event: Event) => {

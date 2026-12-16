@@ -24,6 +24,8 @@ export function PushNotificationOptIn() {
 
   useEffect(() => {
     const available = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+    // Browser capability can only be read after hydration; reading it during render would cause a hydration mismatch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(available)
     if (!available) return
 
@@ -118,7 +120,7 @@ export function PushNotificationOptIn() {
         </span>
         <div className="min-w-0">
           <p className="font-semibold text-slate-900">Meal cutoff reminders</p>
-          <p className="mt-1 text-sm leading-5 text-slate-500">Get a browser notification two hours before a scheduled meal's pause cutoff.</p>
+          <p className="mt-1 text-sm leading-5 text-slate-500">Get a browser notification two hours before a scheduled meal&apos;s pause cutoff.</p>
           {message ? <p role="status" className="mt-2 text-xs leading-5 text-emerald-800">{message}</p> : null}
           {supported === false ? <p className="mt-2 text-xs text-amber-700">This browser does not support web push notifications.</p> : null}
           {supported && Notification.permission === 'granted' ? <p className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500"><ShieldCheck className="h-3.5 w-3.5" /> Permission granted for this site</p> : null}
