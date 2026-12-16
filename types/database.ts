@@ -710,6 +710,14 @@ export type Database = {
           upi_id: string | null
         }[]
       }
+      become_mess_owner: {
+        Args: { p_mess_name: string; p_phone_number: string; p_upi_id: string }
+        Returns: string
+      }
+      get_mess_listing_gaps: {
+        Args: { p_mess_id: string }
+        Returns: string[] | null
+      }
       create_pending_subscription: {
         Args: { p_plan_id: string }
         Returns: string

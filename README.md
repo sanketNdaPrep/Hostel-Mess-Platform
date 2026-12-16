@@ -21,7 +21,7 @@ A hostel mess and tiffin discovery platform for students and mess owners. The pr
 | `/register`, `/login`, `/auth/callback` | Email/password sign-up and sign-in, PKCE email confirmation |
 | `/student-dashboard` | Subscription progress, weekly ledger, pause/resume, discovery, reviews, push opt-in |
 | `/owner-dashboard` | Mess settings, payment setup, pending payments, next-meal verification |
-| `/apply-owner`, `/owner-pending` | Owner application and waiting page |
+| `/apply-owner` (`/owner-pending` redirects here) | Instant owner sign-up; the mess goes live automatically once the setup checklist is complete |
 | `/admin-dashboard` | Owner application approval and dispute resolution |
 | `/access-denied` | Role/access failure page |
 

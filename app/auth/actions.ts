@@ -25,7 +25,7 @@ async function redirectForUser(supabase: ServerClient, userId: string, signupInt
   // Only the trusted database role decides access. Signup metadata is never
   // used to grant permissions; it only selects this informational page.
   if (role === 'mess_owner') redirect('/owner-dashboard')
-  if (role === 'student' && signupIntent === 'mess_owner') redirect('/owner-pending')
+  if (role === 'student' && signupIntent === 'mess_owner') redirect('/apply-owner')
   if (role === 'student') redirect('/student-dashboard')
   redirect('/access-denied?reason=role')
 }

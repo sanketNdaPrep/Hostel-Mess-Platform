@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 
   let destination = '/access-denied?reason=role'
   if (role === 'mess_owner') destination = '/owner-dashboard'
-  else if (role === 'student' && user.user_metadata.signup_intent === 'mess_owner') destination = '/owner-pending'
+  else if (role === 'student' && user.user_metadata.signup_intent === 'mess_owner') destination = '/apply-owner'
   else if (role === 'student') destination = '/student-dashboard'
 
   return NextResponse.redirect(new URL(destination, requestUrl.origin))

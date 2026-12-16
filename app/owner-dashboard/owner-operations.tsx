@@ -12,6 +12,8 @@ import { MessLocationSettingsForm } from '@/app/owner-dashboard/mess-location-se
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { MessSetupPanel, type MessSetupData } from '@/components/owner/mess-setup-panel'
+import { getListingState, LISTING_STATE_COPY } from '@/lib/owner/listing-status'
 
 export type OwnerStudentStatus = 'scheduled' | 'paused' | 'served' | 'not_served' | 'disputed' | 'credited'
 export type OwnerMealStudent = {
@@ -61,7 +63,7 @@ export type OwnerMessCard = {
   latitude: number | null
   longitude: number | null
 }
-type OwnerOperationsProps = { ownerId: string; ownerName: string | null; messes: OwnerMessCard[]; loadError?: boolean }
+type OwnerOperationsProps = { ownerId: string; ownerName: string | null; messes: OwnerMessCard[]; setups?: MessSetupData[]; loadError?: boolean }
 
 function statusLabel(status: OwnerStudentStatus): string {
   if (status === 'paused') return 'Student paused'
@@ -79,7 +81,7 @@ function statusVariant(status: OwnerStudentStatus): 'success' | 'danger' | 'mute
   return 'outline'
 }
 
-export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError = false }: OwnerOperationsProps) {
+export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = [], loadError = false }: OwnerOperationsProps) {
   const shouldReduceMotion = useReducedMotion() !== false
   const router = useRouter()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
@@ -228,6 +230,19 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
           </section>
         ) : null}
 
+        {setups.length > 0 ? (
+          <section aria-labelledby="mess-setup-heading" className="mb-8">
+            <div className="mb-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Go live</p>
+              <h2 id="mess-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Mess setup</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Add your address, plans and meal times. There is no approval wait: your mess goes live by itself as soon as the checklist is complete, and ratings from real students keep the listing trustworthy.</p>
+            </div>
+            <div className="grid gap-5 xl:grid-cols-2">
+              {setups.map((setup) => <MessSetupPanel key={setup.messId} setup={setup} />)}
+            </div>
+          </section>
+        ) : null}
+
         {messes.length > 0 ? (
           <section aria-labelledby="location-setup-heading" className="mb-8">
             <div className="mb-5">
@@ -347,7 +362,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, loadError
                 <Card className="h-full overflow-hidden border-slate-200/80 bg-white motion-preset-fade motion-duration-200">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
                     <div className="min-w-0"><h3 className="truncate text-lg font-bold tracking-tight text-slate-950">{mess.name}</h3>{mess.address ? <p className="mt-1 text-xs text-slate-500">{mess.address}</p> : null}</div>
-                    <Badge variant={mess.status === 'approved' ? 'success' : 'muted'}>{mess.status === 'approved' ? 'Approved' : 'Listing ' + (mess.status ?? 'pending')}</Badge>
+                    <Badge variant={mess.status === 'approved' ? 'success' : mess.status === 'pending' ? 'outline' : 'danger'}>{LISTING_STATE_COPY[getListingState(mess.status, [])].badge}</Badge>
                   </div>
                   {mess.loadError ? (
                     <p role="alert" className="m-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">Live meal data could not be loaded for this mess.</p>

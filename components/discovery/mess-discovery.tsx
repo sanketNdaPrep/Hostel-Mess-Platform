@@ -25,6 +25,7 @@ import { StudentMealLedger, type PendingSubscriptionNotice, type WeeklyMealDay }
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { getMessTrust } from '@/lib/discovery/trust'
 import {
   Dialog,
   DialogContent,
@@ -135,6 +136,7 @@ function foodBadgeVariant(foodType: FoodType): 'success' | 'danger' | 'muted' {
 }
 
 function MessCard({ mess }: { mess: DiscoveryMess }) {
+  const trust = getMessTrust({ reviewCount: mess.reviewCount, averageRating: mess.averageRating })
   const router = useRouter()
   const shouldReduceMotion = useReducedMotion() !== false
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -234,9 +236,11 @@ function MessCard({ mess }: { mess: DiscoveryMess }) {
                   : 'From ' + formatInr(mess.startingPriceMinor)}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-500">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 text-xs font-medium text-slate-500">
               <Star className="h-4 w-4 text-amber-500" aria-hidden="true" />
               <span>{mess.reviewCount > 0 && mess.averageRating !== null ? mess.averageRating.toFixed(1) + ' ★ (' + mess.reviewCount + ')' : 'No ratings yet'}</span>
+              {trust === 'verified' ? <Badge variant="success"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Verified</Badge> : null}
+              {trust === 'new' ? <Badge variant="outline">New</Badge> : null}
             </div>
           </div>
 

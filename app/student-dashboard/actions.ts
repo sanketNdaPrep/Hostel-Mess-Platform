@@ -171,6 +171,9 @@ export async function createPendingSubscriptionForDashboard(
     if (error.message.includes('PLAN_NOT_AVAILABLE')) {
       return { success: false, message: 'This plan is no longer available. Refresh the page and try another plan.' }
     }
+    if (error.message.includes('MESS_NEW_SUBSCRIBER_LIMIT')) {
+      return { success: false, message: 'This mess is new and has reached its early subscriber limit. It will open to more students as it collects reviews. Try again later or choose another mess.' }
+    }
     if (error.message.includes('AUTHENTICATION_REQUIRED') || error.message.includes('STUDENT_ROLE_REQUIRED')) {
       return { success: false, message: 'Your student session could not be verified. Please sign in again.' }
     }

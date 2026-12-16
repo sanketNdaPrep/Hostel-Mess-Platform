@@ -127,7 +127,8 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 
 **B. Backend and logic hardening**
 - [x] 7. Ledger math test suite (IST boundaries, pause, serve, dispute credit, not-served). 39 Vitest tests; `npm test`. Database-side tests (RLS, cutoffs, concurrency) are still manual rolled-back SQL checks.
-- [x] 8. RLS audit of every table plus a re-runnable test script (`supabase/tests/rls_audit.sql`, 204 checks, all pass). Found and fixed five real bugs: owners could not save payment details; every admin function rejected real admins (reserved-word variable `current_role`); push reminders could not be enabled (missing grants); anonymous visitors could read every mess's UPI id and phone numbers; the `messes` insert policy recursed. See ARCHITECTURE.md, "RLS audit (Task 8)".
+- [x] 8. RLS audit of every table plus a re-runnable test script (`supabase/tests/rls_audit.sql`, 254 checks, all pass). Found and fixed five real bugs: owners could not save payment details; every admin function rejected real admins (reserved-word variable `current_role`); push reminders could not be enabled (missing grants); anonymous visitors could read every mess's UPI id and phone numbers; the `messes` insert policy recursed. See ARCHITECTURE.md, "RLS audit (Task 8)".
+- [x] 8b. Automatic mess onboarding and rating-based trust (replaces manual owner approval): instant `become_mess_owner`, owner setup forms for address/plans/meal times, database auto-approval when the checklist is complete, 5-subscriber cap until 3 reviews, auto-suspend below 2.5 (10+ reviews) and auto-reinstate at 3.0, New and Verified badges. Audit extended to 254 checks, all pass.
 - [ ] 9. Auth/session speed and reliability review of `proxy.ts`.
 - [ ] 10. Discovery page caching with tag-based revalidation.
 - [ ] 11. CI workflow: typecheck, lint, tests, build.

@@ -7,9 +7,11 @@ import {
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import { getIstDateTime, type IstDateTime } from '@/lib/ledger/ist'
-import type { Tables } from '@/types/database'
+import { parseListingGaps } from '@/lib/owner/listing-status'
+import type { MessSetupData } from '@/components/owner/mess-setup-panel'
+import type { Database, Tables } from '@/types/database'
 
-type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status' | 'upi_id' | 'phone_number' | 'qr_code_url' | 'latitude' | 'longitude'>
+type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status' | 'upi_id' | 'phone_number' | 'qr_code_url' | 'latitude' | 'longitude' | 'postal_code' | 'food_type' | 'description'>
 type ActiveSubscription = Pick<Tables<'subscriptions'>, 'id' | 'student_id' | 'plan_name'>
 type PendingSubscription = Pick<Tables<'subscriptions'>, 'id' | 'student_id' | 'plan_id' | 'plan_name' | 'created_at' | 'price_minor' | 'currency_code'>
 type PendingPayment = { id: string; studentId: string; planId: string | null; studentName: string; planName: string; requestedAt: string; priceMinor: number | null; currencyCode: string | null }
@@ -224,6 +226,56 @@ async function buildMessCard(
   return { ...base, nextMeal }
 }
 
+type ListingGapsRpc = (
+  functionName: 'get_mess_listing_gaps',
+  args: Database['public']['Functions']['get_mess_listing_gaps']['Args']
+) => Promise<{ data: unknown; error: { message: string } | null }>
+
+async function buildMessSetup(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  mess: OwnedMess
+): Promise<MessSetupData> {
+  const gapsRpc = supabase.rpc.bind(supabase) as unknown as ListingGapsRpc
+  const [gapsResult, plansResult, settingsResult] = await Promise.all([
+    gapsRpc('get_mess_listing_gaps', { p_mess_id: mess.id }),
+    supabase.from('mess_plans')
+      .select('id, name, billing_mode, entitled_meals, meal_types, price_minor, is_active')
+      .eq('mess_id', mess.id).order('created_at', { ascending: true }),
+    supabase.from('mess_meal_settings')
+      .select('meal_type, cutoff_time, service_start_time, service_end_time, available_days, is_available')
+      .eq('mess_id', mess.id),
+  ])
+  return {
+    messId: mess.id,
+    messName: mess.name,
+    status: mess.status,
+    gaps: gapsResult.error ? null : parseListingGaps(gapsResult.data),
+    addressLine: mess.address_line ?? '',
+    city: mess.city ?? '',
+    state: mess.state ?? '',
+    postalCode: mess.postal_code ?? '',
+    foodType: mess.food_type ?? '',
+    description: mess.description ?? '',
+    plans: (plansResult.data ?? []).map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      billingMode: plan.billing_mode,
+      entitledMeals: plan.entitled_meals,
+      mealTypes: plan.meal_types,
+      priceMinor: plan.price_minor,
+      isActive: plan.is_active,
+    })),
+    mealSettings: (settingsResult.data ?? []).map((setting) => ({
+      mealType: setting.meal_type,
+      cutoffTime: setting.cutoff_time,
+      serviceStart: setting.service_start_time,
+      serviceEnd: setting.service_end_time,
+      availableDays: setting.available_days,
+      isAvailable: setting.is_available,
+    })),
+  }
+}
+
 export default async function OwnerDashboardPage() {
   const user = await requireRole('mess_owner')
   const supabase = await createClient()
@@ -231,7 +283,7 @@ export default async function OwnerDashboardPage() {
   const [profileResult, messesResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase.from('messes')
-      .select('id, name, address_line, location, city, state, status, upi_id, phone_number, qr_code_url, latitude, longitude')
+      .select('id, name, address_line, location, city, state, status, upi_id, phone_number, qr_code_url, latitude, longitude, postal_code, food_type, description')
       .eq('owner_id', user.id).order('created_at', { ascending: false }),
   ])
   const profile = profileResult.data as OwnerProfile | null
@@ -239,6 +291,9 @@ export default async function OwnerDashboardPage() {
     return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={[]} loadError />
   }
   const ownedMesses = (messesResult.data ?? []) as OwnedMess[]
-  const messes = await Promise.all(ownedMesses.map((mess) => buildMessCard(supabase, mess, now)))
-  return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={messes} />
+  const [messes, setups] = await Promise.all([
+    Promise.all(ownedMesses.map((mess) => buildMessCard(supabase, mess, now))),
+    Promise.all(ownedMesses.map((mess) => buildMessSetup(supabase, mess))),
+  ])
+  return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={messes} setups={setups} />
 }

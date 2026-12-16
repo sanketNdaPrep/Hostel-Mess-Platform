@@ -17,7 +17,7 @@ This repository and its Supabase project are only for the Hostel Mess Platform: 
 | `meal_ledger` | Legacy table retained for compatibility; do not use for new writes |
 | `meal_ledger_events` | Canonical append-only event history |
 | `disputes` | Persistent dispute record linked to a ledger event |
-| `owner_applications` | Owner verification applications; admin approval is the only path to `mess_owner` |
+| `owner_applications` | Audit trail of owner sign-ups (instant `approved` rows from `become_mess_owner`; legacy pending rows can still be approved by an admin) |
 | `reviews` | One immutable 1–5 rating and optional comment per student per mess. Students can insert only for messes they subscribe to and read only their own rows; public ratings come from `private.mess_rating_stats` |
 | `push_subscriptions` | Browser push endpoints, each owned by one student |
 | `meal_reminder_deliveries` | Idempotent record of push delivery attempts; RLS enabled with no client-facing policies (service role only) |
@@ -157,13 +157,19 @@ Known and deliberately left for later: students sharing a browser can fail to re
 
 The schema and student pause cutoff RPC are implemented. Pure progress and projected end-date calculations are in `lib/ledger/subscription.ts`; they take a server-supplied IST `asOfDate`, count distinct served slots, and project remaining entitlement through weekly availability while retaining paused meals as owed. The helper does not persist `end_date` and feeds the student dashboard's progress panel. Owner served marking and admin dispute resolution are implemented. Scheduled-slot generation and owner not-served marking are implemented; the student no-show entitlement rule remains separate feature increments.
 
+## Automatic approval and trust (Task 8b)
+
+Migration `20261216054056_auto_approval_and_rating_trust.sql`. New public RPCs: `become_mess_owner(p_mess_name, p_phone_number, p_upi_id)` and `get_mess_listing_gaps(p_mess_id)` (owner only; `null` for anyone else). Everything that changes `messes.status` is a private `SECURITY DEFINER` function that API roles cannot execute. The audit (`supabase/tests/rls_audit.sql`, now 254 checks) covers instant sign-up, rejected inputs, hidden pending messes, the checklist, auto-approval, the subscriber cap, suspension at ten reviews, subscriber access to a suspended mess, reinstatement, and that a banned mess is never reinstated.
+
+Known limits: a suspended mess cannot gain new subscribers, so it can only recover through reviews from students who already subscribed; there is no admin screen yet to override a suspension or ban (use a manual SQL update for now). Rating manipulation is limited because only students with an active or completed subscription (activated by the owner after payment) can review.
+
 ## Migration discipline
 
 Every migration recorded in the live Supabase project has a matching file under `supabase/migrations`. Those files are the schema source of truth, and each file's version number equals the version recorded in `supabase_migrations.schema_migrations` (reconciled 14 Dec 2026). New schema changes must be added as new timestamped migrations, verified with SQL checks and Supabase advisors, and committed with generated database types. After applying a migration, name the committed file with the exact version the database recorded so history never drifts.
 
 ## Later phases (8–20), as of 14 Dec 2026
 
-- **Owner onboarding:** `/apply-owner` writes an `owner_applications` row; an admin approves it in `/admin-dashboard` through a trusted workflow. `/owner-pending` is shown while waiting.
+- **Owner onboarding (Task 8b, 16 Dec 2026):** `/apply-owner` calls `become_mess_owner` (private definer function behind a public invoker wrapper). It requires the `student` role, validates the details, records an `approved` `owner_applications` row, sets the role to `mess_owner` and creates a `pending` mess. Triggers on `messes`, `mess_plans` and `mess_meal_settings` call `private.try_auto_approve_mess`, which sets `approved` as soon as `private.mess_listing_gaps` is empty. Trust is then rating-based: `reviews` has an AFTER INSERT trigger (`private.evaluate_mess_trust`) that moves a mess to `suspended` when it has 10+ reviews averaging under 2.5 and back to `approved` at 3.0 or better. `suspended` messes are invisible to anonymous users, discovery and new subscribers; current subscribers can still read the mess, its meal settings and its menu (`private.is_subscriber_of_mess`). While a mess has fewer than 3 reviews it may hold at most 5 live subscriptions (active, or pending created in the last 7 days). `banned` stays a manual admin state. The admin dashboard now only handles disputes and any legacy pending applications.
 - **Manual UPI subscriptions:** a student creates a pending subscription; the owner verifies the transfer outside the app and activates the exact request through an RPC that checks owner, mess, student, plan, and pending state. Activation does not create scheduled meal slots.
 - **Admin dispute resolution (Phase 18):** `admin_list_open_disputes`, `admin_resolve_dispute_for_student` (appends a `DISPUTE_ADJUSTMENT` credit), and `admin_resolve_dispute_for_owner` (appends `OWNER_MARKED_SERVED`). Each function checks the caller's trusted admin role; history is never edited.
 - **Reviews and ratings (Phase 19):** the `reviews` table plus `get_mess_rating_summary` and `get_top_rated_approved_messes` feed discovery cards and the "top rated" fallback. Fixed 14 Dec 2026 (roadmap task 3): signed-in users previously had no table privileges on `reviews`, so submitting reviews and the discovery listing failed. Reads are now limited to the author's own rows, inserts to the four columns a student supplies, and both RPCs read ratings through the aggregate-only `private.mess_rating_stats` helper (no reviewer identity, no comments).

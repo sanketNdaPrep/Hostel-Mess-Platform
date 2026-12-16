@@ -98,6 +98,9 @@ declare
   v_fn text;
   v_expect text;
   v_uuid uuid := gen_random_uuid();
+  v_users uuid[] := '{}';
+  v_nm uuid; v_nm_plan uuid;
+  v_i int;
 begin
   -- ---------------------------------------------------------------- actors
   select a.id, a.student_id, ma.owner_id, ma.id, b.id, b.student_id, mb.owner_id, mb.id
@@ -195,6 +198,15 @@ begin
     pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname='private' and p.proname in ('generate_subscription_slots','top_up_active_subscription_slots','generate_slots_on_activation','sync_mess_location_geog')
         and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))$q$), 'rows=0');
+  perform pg_temp.chk('auto-approval and trust internals are not callable by API roles',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and p.proname in ('mess_listing_gaps','try_auto_approve_mess','trg_auto_approve_mess','evaluate_mess_trust','trg_reviews_evaluate_trust')
+        and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))$q$), 'rows=0');
+  perform pg_temp.chk('mess status check allows suspended',
+    pg_temp.probe($q$select 1 from pg_constraint where conname='messes_status_check' and pg_get_constraintdef(oid) like '%suspended%'$q$), 'rows=1');
+  perform pg_temp.chk('become_mess_owner and listing-gaps wrappers are SECURITY INVOKER',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname in ('become_mess_owner','get_mess_listing_gaps') and p.prosecdef$q$), 'rows=0');
   perform pg_temp.chk('no policy trusts user-editable metadata',
     pg_temp.probe($q$select 1 from pg_policies
       where coalesce(qual,'') || coalesce(with_check,'') ilike any (array['%user_metadata%','%raw_user_meta_data%'])$q$), 'rows=0');
@@ -447,6 +459,120 @@ begin
   else
     perform set_config('audit.report', coalesce(current_setting('audit.report', true), '') || E'NOTE admin section skipped: no student without subscriptions to promote temporarily\n', true);
   end if;
+
+  -- ------------------------------- F. instant owner onboarding, auto-approval, trust
+  perform pg_temp.su();
+  for v_i in 1..16 loop
+    v_users := v_users || gen_random_uuid();
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (v_users[v_i], '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+              'audit8b-' || v_i || '-' || v_users[v_i] || '@example.invalid', '{}'::jsonb, now(), now());
+  end loop;
+  perform pg_temp.chk('new signups are students', pg_temp.probe(format('select 1 from public.profiles where id = any(%L::uuid[]) and role = ''student''', v_users)), 'rows=16');
+
+  perform pg_temp.anon();
+  perform pg_temp.chk('anon cannot become owner', pg_temp.probe($q$select public.become_mess_owner('Audit new mess', '9876543210', 'audit@upi')$q$), 'ERR42501');
+  perform pg_temp.chk('anon cannot read listing gaps', pg_temp.probe(format('select public.get_mess_listing_gaps(%L)', v_mess_a)), 'ERR42501');
+
+  perform pg_temp.act(v_own_a);
+  perform pg_temp.chk('existing owner cannot become owner again', pg_temp.probe($q$select public.become_mess_owner('Audit new mess', '9876543210', 'audit@upi')$q$), 'ANYERR');
+
+  perform pg_temp.act(v_users[2]);
+  perform pg_temp.chk('become owner rejects a bad phone', pg_temp.val($q$public.become_mess_owner('Audit new mess', 'call me', 'audit@upi')$q$), 'ERR 22023');
+  perform pg_temp.chk('become owner rejects a bad UPI id', pg_temp.val($q$public.become_mess_owner('Audit new mess', '9876543210', 'not a upi')$q$), 'ERR 22023');
+  perform pg_temp.chk('become owner rejects a one-letter name', pg_temp.val($q$public.become_mess_owner('A', '9876543210', 'audit@upi')$q$), 'ERR 22023');
+  perform pg_temp.su();
+  perform pg_temp.chk('rejected attempts changed nothing', pg_temp.probe(format('select 1 from public.profiles where id = %L and role = ''student''', v_users[2])), 'rows=1');
+
+  perform pg_temp.act(v_users[1]);
+  perform pg_temp.chk('student becomes owner instantly', pg_temp.probe($q$select public.become_mess_owner('Audit new mess', '9876543210', 'audit@upi')$q$), 'rows=1');
+  perform pg_temp.chk('role changes at most once (second call rejected)', pg_temp.probe($q$select public.become_mess_owner('Audit new mess', '9876543210', 'audit@upi')$q$), 'ANYERR');
+  perform pg_temp.su();
+  select m.id into v_nm from public.messes m where m.owner_id = v_users[1];
+  perform pg_temp.chk('owner role granted by the function only', pg_temp.probe(format('select 1 from public.profiles where id = %L and role = ''mess_owner''', v_users[1])), 'rows=1');
+  perform pg_temp.chk('new mess starts pending', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''pending''', v_nm)), 'rows=1');
+  perform pg_temp.chk('audit trail application recorded as approved', pg_temp.probe(format('select 1 from public.owner_applications where user_id = %L and status = ''approved''', v_users[1])), 'rows=1');
+
+  perform pg_temp.anon();
+  perform pg_temp.chk('anon cannot see a pending mess', pg_temp.probe(format('select 1 from public.messes where id = %L', v_nm)), 'rows=0');
+  perform pg_temp.act(v_stu_a);
+  perform pg_temp.chk('student cannot see a pending mess', pg_temp.probe(format('select 1 from public.messes where id = %L', v_nm)), 'rows=0');
+  perform pg_temp.chk('student cannot read listing gaps of a mess', pg_temp.val(format('public.get_mess_listing_gaps(%L)', v_nm)), 'null');
+  perform pg_temp.act(v_own_a);
+  perform pg_temp.chk('other owner cannot read listing gaps', pg_temp.val(format('public.get_mess_listing_gaps(%L)', v_nm)), 'null');
+
+  perform pg_temp.act(v_users[1]);
+  perform pg_temp.chk('owner sees what is still missing', pg_temp.val(format('public.get_mess_listing_gaps(%L)', v_nm)), '{address,location,qr_code,plan,meal_settings}');
+  perform pg_temp.chk('owner fills the address', pg_temp.dml(format('update public.messes set address_line = ''1 Test Road'', city = ''Testville'', state = ''Karnataka'' where id = %L', v_nm)), 'rows=1');
+  perform pg_temp.chk('owner adds a plan', pg_temp.dml(format('insert into public.mess_plans (mess_id, name, billing_mode, entitled_meals, price_minor, meal_types) values (%L, ''Audit plan'', ''MEAL_COUNTER'', 30, 300000, array[''lunch''])', v_nm)), 'rows=1');
+  perform pg_temp.chk('owner adds meal settings', pg_temp.dml(format('insert into public.mess_meal_settings (mess_id, meal_type, cutoff_time, service_start_time, service_end_time, available_days, is_available) values (%L, ''lunch'', ''10:00'', ''12:00'', ''14:00'', array[1,2,3,4,5,6,7]::smallint[], true)', v_nm)), 'rows=1');
+  perform pg_temp.chk('owner saves the pin', pg_temp.val(format('public.save_mess_coordinates(%L, 12.97, 77.59)', v_nm)), 'true');
+  perform pg_temp.chk('gaps shrink as items are added', pg_temp.val(format('public.get_mess_listing_gaps(%L)', v_nm)), '{qr_code}');
+  perform pg_temp.su();
+  perform pg_temp.chk('still pending while a requirement is missing', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''pending''', v_nm)), 'rows=1');
+  perform pg_temp.act(v_users[1]);
+  perform pg_temp.chk('owner saves QR (last requirement)', pg_temp.val(format('public.save_mess_payment_details(%L, ''audit@upi'', ''9876543210'', ''https://example.com/audit-qr.png'')', v_nm)), 'true');
+  perform pg_temp.chk('no gaps left', pg_temp.val(format('public.get_mess_listing_gaps(%L)', v_nm)), '{}');
+  perform pg_temp.su();
+  perform pg_temp.chk('mess approved automatically once complete', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''approved''', v_nm)), 'rows=1');
+  perform pg_temp.anon();
+  perform pg_temp.chk('anon now sees the approved mess', pg_temp.probe(format('select 1 from public.messes where id = %L', v_nm)), 'rows=1');
+  perform pg_temp.act(v_users[1]);
+  perform pg_temp.chk('owner still cannot set status', pg_temp.dml(format('update public.messes set status = ''suspended'' where id = %L', v_nm)), 'ERR42501');
+
+  -- new-mess subscriber cap (5 live subscriptions until 3 reviews)
+  perform pg_temp.su();
+  select p.id into v_nm_plan from public.mess_plans p where p.mess_id = v_nm limit 1;
+  for v_i in 3..7 loop
+    insert into public.subscriptions (student_id, mess_id, plan_id, plan_name, start_date, status, billing_mode, entitled_meals, price_minor, currency_code, meal_types)
+      select v_users[v_i], v_nm, p.id, p.name, current_date, 'pending', p.billing_mode, p.entitled_meals, p.price_minor, p.currency_code, p.meal_types
+      from public.mess_plans p where p.id = v_nm_plan;
+  end loop;
+  perform pg_temp.act(v_users[3]);
+  perform pg_temp.chk('existing subscriber is not blocked by the cap (idempotent)', pg_temp.probe(format('select public.create_pending_subscription(%L)', v_nm_plan)), 'rows=1');
+  perform pg_temp.act(v_users[8]);
+  perform pg_temp.chk('sixth subscriber blocked on a new mess', pg_temp.val(format('public.create_pending_subscription(%L)', v_nm_plan)), 'ERR P0001');
+  perform pg_temp.su();
+  for v_i in 3..5 loop
+    insert into public.reviews (student_id, mess_id, rating) values (v_users[v_i], v_nm, 5);
+  end loop;
+  perform pg_temp.act(v_users[8]);
+  perform pg_temp.chk('cap lifts after three reviews', pg_temp.probe(format('select public.create_pending_subscription(%L)', v_nm_plan)), 'rows=1');
+
+  -- rating-based suspension and reinstatement (needs 10+ reviews)
+  perform pg_temp.su();
+  for v_i in 6..11 loop
+    insert into public.reviews (student_id, mess_id, rating) values (v_users[v_i], v_nm, 1);
+  end loop;
+  perform pg_temp.chk('nine reviews never suspend', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''approved''', v_nm)), 'rows=1');
+  insert into public.reviews (student_id, mess_id, rating) values (v_users[12], v_nm, 1);
+  perform pg_temp.chk('ten reviews averaging under 2.5 suspend the mess', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''suspended''', v_nm)), 'rows=1');
+  perform pg_temp.anon();
+  perform pg_temp.chk('anon cannot see a suspended mess', pg_temp.probe(format('select 1 from public.messes where id = %L', v_nm)), 'rows=0');
+  perform pg_temp.act(v_stu_b);
+  perform pg_temp.chk('non-subscriber cannot see a suspended mess', pg_temp.probe(format('select 1 from public.messes where id = %L', v_nm)), 'rows=0');
+  perform pg_temp.chk('non-subscriber cannot see suspended meal settings', pg_temp.probe(format('select 1 from public.mess_meal_settings where mess_id = %L', v_nm)), 'rows=0');
+  perform pg_temp.chk('suspended mess leaves discovery', pg_temp.probe(format('select 1 from public.get_top_rated_approved_messes(0, 50) where id = %L', v_nm)), 'rows=0');
+  perform pg_temp.chk('nobody can subscribe to a suspended mess', pg_temp.val(format('public.create_pending_subscription(%L)', v_nm_plan)), 'ERR P0001');
+  perform pg_temp.act(v_users[3]);
+  perform pg_temp.chk('existing subscriber still sees the suspended mess', pg_temp.probe(format('select 1 from public.messes where id = %L', v_nm)), 'rows=1');
+  perform pg_temp.chk('existing subscriber still sees its meal settings', pg_temp.probe(format('select 1 from public.mess_meal_settings where mess_id = %L', v_nm)), 'ROWS>0');
+  perform pg_temp.act(v_users[1]);
+  perform pg_temp.chk('owner still sees own suspended mess', pg_temp.probe(format('select 1 from public.messes where id = %L', v_nm)), 'rows=1');
+  perform pg_temp.chk('suspended mess cannot self-approve', pg_temp.dml(format('update public.messes set status = ''approved'' where id = %L', v_nm)), 'ERR42501');
+  perform pg_temp.su();
+  for v_i in 13..15 loop
+    insert into public.reviews (student_id, mess_id, rating) values (v_users[v_i], v_nm, 5);
+  end loop;
+  perform pg_temp.chk('average still under 3.0 keeps the mess suspended', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''suspended''', v_nm)), 'rows=1');
+  insert into public.reviews (student_id, mess_id, rating) values (v_users[16], v_nm, 5);
+  perform pg_temp.chk('recovery to 3.0 or better reinstates the mess', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''approved''', v_nm)), 'rows=1');
+  update public.messes set status = 'banned' where id = v_nm;
+  insert into public.reviews (student_id, mess_id, rating) values (v_stu_a, v_nm, 5);
+  perform pg_temp.chk('a banned mess is never reinstated automatically', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''banned''', v_nm)), 'rows=1');
+  update public.messes set status = 'pending' where id = v_nm;
+  update public.messes set name = name where id = v_nm;
+  perform pg_temp.chk('a pending mess with no gaps is approved by the next change', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''approved''', v_nm)), 'rows=1');
 
   perform pg_temp.su();
   raise exception E'RLS_AUDIT total=% failed=%\n%',
