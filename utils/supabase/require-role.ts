@@ -1,22 +1,41 @@
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 
 export type AppRole = 'student' | 'mess_owner' | 'admin'
+export type SessionUser = { id: string }
 
-export async function requireRole(requiredRole: AppRole) {
+// Identity check for server code.
+// - student / mess_owner: getClaims() verifies the access token's signature and expiry (locally against the
+//   project's public signing keys, or through the Auth server on projects with a symmetric secret). This is
+//   the documented way to authorise a request and avoids a network round trip on every page and action.
+//   The database role is still read fresh from `profiles` below, and RLS enforces access with the same JWT.
+// - admin: getUser() asks the Auth server, so a revoked or signed-out admin session is rejected immediately.
+// Wrapped in React cache() so a page, its layout and its actions share one check per request.
+export const requireRole = cache(async function requireRole(requiredRole: AppRole): Promise<SessionUser> {
   const supabase = await createClient()
-  const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !user) redirect('/login?error=session_required')
+  let userId: string | null = null
+
+  if (requiredRole === 'admin') {
+    const { data: { user }, error } = await supabase.auth.getUser()
+    userId = error ? null : user?.id ?? null
+  } else {
+    const { data, error } = await supabase.auth.getClaims()
+    const sub = error ? null : data?.claims.sub
+    userId = typeof sub === 'string' && sub.length > 0 ? sub : null
+  }
+
+  if (!userId) redirect('/login?error=session_required')
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('role')
-    .eq('id', user.id)
+    .eq('id', userId)
     .maybeSingle()
 
   if (profileError || profile?.role !== requiredRole) {
     redirect('/access-denied?required=' + requiredRole)
   }
 
-  return user
-}
+  return { id: userId }
+})

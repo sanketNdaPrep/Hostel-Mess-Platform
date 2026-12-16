@@ -95,9 +95,10 @@ You have access to the following tools. You MUST use them:
 
 ### Authentication and roles
 - Email/password sign-up and sign-in are implemented as Next.js Server Actions.
-- Session cookies and refresh are handled through `@supabase/ssr`; the Next.js `proxy.ts` entrypoint calls `auth.getUser()` to validate sessions.
+- Session cookies and refresh are handled through `@supabase/ssr`; the Next.js `proxy.ts` entrypoint refreshes sessions with `auth.getClaims()` (and validates admin sessions with `auth.getUser()`).
 - `/student-dashboard` requires database role `student`; `/owner-dashboard` requires `mess_owner`.
 - Dashboard pages also verify the role server-side.
+- Any route that checks the session must be in the `proxy.ts` matcher so the session cookie is refreshed. `requireRole` uses `getClaims()` for student/owner and `getUser()` for admin.
 - Every signup creates a `student` profile. Owner signup intent is informational only and never grants privileges.
 - Promotion to `admin` is a trusted manual database change only. Promotion to `mess_owner` happens only inside the validated database function `become_mess_owner` (it rechecks the caller is a `student`, validates the details and creates the pending mess); there is no other path except the legacy admin approval. Never authorize from `raw_user_meta_data`.
 

@@ -53,11 +53,14 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  // Other protected dashboards retain the lightweight session refresh path.
+  // Every other matched route (dashboards and /apply-owner) only needs the session refreshed here:
+  // getClaims() refreshes a nearly expired token and writes the new cookies onto the response.
+  // Server Components cannot set cookies, so a route that checks the session but is missing from
+  // the matcher can burn a rotated refresh token and sign the user out.
   await supabase.auth.getClaims()
   return response
 }
 
 export const config = {
-  matcher: ['/student-dashboard/:path*', '/owner-dashboard/:path*', '/admin-dashboard/:path*'],
+  matcher: ['/student-dashboard/:path*', '/owner-dashboard/:path*', '/admin-dashboard/:path*', '/apply-owner/:path*'],
 }
