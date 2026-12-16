@@ -1,0 +1,457 @@
+-- RLS and privilege audit for the Hostel Mess platform.
+--
+-- Run the whole file as ONE statement against the live database (Supabase MCP execute_sql,
+-- the SQL editor, or psql). It acts as a signed-out visitor, two students, two owners and a
+-- temporarily promoted admin, then ALWAYS ends with an exception so every change is rolled back.
+--
+-- Read the result in the error message:
+--   RLS_AUDIT total=<n> failed=<m>
+-- followed by one line per failed check. `failed=0` means the audit passed.
+-- Re-run it after every migration that touches tables, policies, grants or functions.
+--
+-- Expectation words used below:
+--   DENY      the action is blocked (permission denied, or RLS filtered it to zero rows)
+--   ERR42501  permission denied / RLS violation
+--   ANYERR    any error (function-level authorisation checks)
+--   OK        statement runs (any row count)
+--   ROWS>0    statement runs and returns / affects at least one row
+--   rows=N    exactly N rows
+
+create or replace function pg_temp.probe(q text) returns text language plpgsql as $f$
+declare n bigint;
+begin
+  begin
+    -- run the statement for real: wrapping it in count(*) lets the planner drop unused non-volatile calls
+    execute q;
+    get diagnostics n = row_count;
+    return 'rows=' || n;
+  exception when others then return 'ERR ' || sqlstate;
+  end;
+end $f$;
+
+create or replace function pg_temp.dml(q text) returns text language plpgsql as $f$
+declare n bigint;
+begin
+  begin
+    execute q;
+    get diagnostics n = row_count;
+    return 'rows=' || n;
+  exception when others then return 'ERR ' || sqlstate;
+  end;
+end $f$;
+
+create or replace function pg_temp.val(q text) returns text language plpgsql as $f$
+declare r text;
+begin
+  begin
+    execute 'select (' || q || ')::text' into r;
+    return coalesce(r, 'null');
+  exception when others then return 'ERR ' || sqlstate;
+  end;
+end $f$;
+
+create or replace function pg_temp.chk(name text, actual text, expected text) returns void language plpgsql as $f$
+declare ok boolean;
+begin
+  ok := case
+    when expected = 'DENY' then actual in ('rows=0', 'ERR 42501')
+    when expected = 'ERR42501' then actual = 'ERR 42501'
+    when expected = 'ANYERR' then actual like 'ERR %'
+    when expected = 'OK' then actual like 'rows=%'
+    when expected = 'ROWS>0' then actual like 'rows=%' and substring(actual from 6)::bigint > 0
+    else actual = expected
+  end;
+  perform set_config('audit.total', (coalesce(nullif(current_setting('audit.total', true), ''), '0')::int + 1)::text, true);
+  if not ok then
+    perform set_config('audit.fail', (coalesce(nullif(current_setting('audit.fail', true), ''), '0')::int + 1)::text, true);
+    perform set_config('audit.report', coalesce(current_setting('audit.report', true), '')
+      || 'FAIL ' || name || ' -> got [' || actual || '] wanted [' || expected || E']\n', true);
+  end if;
+end $f$;
+
+create or replace function pg_temp.act(uid uuid) returns void language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+end $f$;
+
+create or replace function pg_temp.anon() returns void language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  set local role anon;
+end $f$;
+
+create or replace function pg_temp.su() returns void language plpgsql as $f$
+begin
+  reset role;
+end $f$;
+
+do $audit$
+declare
+  v_sub_a uuid; v_stu_a uuid; v_own_a uuid; v_mess_a uuid;
+  v_sub_b uuid; v_stu_b uuid; v_own_b uuid; v_mess_b uuid;
+  v_ev_a uuid; v_ev_a2 uuid; v_ev_b uuid;
+  v_pend uuid; v_pend_own uuid; v_pend_wrong uuid;
+  v_admin uuid;
+  v_app uuid; v_d1 uuid; v_d2 uuid;
+  v_t text;
+  v_fn text;
+  v_expect text;
+  v_uuid uuid := gen_random_uuid();
+begin
+  -- ---------------------------------------------------------------- actors
+  select a.id, a.student_id, ma.owner_id, ma.id, b.id, b.student_id, mb.owner_id, mb.id
+    into v_sub_a, v_stu_a, v_own_a, v_mess_a, v_sub_b, v_stu_b, v_own_b, v_mess_b
+  from public.subscriptions a
+  join public.messes ma on ma.id = a.mess_id
+  join public.subscriptions b on b.status = 'active' and b.student_id <> a.student_id
+  join public.messes mb on mb.id = b.mess_id and mb.owner_id <> ma.owner_id
+  where a.status = 'active'
+  limit 1;
+
+  if v_sub_a is null then
+    raise exception E'RLS_AUDIT total=0 failed=1\nFAIL setup -> need two active subscriptions with different students and owners';
+  end if;
+
+  select e.id into v_ev_a from public.meal_ledger_events e where e.subscription_id = v_sub_a limit 1;
+  select e.id into v_ev_a2 from public.meal_ledger_events e where e.subscription_id = v_sub_a and e.id <> v_ev_a limit 1;
+  select e.id into v_ev_b from public.meal_ledger_events e where e.subscription_id = v_sub_b limit 1;
+
+  select s.id, m.owner_id into v_pend, v_pend_own
+  from public.subscriptions s join public.messes m on m.id = s.mess_id
+  where s.status = 'pending' limit 1;
+  v_pend_wrong := case when v_pend_own = v_own_a then v_own_b else v_own_a end;
+
+  select p.id into v_admin from public.profiles p
+  where p.role = 'student' and p.id not in (v_stu_a, v_stu_b)
+    and not exists (select 1 from public.subscriptions s where s.student_id = p.id)
+  limit 1;
+
+  -- ------------------------------------------------ E. structure (as superuser)
+  perform pg_temp.chk('every public table has RLS',
+    pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relkind in ('r','p') and not c.relrowsecurity$q$), 'rows=0');
+  perform pg_temp.chk('anon has no write/ref/trigger privileges on public tables',
+    pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      cross join unnest(array['insert','update','delete','truncate','references','trigger']) p(priv)
+      where n.nspname='public' and c.relkind in ('r','p') and has_table_privilege('anon', c.oid, p.priv)$q$), 'rows=0');
+  perform pg_temp.chk('anon has no column-level write privileges',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and grantee='anon' and privilege_type in ('INSERT','UPDATE')$q$), 'rows=0');
+  perform pg_temp.chk('anon table-level SELECT only on public listing tables',
+    pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relkind in ('r','p') and has_table_privilege('anon', c.oid, 'select')
+        and c.relname not in ('mess_plans','mess_meal_settings','mess_weekly_menu')$q$), 'rows=0');
+  perform pg_temp.chk('anon cannot read mess payment/contact columns',
+    pg_temp.probe($q$select 1 from unnest(array['upi_id','phone_number','contact_phone','qr_code_url']) c
+      where has_column_privilege('anon', 'public.messes', c, 'select')$q$), 'rows=0');
+  perform pg_temp.chk('authenticated has no delete/truncate/references/trigger except menu and push',
+    pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      cross join unnest(array['delete','truncate','references','trigger']) p(priv)
+      where n.nspname='public' and c.relkind in ('r','p') and has_table_privilege('authenticated', c.oid, p.priv)
+        and c.relname not in ('mess_weekly_menu','push_subscriptions')$q$), 'rows=0');
+  perform pg_temp.chk('ledger tables are not writable by API roles',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and table_name in ('meal_ledger','meal_ledger_events')
+        and grantee in ('anon','authenticated') and privilege_type in ('INSERT','UPDATE')$q$), 'rows=0');
+  perform pg_temp.chk('profiles: only full_name is updatable, nothing insertable',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and table_name='profiles' and grantee='authenticated'
+        and ((privilege_type='UPDATE' and column_name <> 'full_name') or privilege_type='INSERT')$q$), 'rows=0');
+  perform pg_temp.chk('subscriptions: only status/updated_at updatable, nothing insertable',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and table_name='subscriptions' and grantee='authenticated'
+        and ((privilege_type='UPDATE' and column_name not in ('status','updated_at')) or privilege_type='INSERT')$q$), 'rows=0');
+  perform pg_temp.chk('messes: owners cannot update owner/status/payment columns',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and table_name='messes' and grantee='authenticated' and privilege_type='UPDATE'
+        and column_name in ('owner_id','status','upi_id','qr_code_url','phone_number')$q$), 'rows=0');
+  perform pg_temp.chk('disputes: no direct insert/update for API roles',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and table_name='disputes' and grantee in ('anon','authenticated')
+        and privilege_type in ('INSERT','UPDATE')$q$), 'rows=0');
+  perform pg_temp.chk('no public SECURITY DEFINER function is executable by anon',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')$q$), 'rows=0');
+  perform pg_temp.chk('reminder/internal functions are service-role only',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname in ('public','private') and p.proname in ('get_meal_reminder_vapid_private_key','validate_meal_reminder_cron_secret',
+        'claim_meal_reminder_delivery','mark_meal_reminder_delivery','get_due_meal_reminder_recipients','handle_new_user','rls_auto_enable',
+        'generate_slots_on_activation','generate_subscription_slots','top_up_active_subscription_slots')
+        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))$q$), 'rows=0');
+  perform pg_temp.chk('authenticated SECURITY DEFINER functions are the reviewed allowlist',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
+        and p.proname not in ('toggle_meal_pause','create_pending_subscription','admin_list_open_disputes','admin_list_pending_owner_applications',
+          'admin_approve_owner_application','admin_resolve_dispute_for_student','admin_resolve_dispute_for_owner')$q$), 'rows=0');
+  perform pg_temp.chk('no private function is executable by anon',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and has_function_privilege('anon', p.oid, 'execute')$q$), 'rows=0');
+  perform pg_temp.chk('every SECURITY DEFINER function pins search_path',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname in ('public','private') and p.prosecdef
+        and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')$q$), 'rows=0');
+  perform pg_temp.chk('internal generators are not callable by API roles',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and p.proname in ('generate_subscription_slots','top_up_active_subscription_slots','generate_slots_on_activation','sync_mess_location_geog')
+        and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))$q$), 'rows=0');
+  perform pg_temp.chk('no policy trusts user-editable metadata',
+    pg_temp.probe($q$select 1 from pg_policies
+      where coalesce(qual,'') || coalesce(with_check,'') ilike any (array['%user_metadata%','%raw_user_meta_data%'])$q$), 'rows=0');
+  perform pg_temp.chk('subscriptions has no stored end_date',
+    pg_temp.probe($q$select 1 from information_schema.columns
+      where table_schema='public' and table_name='subscriptions' and column_name='end_date'$q$), 'rows=0');
+  perform pg_temp.chk('QR bucket restricts size and mime types',
+    pg_temp.probe($q$select 1 from storage.buckets where id='mess-payment-qr'
+      and (file_size_limit is null or allowed_mime_types is null)$q$), 'rows=0');
+  perform pg_temp.chk('no other public bucket exists',
+    pg_temp.probe($q$select 1 from storage.buckets where public and id <> 'mess-payment-qr'$q$), 'rows=0');
+
+  -- ----------------------------------------------------------- A. signed out
+  perform pg_temp.anon();
+  foreach v_t in array array['profiles','subscriptions','meal_ledger','meal_ledger_events','disputes','reviews',
+                              'push_subscriptions','owner_applications','meal_reminder_deliveries'] loop
+    perform pg_temp.chk('anon select ' || v_t, pg_temp.probe('select 1 from public.' || v_t), 'ERR42501');
+  end loop;
+  perform pg_temp.chk('anon reads approved mess listing', pg_temp.probe($q$select id, name from public.messes where status='approved'$q$), 'ROWS>0');
+  foreach v_t in array array['upi_id','phone_number','contact_phone','qr_code_url'] loop
+    perform pg_temp.chk('anon select messes.' || v_t, pg_temp.probe('select ' || v_t || ' from public.messes'), 'ERR42501');
+  end loop;
+  perform pg_temp.chk('anon select * from messes', pg_temp.probe('select * from public.messes'), 'ERR42501');
+  perform pg_temp.chk('anon reads active plans', pg_temp.probe('select 1 from public.mess_plans'), 'ROWS>0');
+  perform pg_temp.chk('anon reads meal settings', pg_temp.probe('select 1 from public.mess_meal_settings'), 'ROWS>0');
+  perform pg_temp.chk('anon reads weekly menu', pg_temp.probe('select 1 from public.mess_weekly_menu'), 'OK');
+  perform pg_temp.chk('anon cannot insert mess', pg_temp.dml(format('insert into public.messes (owner_id, name) values (%L, ''x'')', v_own_a)), 'ERR42501');
+  perform pg_temp.chk('anon cannot update mess', pg_temp.dml('update public.messes set name = name'), 'ERR42501');
+  perform pg_temp.chk('anon cannot delete mess', pg_temp.dml('delete from public.messes'), 'ERR42501');
+  perform pg_temp.chk('anon cannot insert plan', pg_temp.dml(format('insert into public.mess_plans (mess_id, name, billing_mode, entitled_meals, price_minor) values (%L, ''Audit plan'', ''MEAL_COUNTER'', 1, 1)', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('anon cannot run slot generator', pg_temp.probe(format('select private.generate_subscription_slots(%L, 14)', v_sub_a)), 'ANYERR');
+  foreach v_fn in array array[
+    format('public.toggle_meal_pause(%L, current_date, ''lunch'', %L)', v_sub_a, v_uuid),
+    format('public.mark_meal_served(%L, current_date, ''lunch'', %L)', v_sub_a, v_uuid),
+    format('public.mark_meal_not_served(%L, current_date, ''lunch'', %L)', v_sub_a, v_uuid),
+    format('public.create_pending_subscription(%L)', v_uuid),
+    format('public.activate_pending_subscription(%L, %L, %L)', v_uuid, v_uuid, v_uuid),
+    'public.admin_list_open_disputes()',
+    'public.admin_list_pending_owner_applications()',
+    format('public.admin_approve_owner_application(%L, %L)', v_uuid, v_uuid),
+    format('public.admin_resolve_dispute_for_student(%L)', v_uuid),
+    format('public.admin_resolve_dispute_for_owner(%L)', v_uuid),
+    format('public.save_mess_payment_details(%L, ''a@b'', ''1234567890'', null)', v_mess_a),
+    format('public.save_mess_coordinates(%L, 1, 1)', v_mess_a),
+    'public.nearby_messes(12.9, 77.6, 5)',
+    format('public.get_mess_rating_summary(array[%L]::uuid[])', v_mess_a),
+    'public.get_top_rated_approved_messes(0, 5)'
+  ] loop
+    perform pg_temp.chk('anon rpc ' || split_part(v_fn, '(', 1), pg_temp.probe('select ' || v_fn), 'ERR42501');
+  end loop;
+  perform pg_temp.chk('anon cannot upload to QR bucket',
+    pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-payment-qr'', %L)', v_own_a || '/' || v_mess_a || '/q.png')), 'ERR42501');
+
+  -- ------------------------------------------------------------- B. student A
+  perform pg_temp.su();
+  insert into public.push_subscriptions (student_id, endpoint, p256dh, auth)
+    values (v_stu_b, 'https://push.example.invalid/student-b', 'p256dh-student-b-key-material', 'auth-student-b');
+  perform pg_temp.act(v_stu_a);
+
+  perform pg_temp.chk('student sees only own subscriptions', pg_temp.probe(format('select 1 from public.subscriptions where student_id <> %L', v_stu_a)), 'rows=0');
+  perform pg_temp.chk('student sees own subscription', pg_temp.probe(format('select 1 from public.subscriptions where id = %L', v_sub_a)), 'ROWS>0');
+  perform pg_temp.chk('student cannot read other subscription by id', pg_temp.probe(format('select 1 from public.subscriptions where id = %L', v_sub_b)), 'rows=0');
+  perform pg_temp.chk('student sees only own ledger events', pg_temp.probe(format('select 1 from public.meal_ledger_events where subscription_id <> %L', v_sub_a)), 'rows=0');
+  perform pg_temp.chk('student sees own ledger events', pg_temp.probe(format('select 1 from public.meal_ledger_events where subscription_id = %L', v_sub_a)), 'ROWS>0');
+  perform pg_temp.chk('student sees only own profile', pg_temp.probe(format('select 1 from public.profiles where id <> %L', v_stu_a)), 'rows=0');
+  perform pg_temp.chk('student cannot self-promote role', pg_temp.dml(format('update public.profiles set role = ''admin'' where id = %L', v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot promote to owner', pg_temp.dml(format('update public.profiles set role = ''mess_owner'' where id = %L', v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('student can rename self', pg_temp.dml(format('update public.profiles set full_name = full_name where id = %L', v_stu_a)), 'rows=1');
+  perform pg_temp.chk('student cannot rename others', pg_temp.dml(format('update public.profiles set full_name = ''x'' where id = %L', v_stu_b)), 'DENY');
+  perform pg_temp.chk('student cannot insert profile', pg_temp.dml(format('insert into public.profiles (id, role) values (%L, ''admin'')', v_uuid)), 'ERR42501');
+  perform pg_temp.chk('student cannot delete profile', pg_temp.dml(format('delete from public.profiles where id = %L', v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot activate own subscription', pg_temp.dml(format('update public.subscriptions set status = ''active'' where id = %L', v_sub_a)), 'DENY');
+  perform pg_temp.chk('student cannot change entitlement', pg_temp.dml(format('update public.subscriptions set entitled_meals = 999 where id = %L', v_sub_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot insert subscription', pg_temp.dml(format('insert into public.subscriptions (student_id, mess_id) values (%L, %L)', v_stu_a, v_mess_b)), 'ERR42501');
+  perform pg_temp.chk('student cannot delete subscription', pg_temp.dml(format('delete from public.subscriptions where id = %L', v_sub_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot insert ledger event', pg_temp.dml(format('insert into public.meal_ledger_events (subscription_id, meal_date, meal_type, event_type, actor_id) values (%L, current_date, ''lunch'', ''STUDENT_PAUSED'', %L)', v_sub_a, v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot update ledger event', pg_temp.dml('update public.meal_ledger_events set notes = ''x'''), 'ERR42501');
+  perform pg_temp.chk('student cannot delete ledger event', pg_temp.dml('delete from public.meal_ledger_events'), 'ERR42501');
+  perform pg_temp.chk('student cannot write legacy ledger', pg_temp.dml(format('insert into public.meal_ledger (subscription_id) values (%L)', v_sub_a)), 'ERR42501');
+  if v_ev_a is not null then
+    perform pg_temp.chk('student cannot insert dispute directly', pg_temp.dml(format('insert into public.disputes (ledger_event_id, raised_by, reason) values (%L, %L, ''a long enough reason'')', v_ev_a, v_stu_a)), 'ERR42501');
+  end if;
+  perform pg_temp.chk('student cannot create mess', pg_temp.dml(format('insert into public.messes (owner_id, name, status) values (%L, ''x'', ''pending'')', v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot edit mess', pg_temp.dml(format('update public.messes set name = ''x'' where id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot create plan', pg_temp.dml(format('insert into public.mess_plans (mess_id, name, billing_mode, entitled_meals, price_minor) values (%L, ''Audit plan'', ''MEAL_COUNTER'', 1, 1)', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot edit plan', pg_temp.dml(format('update public.mess_plans set price_minor = 1 where mess_id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot edit meal settings', pg_temp.dml(format('update public.mess_meal_settings set is_available = false where mess_id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot create meal settings', pg_temp.dml(format('insert into public.mess_meal_settings (mess_id, meal_type, cutoff_time) values (%L, ''lunch'', ''10:00'')', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot create menu', pg_temp.dml(format('insert into public.mess_weekly_menu (mess_id, day_of_week, meal_type) values (%L, 1, ''lunch'')', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot delete menu', pg_temp.dml(format('delete from public.mess_weekly_menu where mess_id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student reads payment details of listings', pg_temp.probe($q$select upi_id, phone_number, qr_code_url from public.messes where status='approved'$q$), 'ROWS>0');
+  perform pg_temp.chk('student owner_application for someone else', pg_temp.dml(format('insert into public.owner_applications (user_id, mess_name, phone_number, upi_id) values (%L, ''Audit mess'', ''1234567890'', ''a@b'')', v_stu_b)), 'ERR42501');
+  perform pg_temp.chk('student owner_application pre-approved', pg_temp.dml(format('insert into public.owner_applications (user_id, mess_name, phone_number, upi_id, status) values (%L, ''Audit mess'', ''1234567890'', ''a@b'', ''approved'')', v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('student owner_application own pending', pg_temp.dml(format('insert into public.owner_applications (user_id, mess_name, phone_number, upi_id) values (%L, ''Audit mess'', ''1234567890'', ''a@b'')', v_stu_a)), 'rows=1');
+  perform pg_temp.chk('student reads own application', pg_temp.probe(format('select 1 from public.owner_applications where user_id = %L', v_stu_a)), 'ROWS>0');
+  perform pg_temp.chk('student cannot read others applications', pg_temp.probe(format('select 1 from public.owner_applications where user_id <> %L', v_stu_a)), 'rows=0');
+  perform pg_temp.chk('student cannot edit application', pg_temp.dml('update public.owner_applications set status = ''approved'''), 'ERR42501');
+  perform pg_temp.chk('student cannot delete application', pg_temp.dml('delete from public.owner_applications'), 'ERR42501');
+  perform pg_temp.chk('student review as someone else', pg_temp.dml(format('insert into public.reviews (student_id, mess_id, rating) values (%L, %L, 5)', v_stu_b, v_mess_b)), 'ERR42501');
+  perform pg_temp.chk('student cannot read others reviews', pg_temp.probe(format('select 1 from public.reviews where student_id <> %L', v_stu_a)), 'rows=0');
+  -- push notifications (same statement shape PostgREST sends for an upsert)
+  v_expect := 'insert into public.push_subscriptions (student_id, endpoint, p256dh, auth, expiration_time, updated_at) values (%L, %L, ''p256dh-student-a-key-material'', ''auth-student-a'', null, now()) '
+           || 'on conflict (endpoint) do update set student_id = excluded.student_id, endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, expiration_time = excluded.expiration_time, updated_at = excluded.updated_at';
+  perform pg_temp.chk('student saves push subscription', pg_temp.dml(format(v_expect, v_stu_a, 'https://push.example.invalid/student-a')), 'rows=1');
+  perform pg_temp.chk('student re-saves push subscription (upsert)', pg_temp.dml(format(v_expect, v_stu_a, 'https://push.example.invalid/student-a')), 'rows=1');
+  perform pg_temp.chk('student cannot take over another endpoint', pg_temp.dml(format(v_expect, v_stu_a, 'https://push.example.invalid/student-b')), 'DENY');
+  perform pg_temp.chk('student cannot save push for someone else', pg_temp.dml(format(v_expect, v_stu_b, 'https://push.example.invalid/other')), 'ERR42501');
+  perform pg_temp.chk('student reads only own push rows', pg_temp.probe(format('select id, student_id, endpoint from public.push_subscriptions where student_id <> %L', v_stu_a)), 'rows=0');
+  perform pg_temp.chk('student sees own push row', pg_temp.probe(format('select id, student_id, endpoint from public.push_subscriptions where student_id = %L', v_stu_a)), 'ROWS>0');
+  perform pg_temp.chk('student cannot delete others push', pg_temp.dml(format('delete from public.push_subscriptions where student_id = %L', v_stu_b)), 'DENY');
+  perform pg_temp.chk('student removes own push', pg_temp.dml(format('delete from public.push_subscriptions where student_id = %L and endpoint = %L', v_stu_a, 'https://push.example.invalid/student-a')), 'rows=1');
+  perform pg_temp.chk('student cannot read reminder log', pg_temp.probe('select 1 from public.meal_reminder_deliveries'), 'ERR42501');
+  perform pg_temp.chk('student cannot write reminder log', pg_temp.dml('delete from public.meal_reminder_deliveries'), 'ERR42501');
+  perform pg_temp.chk('student cannot run slot generator', pg_temp.probe(format('select private.generate_subscription_slots(%L, 14)', v_sub_a)), 'ANYERR');
+  perform pg_temp.chk('student cannot read VAPID private key', pg_temp.probe('select public.get_meal_reminder_vapid_private_key()'), 'ANYERR');
+  perform pg_temp.chk('student cannot upload QR', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-payment-qr'', %L)', v_stu_a || '/' || v_mess_a || '/q.png')), 'ERR42501');
+  perform pg_temp.chk('student rating summary works', pg_temp.probe(format('select * from public.get_mess_rating_summary(array[%L]::uuid[])', v_mess_a)), 'OK');
+  perform pg_temp.chk('student discovery list works', pg_temp.probe('select * from public.get_top_rated_approved_messes(0, 5)'), 'ROWS>0');
+  perform pg_temp.chk('student nearby search works', pg_temp.probe('select * from public.nearby_messes(12.9, 77.6, 5)'), 'OK');
+  perform pg_temp.chk('student cannot save payment details', pg_temp.val(format('public.save_mess_payment_details(%L, ''audit@upi'', ''9999999999'', null)', v_mess_a)), 'false');
+  perform pg_temp.chk('student cannot move a mess pin', pg_temp.val(format('public.save_mess_coordinates(%L, 10, 10)', v_mess_a)), 'false');
+  foreach v_fn in array array[
+    format('public.mark_meal_served(%L, current_date, ''lunch'', %L)', v_sub_a, v_uuid),
+    format('public.mark_meal_not_served(%L, current_date, ''lunch'', %L)', v_sub_a, v_uuid),
+    format('public.activate_pending_subscription(%L, %L, %L)', v_uuid, v_stu_a, v_uuid),
+    'public.admin_list_open_disputes()',
+    'public.admin_list_pending_owner_applications()',
+    format('public.admin_approve_owner_application(%L, %L)', v_stu_a, v_uuid),
+    format('public.admin_resolve_dispute_for_student(%L)', v_uuid),
+    format('public.admin_resolve_dispute_for_owner(%L)', v_uuid),
+    format('public.toggle_meal_pause(%L, current_date, ''lunch'', %L)', v_sub_b, v_uuid)
+  ] loop
+    perform pg_temp.chk('student rpc rejected: ' || split_part(v_fn, '(', 1), pg_temp.probe('select ' || v_fn), 'ANYERR');
+  end loop;
+
+  -- -------------------------------------------------------------- C. owner A
+  perform pg_temp.act(v_own_a);
+  perform pg_temp.chk('owner sees only own mess subscriptions', pg_temp.probe(format('select 1 from public.subscriptions where mess_id <> %L', v_mess_a)), 'rows=0');
+  perform pg_temp.chk('owner sees own mess subscriptions', pg_temp.probe(format('select 1 from public.subscriptions where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('owner cannot read other mess events', pg_temp.probe(format('select 1 from public.meal_ledger_events where subscription_id = %L', v_sub_b)), 'rows=0');
+  perform pg_temp.chk('owner sees own mess events', pg_temp.probe(format('select 1 from public.meal_ledger_events where subscription_id = %L', v_sub_a)), 'ROWS>0');
+  perform pg_temp.chk('owner sees own student profile', pg_temp.probe(format('select 1 from public.profiles where id = %L', v_stu_a)), 'rows=1');
+  perform pg_temp.chk('owner cannot read other mess student', pg_temp.probe(format('select 1 from public.profiles where id = %L and not exists (select 1 from public.subscriptions s where s.student_id = profiles.id and s.mess_id = %L)', v_stu_b, v_mess_a)), 'rows=0');
+  perform pg_temp.chk('owner cannot read other owner profile', pg_temp.probe(format('select 1 from public.profiles where id = %L', v_own_b)), 'rows=0');
+  perform pg_temp.chk('owner cannot self-promote', pg_temp.dml(format('update public.profiles set role = ''admin'' where id = %L', v_own_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot rename a student', pg_temp.dml(format('update public.profiles set full_name = ''x'' where id = %L', v_stu_a)), 'DENY');
+  perform pg_temp.chk('owner edits own mess', pg_temp.dml(format('update public.messes set name = name where id = %L', v_mess_a)), 'rows=1');
+  perform pg_temp.chk('owner cannot edit other mess', pg_temp.dml(format('update public.messes set name = name where id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner cannot approve own mess', pg_temp.dml(format('update public.messes set status = ''approved'' where id = %L', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot transfer mess', pg_temp.dml(format('update public.messes set owner_id = %L where id = %L', v_own_b, v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot set UPI directly', pg_temp.dml(format('update public.messes set upi_id = ''x@y'' where id = %L', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot set QR url directly', pg_temp.dml(format('update public.messes set qr_code_url = ''x'' where id = %L', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner can create own pending mess', pg_temp.dml(format('insert into public.messes (owner_id, name, status) values (%L, ''Audit second mess'', ''pending'')', v_own_a)), 'rows=1');
+  perform pg_temp.chk('owner cannot create approved mess', pg_temp.dml(format('insert into public.messes (owner_id, name, status) values (%L, ''x'', ''approved'')', v_own_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot create mess for another owner', pg_temp.dml(format('insert into public.messes (owner_id, name, status) values (%L, ''x'', ''pending'')', v_own_b)), 'ERR42501');
+  perform pg_temp.chk('owner cannot delete mess', pg_temp.dml(format('delete from public.messes where id = %L', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner edits own plan', pg_temp.dml(format('update public.mess_plans set name = name where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('owner cannot edit other plan', pg_temp.dml(format('update public.mess_plans set name = name where mess_id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner cannot add plan to other mess', pg_temp.dml(format('insert into public.mess_plans (mess_id, name, billing_mode, entitled_meals, price_minor) values (%L, ''Audit plan'', ''MEAL_COUNTER'', 1, 1)', v_mess_b)), 'ERR42501');
+  perform pg_temp.chk('owner edits own meal settings', pg_temp.dml(format('update public.mess_meal_settings set is_available = is_available where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('owner cannot edit other meal settings', pg_temp.dml(format('update public.mess_meal_settings set is_available = false where mess_id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner cannot add settings to other mess', pg_temp.dml(format('insert into public.mess_meal_settings (mess_id, meal_type, cutoff_time) values (%L, ''lunch'', ''10:00'')', v_mess_b)), 'ERR42501');
+  perform pg_temp.chk('owner cannot add menu to other mess', pg_temp.dml(format('insert into public.mess_weekly_menu (mess_id, day_of_week, meal_type) values (%L, 1, ''lunch'')', v_mess_b)), 'ERR42501');
+  perform pg_temp.chk('owner cannot delete other menu', pg_temp.dml(format('delete from public.mess_weekly_menu where mess_id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner cannot change plan name on subscription', pg_temp.dml(format('update public.subscriptions set plan_name = ''x'' where id = %L', v_sub_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot end an active subscription', pg_temp.dml(format('update public.subscriptions set status = ''ended'' where id = %L', v_sub_a)), 'DENY');
+  perform pg_temp.chk('owner cannot touch other mess subscription', pg_temp.dml(format('update public.subscriptions set status = ''active'' where id = %L', v_sub_b)), 'DENY');
+  perform pg_temp.chk('owner cannot insert ledger event', pg_temp.dml(format('insert into public.meal_ledger_events (subscription_id, meal_date, meal_type, event_type, actor_id) values (%L, current_date, ''lunch'', ''OWNER_MARKED_SERVED'', %L)', v_sub_a, v_own_a)), 'ERR42501');
+  if v_ev_a is not null then
+    perform pg_temp.chk('owner cannot insert dispute directly', pg_temp.dml(format('insert into public.disputes (ledger_event_id, raised_by, reason) values (%L, %L, ''a long enough reason'')', v_ev_a, v_own_a)), 'ERR42501');
+  end if;
+  perform pg_temp.chk('owner cannot read applications', pg_temp.probe('select 1 from public.owner_applications'), 'rows=0');
+  perform pg_temp.chk('owner cannot apply for someone else', pg_temp.dml(format('insert into public.owner_applications (user_id, mess_name, phone_number, upi_id) values (%L, ''Audit mess'', ''1234567890'', ''a@b'')', v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot save push subscription', pg_temp.dml(format('insert into public.push_subscriptions (student_id, endpoint, p256dh, auth) values (%L, ''https://push.example.invalid/o'', ''p256dh-owner-key-material'', ''auth-owner'')', v_own_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot review', pg_temp.dml(format('insert into public.reviews (student_id, mess_id, rating) values (%L, %L, 5)', v_own_a, v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot read reviewer rows', pg_temp.probe('select 1 from public.reviews'), 'rows=0');
+  perform pg_temp.chk('owner uploads QR to own folder', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-payment-qr'', %L)', v_own_a || '/' || v_mess_a || '/q.png')), 'rows=1');
+  perform pg_temp.chk('owner cannot upload to other owner folder', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-payment-qr'', %L)', v_own_b || '/' || v_mess_b || '/q.png')), 'ERR42501');
+  perform pg_temp.chk('owner cannot upload under other mess id', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-payment-qr'', %L)', v_own_a || '/' || v_mess_b || '/q.png')), 'ERR42501');
+  perform pg_temp.chk('owner cannot upload to bucket root', pg_temp.dml('insert into storage.objects (bucket_id, name) values (''mess-payment-qr'', ''q.png'')'), 'ERR42501');
+  perform pg_temp.chk('owner saves payment details on own mess', pg_temp.val(format('public.save_mess_payment_details(%L, ''audit@upi'', ''9999999999'', null)', v_mess_a)), 'true');
+  perform pg_temp.chk('payment details were stored', pg_temp.probe(format('select 1 from public.messes where id = %L and upi_id = ''audit@upi'' and phone_number = ''9999999999''', v_mess_a)), 'rows=1');
+  perform pg_temp.chk('owner payment save rejects bad UPI id', pg_temp.val(format('public.save_mess_payment_details(%L, ''not a upi'', ''9999999999'', null)', v_mess_a)), 'ERR 22023');
+  perform pg_temp.chk('owner payment save rejects http QR url', pg_temp.val(format('public.save_mess_payment_details(%L, ''audit@upi'', ''9999999999'', ''http://x.example'')', v_mess_a)), 'ERR 22023');
+  perform pg_temp.chk('owner cannot save payment details on other mess', pg_temp.val(format('public.save_mess_payment_details(%L, ''audit@upi'', ''9999999999'', null)', v_mess_b)), 'false');
+  perform pg_temp.chk('owner can move own mess pin', pg_temp.val(format('public.save_mess_coordinates(%L, 12.5, 77.5)', v_mess_a)), 'true');
+  perform pg_temp.chk('owner cannot move other mess pin', pg_temp.val(format('public.save_mess_coordinates(%L, 12.5, 77.5)', v_mess_b)), 'false');
+  foreach v_fn in array array[
+    format('public.toggle_meal_pause(%L, current_date, ''lunch'', %L)', v_sub_a, v_uuid),
+    format('public.mark_meal_served(%L, current_date, ''lunch'', %L)', v_sub_b, v_uuid),
+    format('public.mark_meal_not_served(%L, current_date, ''lunch'', %L)', v_sub_b, v_uuid),
+    format('public.create_pending_subscription(%L)', v_uuid),
+    'public.admin_list_open_disputes()',
+    'public.admin_list_pending_owner_applications()',
+    format('public.admin_approve_owner_application(%L, %L)', v_stu_a, v_uuid),
+    format('public.admin_resolve_dispute_for_student(%L)', v_uuid),
+    format('public.admin_resolve_dispute_for_owner(%L)', v_uuid)
+  ] loop
+    perform pg_temp.chk('owner rpc rejected: ' || split_part(v_fn, '(', 1), pg_temp.probe('select ' || v_fn), 'ANYERR');
+  end loop;
+  perform pg_temp.chk('owner reads payment details of listings', pg_temp.probe($q$select upi_id, phone_number, qr_code_url from public.messes where status='approved'$q$), 'ROWS>0');
+
+  -- pending activation: wrong owner first, then the rightful owner (also fires slot generation)
+  if v_pend is not null then
+    perform pg_temp.act(v_pend_wrong);
+    perform pg_temp.chk('other owner cannot activate pending subscription', pg_temp.dml(format('update public.subscriptions set status = ''active'' where id = %L', v_pend)), 'DENY');
+    perform pg_temp.act(v_pend_own);
+    perform pg_temp.chk('owner activates own pending subscription', pg_temp.dml(format('update public.subscriptions set status = ''active'' where id = %L', v_pend)), 'rows=1');
+    perform pg_temp.su();
+    perform pg_temp.chk('activation generated meal slots',
+      pg_temp.probe(format('select 1 from public.meal_ledger_events where subscription_id = %L and event_type = ''SCHEDULED''', v_pend)), 'ROWS>0');
+    perform pg_temp.act(v_pend_own);
+    perform pg_temp.chk('owner cannot re-activate or reopen', pg_temp.dml(format('update public.subscriptions set status = ''pending'' where id = %L', v_pend)), 'DENY');
+  end if;
+
+  -- ----------------------------------------------------------------- D. admin
+  perform pg_temp.su();
+  if v_admin is not null then
+    update public.profiles set role = 'admin' where id = v_admin;
+    insert into public.owner_applications (user_id, mess_name, phone_number, upi_id)
+      values (v_admin, 'Audit mess', '1234567890', 'audit@upi');
+    select id into v_app from public.owner_applications where user_id = v_stu_a limit 1;
+    if v_ev_a is not null and v_ev_a2 is not null then
+      insert into public.disputes (ledger_event_id, raised_by, reason) values (v_ev_a, v_stu_a, 'audit dispute for student') returning id into v_d1;
+      insert into public.disputes (ledger_event_id, raised_by, reason) values (v_ev_a2, v_stu_a, 'audit dispute for owner') returning id into v_d2;
+    end if;
+    perform pg_temp.act(v_admin);
+    perform pg_temp.chk('admin reads owner applications', pg_temp.probe('select 1 from public.owner_applications'), 'ROWS>0');
+    perform pg_temp.chk('admin lists pending applications', pg_temp.probe('select * from public.admin_list_pending_owner_applications()'), 'ROWS>0');
+    perform pg_temp.chk('admin lists open disputes', pg_temp.probe('select * from public.admin_list_open_disputes()'), 'OK');
+    perform pg_temp.chk('admin has no blanket subscription access', pg_temp.probe('select 1 from public.subscriptions'), 'rows=0');
+    perform pg_temp.chk('admin has no blanket ledger access', pg_temp.probe('select 1 from public.meal_ledger_events'), 'rows=0');
+    perform pg_temp.chk('admin has no blanket profile access', pg_temp.probe(format('select 1 from public.profiles where id <> %L', v_admin)), 'rows=0');
+    perform pg_temp.chk('admin cannot edit roles directly', pg_temp.dml(format('update public.profiles set role = ''admin'' where id = %L', v_stu_a)), 'ERR42501');
+    perform pg_temp.chk('admin cannot write ledger directly', pg_temp.dml('delete from public.meal_ledger_events'), 'ERR42501');
+    if v_d1 is not null then
+      perform pg_temp.chk('admin sees open disputes', pg_temp.probe('select * from public.admin_list_open_disputes()'), 'ROWS>0');
+      perform pg_temp.chk('admin resolves dispute for student', pg_temp.probe(format('select public.admin_resolve_dispute_for_student(%L)', v_d1)), 'rows=1');
+      perform pg_temp.chk('admin resolves dispute for owner', pg_temp.probe(format('select public.admin_resolve_dispute_for_owner(%L)', v_d2)), 'rows=1');
+      perform pg_temp.chk('a resolved dispute cannot be resolved again', pg_temp.probe(format('select public.admin_resolve_dispute_for_student(%L)', v_d1)), 'ANYERR');
+      perform pg_temp.su();
+      perform pg_temp.chk('resolutions appended ledger events (history untouched)', pg_temp.probe(format('select 1 from public.meal_ledger_events where dispute_id in (%L, %L)', v_d1, v_d2)), 'rows=2');
+      perform pg_temp.chk('disputes recorded resolver and time', pg_temp.probe(format('select 1 from public.disputes where id in (%L, %L) and status = ''RESOLVED'' and resolved_by = %L and resolved_at is not null', v_d1, v_d2, v_admin)), 'rows=2');
+      perform pg_temp.act(v_admin);
+    end if;
+    perform pg_temp.chk('admin approves owner application', pg_temp.probe(format('select public.admin_approve_owner_application(%L, %L)', v_stu_a, v_app)), 'rows=1');
+    perform pg_temp.su();
+    perform pg_temp.chk('approval promoted applicant and created a pending mess', pg_temp.probe(format('select 1 from public.profiles p join public.messes m on m.owner_id = p.id where p.id = %L and p.role = ''mess_owner'' and m.status = ''pending''', v_stu_a)), 'ROWS>0');
+    perform pg_temp.su();
+  else
+    perform set_config('audit.report', coalesce(current_setting('audit.report', true), '') || E'NOTE admin section skipped: no student without subscriptions to promote temporarily\n', true);
+  end if;
+
+  perform pg_temp.su();
+  raise exception E'RLS_AUDIT total=% failed=%\n%',
+    coalesce(nullif(current_setting('audit.total', true), ''), '0'),
+    coalesce(nullif(current_setting('audit.fail', true), ''), '0'),
+    coalesce(current_setting('audit.report', true), '');
+end
+$audit$;

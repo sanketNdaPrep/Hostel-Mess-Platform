@@ -75,7 +75,7 @@ The legacy `meal_ledger` table remains for compatibility; new meal activity must
 
 - Student no-show handling (owner "not served" means the mess failed to serve and is credited back; a student who simply does not turn up is not modelled).
 - Automated database tests (RLS, cutoffs, concurrency, disputes) and a CI workflow. Ledger math and IST date helpers are covered by `npm test`.
-- Security hardening: complete the full RLS audit. Supabase's built-in leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead. No admin account exists yet; the first one must be created by a trusted manual database change.
+- Security hardening: the RLS audit is done (`supabase/tests/rls_audit.sql`, re-run it after schema changes). Supabase's built-in leaked-password protection needs the Pro plan, so sign-up checks Have I Been Pwned in the app instead. No admin account exists yet; the first one must be created by a trusted manual database change (procedure in `CLAUDE.md`). Until then the admin dashboard cannot be used and owner applications cannot be approved.
 - Manual UPI is not a payment gateway: there is no automated reconciliation, refund, or payout flow.
 
 ## Repository

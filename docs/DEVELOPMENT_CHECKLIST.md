@@ -127,7 +127,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 
 **B. Backend and logic hardening**
 - [x] 7. Ledger math test suite (IST boundaries, pause, serve, dispute credit, not-served). 39 Vitest tests; `npm test`. Database-side tests (RLS, cutoffs, concurrency) are still manual rolled-back SQL checks.
-- [ ] 8. RLS audit of every table plus automated RLS tests.
+- [x] 8. RLS audit of every table plus a re-runnable test script (`supabase/tests/rls_audit.sql`, 204 checks, all pass). Found and fixed five real bugs: owners could not save payment details; every admin function rejected real admins (reserved-word variable `current_role`); push reminders could not be enabled (missing grants); anonymous visitors could read every mess's UPI id and phone numbers; the `messes` insert policy recursed. See ARCHITECTURE.md, "RLS audit (Task 8)".
 - [ ] 9. Auth/session speed and reliability review of `proxy.ts`.
 - [ ] 10. Discovery page caching with tag-based revalidation.
 - [ ] 11. CI workflow: typecheck, lint, tests, build.

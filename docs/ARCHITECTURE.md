@@ -136,6 +136,18 @@ Other accepted advisor notes:
 - **Leaked-password protection** is a Supabase Pro-plan feature and this project is on the Free plan. As a substitute, `signUpAction` checks new passwords against Have I Been Pwned using k-anonymity (`lib/auth/password-policy.ts`); it fails open if that service is unreachable. The advisor warning stays until the project moves to Pro and the dashboard toggle is switched on.
 - **No admin account exists yet.** The `profiles` table currently holds only students and mess owners. The first admin must be created by a trusted manual database change; nobody can self-promote.
 
+## RLS audit (Task 8)
+
+`supabase/tests/rls_audit.sql` is the repeatable audit. It is one `DO` block that checks structure (RLS on every table, no anonymous write privileges, anonymous read limited to listing columns, no stored `end_date`, ledger tables not writable by API roles, every `SECURITY DEFINER` function pins `search_path`, internal and reminder functions not executable by API roles, the QR bucket limits size and image types) and behaviour as each actor (signed out, student A and B, owner A and B, a temporarily promoted admin): table isolation, role-escalation attempts, cross-mess writes, direct ledger and dispute writes, push-subscription upsert and delete, owner activation, payment-details saving, QR uploads, admin approval and dispute resolution. Everything rolls back; the result is read from the final error message (`RLS_AUDIT total=204 failed=0`).
+
+Bugs the audit found and the migrations that fixed them (all applied 15 Dec 2026):
+
+- `rls_audit_hardening`: `push_subscriptions` had policies but no grants, so reminders could not be enabled; anonymous visitors could read every approved mess's UPI id and phone numbers (anonymous column grant now excludes them, and `nearby_messes` is signed-in only); the unused direct `INSERT` grant on `disputes` was removed.
+- `fix_save_mess_payment_details_permissions`: owners lack column UPDATE on payment fields, so the invoker function failed for everyone. It is now a private definer function behind a public invoker wrapper, with input validation.
+- `fix_admin_functions_and_messes_insert_policy`: all five admin functions used a variable called `current_role`, a reserved SQL keyword, so they compared the database role to `'admin'` and rejected even real admins. Fixed with a `v_caller_role` variable. The `messes` insert policy also recursed (42P17) and now uses the owner helper function. `push_subscriptions` got a table-level SELECT because upserts read `excluded.*` columns; RLS still limits rows to the student's own.
+
+Known and deliberately left for later: students sharing a browser can fail to register push if the endpoint belongs to the previous student (planned `save_push_subscription` definer function, roadmap Task 12); old payment-QR files in storage cannot be deleted by owners and accumulate; `get_mess_rating_summary` and `get_top_rated_approved_messes` are reachable only by signed-in users.
+
 ## Time and subscription accounting
 
 - Store timestamps as UTC `timestamptz`.
