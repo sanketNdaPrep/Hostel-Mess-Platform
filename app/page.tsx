@@ -1,12 +1,11 @@
 import Link from 'next/link'
-import { createClient } from '@/utils/supabase/server'
+import { getApprovedMessCount } from '@/lib/discovery/public-listings'
+
+// Rendered per request; only the listing count inside is cached (see lib/discovery/public-listings.ts).
+export const dynamic = 'force-dynamic'
 
 export default async function Home() {
-  const supabase = await createClient()
-  const { data: messes, error } = await supabase
-    .from('messes')
-    .select('id')
-    .eq('status', 'approved')
+  const approved = await getApprovedMessCount()
 
   return (
     <main className="home-page">
@@ -22,7 +21,7 @@ export default async function Home() {
           <Link className="secondary-button" href="/register">Create account</Link>
         </div>
         <p className="home-status">
-          {error ? 'Mess listings are temporarily unavailable.' : `${messes?.length ?? 0} approved mess listings currently available.`}
+          {approved.ok ? `${approved.count} approved mess listings currently available.` : 'Mess listings are temporarily unavailable.'}
         </p>
       </section>
     </main>

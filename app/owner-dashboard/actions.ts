@@ -1,7 +1,8 @@
 "use server"
 
 import { randomUUID } from 'node:crypto'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
+import { PUBLIC_LISTINGS_TAG } from '@/lib/discovery/public-listings'
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
@@ -173,6 +174,7 @@ export async function saveMessCoordinates(formData: FormData): Promise<SaveMessC
 
   revalidatePath('/owner-dashboard')
   revalidatePath('/student-dashboard')
+  revalidateTag(PUBLIC_LISTINGS_TAG, 'max')
   return { success: true, message: 'Mess coordinates saved. Students can now find your mess nearby.' }
 }
 

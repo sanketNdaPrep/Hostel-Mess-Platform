@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
+import { PUBLIC_LISTINGS_TAG } from '@/lib/discovery/public-listings'
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
@@ -29,7 +30,7 @@ function firstIssue(error: z.ZodError, fallback: string): string {
 function refresh(): void {
   revalidatePath('/owner-dashboard')
   revalidatePath('/student-dashboard')
-  revalidatePath('/')
+  revalidateTag(PUBLIC_LISTINGS_TAG, 'max')
 }
 
 // All writes below use the signed-in owner's own session, so Row Level Security
