@@ -138,7 +138,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [x] 12. Push reminders reviewed and hardened: cron and Edge Function confirmed live (HTTP 200 every 5 minutes), shared-device endpoint takeover fixed with `save_push_subscription`, sign-out removes the device subscription, opt-in state checks server ownership. Audit now 261 checks, all pass. Still to do by a person: enable reminders on a real phone and confirm a notification arrives (not testable from the cloud session).
 
 **C. UI/UX polish**
-- [ ] 13. Split oversized components (for example `mess-discovery.tsx`) with no behaviour change.
+- [x] 13. Split oversized components (for example `mess-discovery.tsx`) with no behaviour change. Done for `mess-discovery.tsx` (914 to 127 lines): state lives in `use-mess-discovery.ts`, shared types and formatting in `lib/discovery/types.ts` and `format.ts` (tested), and the header, subscription overview, nearby search, filters, results, card and checkout dialog are separate files under `components/discovery/`. `owner-operations.tsx` (443 lines) is left as is.
 - [ ] 14. Native-feel mobile shell: design tokens, bottom navigation, 44px tap targets.
 - [ ] 15. Manual UPI payment UX: Scan, Pay, "I have paid", plus a clear owner alert.
 - [ ] 16. Motion pass: page transitions, list reordering, modals, button feedback.
