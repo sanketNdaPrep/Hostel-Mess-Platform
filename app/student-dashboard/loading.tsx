@@ -16,7 +16,7 @@ export default function StudentDashboardLoading() {
               <Skeleton className="h-2.5 w-28" />
             </div>
           </div>
-          <Skeleton className="h-9 w-20 rounded-lg" />
+          <Skeleton className="h-11 w-20 rounded-lg sm:h-9" />
         </header>
 
         <section className="mb-8 space-y-3">

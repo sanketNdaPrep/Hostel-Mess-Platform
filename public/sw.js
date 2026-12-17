@@ -28,7 +28,7 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'Meal Ledger reminder'
   const options = {
     body: payload.body || 'A meal pause cutoff is approaching.',
-    icon: '/icons/icon-192.svg',
+    icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.svg',
     tag: payload.tag || 'meal-ledger-reminder',
     data: { url: payload.url || '/student-dashboard' },

@@ -20,7 +20,7 @@ export function SubscriptionOverview({
   const progress = entitled > 0 ? Math.min(100, (consumed / entitled) * 100) : 0
 
   return (
-    <section aria-label="Subscription overview" className="mb-9 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
+    <section id="overview" data-nav-section aria-label="Subscription overview" className="mb-9 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
       {subscription ? (
         <>
           <Card className="overflow-hidden border-slate-200/80 bg-white motion-preset-fade motion-duration-200">

@@ -1,9 +1,8 @@
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
-import Link from 'next/link'
-import InstallAppButton from '@/components/InstallAppButton'
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration'
 import { PageTransition } from '@/components/PageTransition'
+import { SiteHeader } from '@/components/shell/site-header'
 
 export const metadata: Metadata = {
   title: 'Hostel Mess Platform',
@@ -16,10 +15,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icons/icon-192.svg', type: 'image/svg+xml' },
       { url: '/icons/icon-512.svg', type: 'image/svg+xml' },
     ],
-    apple: '/icons/icon-192.svg',
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 }
 
@@ -27,21 +27,14 @@ export const viewport: Viewport = {
   themeColor: '#176b63',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-white px-4 py-2 sm:px-6">
-          <Link href="/" className="inline-flex min-w-0 items-center gap-3 font-bold text-[var(--ink)] no-underline">
-            <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-xs font-bold tracking-wider text-[var(--accent-dark)]">
-              HM
-            </span>
-            <span className="truncate">Hostel Mess Platform</span>
-          </Link>
-          <InstallAppButton />
-        </header>
+        <SiteHeader />
         <ServiceWorkerRegistration />
         <PageTransition>{children}</PageTransition>
       </body>

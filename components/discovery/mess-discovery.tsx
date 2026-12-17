@@ -1,19 +1,32 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { MotionConfig, motion } from 'motion/react'
+import { CalendarDays, LayoutDashboard, Search } from 'lucide-react'
 import { DiscoveryFilters } from '@/components/discovery/discovery-filters'
 import { DiscoveryHeader, DiscoveryIntro } from '@/components/discovery/discovery-header'
 import { DiscoveryResults } from '@/components/discovery/discovery-results'
 import { NearbySearchCard } from '@/components/discovery/nearby-search-card'
 import { PendingPaymentCard, SubscriptionOverview } from '@/components/discovery/subscription-overview'
 import { useMessDiscovery } from '@/components/discovery/use-mess-discovery'
+import { MobileBottomNav, type BottomNavItem } from '@/components/shell/mobile-bottom-nav'
 import { StudentMealLedger, type PendingSubscriptionNotice, type WeeklyMealDay } from '@/components/student-dashboard/student-meal-ledger'
 import type { DiscoveryMess, StudentSubscriptionOverview } from '@/lib/discovery/types'
 
 // Existing imports use these types from this module.
 export type { DiscoveryMess, DiscoveryPlan, StudentSubscriptionOverview } from '@/lib/discovery/types'
 
+const studentNavItems: BottomNavItem[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'meals', label: 'Meals', icon: CalendarDays },
+  { id: 'discover', label: 'Discover', icon: Search },
+]
+
 type MessDiscoveryProps = {
+  /** Cards shown between the greeting and the subscription overview (reminders, reviews). */
+  notices?: ReactNode
+  /** Content shown after the listings (owner invitation). */
+  footer?: ReactNode
   messes: DiscoveryMess[]
   studentName?: string | null
   subscription?: StudentSubscriptionOverview | null
@@ -28,6 +41,8 @@ type MessDiscoveryProps = {
 }
 
 export function MessDiscovery({
+  notices = null,
+  footer = null,
   messes,
   maxPriceInr,
   initialHasMore = false,
@@ -53,8 +68,10 @@ export function MessDiscovery({
       >
         <DiscoveryHeader />
 
-        <div className="mx-auto max-w-7xl px-4 pb-16 pt-9 sm:px-6 sm:pt-12 lg:px-8">
+        <div className="has-bottom-nav mx-auto max-w-7xl px-4 pt-9 sm:px-6 sm:pt-12 lg:px-8">
           <DiscoveryIntro greeting={greeting} listingCount={discovery.discoveryMesses.length} mode={discovery.discoveryMode} />
+
+          {notices}
 
           <SubscriptionOverview
             subscription={subscription}
@@ -62,6 +79,7 @@ export function MessDiscovery({
             subscriptionLoadError={subscriptionLoadError}
           />
 
+          <div id="meals" data-nav-section>
           {pendingSubscription && !subscription ? (
             <PendingPaymentCard pendingSubscription={pendingSubscription} />
           ) : (
@@ -73,8 +91,9 @@ export function MessDiscovery({
               loadError={ledgerLoadError}
             />
           )}
+          </div>
 
-          <section id="discover" aria-labelledby="discovery-heading">
+          <section id="discover" data-nav-section aria-labelledby="discovery-heading">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="max-w-2xl">
                 <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.19em] text-primary">
@@ -120,8 +139,11 @@ export function MessDiscovery({
               onLoadMore={discovery.handleLoadMore}
             />
           </section>
+
+          {footer ? <div className="mt-10">{footer}</div> : null}
         </div>
       </motion.main>
+      <MobileBottomNav items={studentNavItems} label="Student sections" />
     </MotionConfig>
   )
 }

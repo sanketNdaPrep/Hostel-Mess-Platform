@@ -2,13 +2,15 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { MotionConfig, motion, useReducedMotion } from 'motion/react'
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Utensils, UtensilsCrossed, Users } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Settings2, Utensils, UtensilsCrossed, Users, Wallet } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
 import { activateSubscription, markMealNotServedForDashboard, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
 import { MessPaymentSettingsForm } from '@/app/owner-dashboard/payment-settings-form'
 import { MessLocationSettingsForm } from '@/app/owner-dashboard/mess-location-settings-form'
+import InstallAppButton from '@/components/InstallAppButton'
+import { MobileBottomNav, type BottomNavItem } from '@/components/shell/mobile-bottom-nav'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -82,6 +84,13 @@ function statusVariant(status: OwnerStudentStatus): 'success' | 'danger' | 'mute
 }
 
 export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = [], loadError = false }: OwnerOperationsProps) {
+  const hasSetup = setups.length > 0
+  const hasMesses = messes.length > 0
+  // Only link to sections that are actually on the page.
+  const navItems = useMemo<BottomNavItem[]>(() => [
+    ...(hasSetup ? [{ id: 'setup', label: 'Setup', icon: Settings2 }] : []),
+    ...(hasMesses ? [{ id: 'payments', label: 'Payments', icon: Wallet }, { id: 'service', label: 'Service', icon: UtensilsCrossed }] : []),
+  ], [hasSetup, hasMesses])
   const shouldReduceMotion = useReducedMotion() !== false
   const router = useRouter()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
@@ -188,11 +197,14 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
               <span className="block text-[11px] font-medium text-slate-500">Owner operations</span>
             </span>
           </Link>
-          <form action={signOutAction}><Button type="submit" variant="outline" size="sm">Sign out</Button></form>
+          <div className="flex shrink-0 items-center gap-2">
+            <InstallAppButton />
+            <form action={signOutAction}><Button type="submit" variant="outline" size="sm">Sign out</Button></form>
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      <div className="has-bottom-nav mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-10 lg:px-8">
         <section className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.19em] text-primary">
@@ -231,7 +243,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
         ) : null}
 
         {setups.length > 0 ? (
-          <section aria-labelledby="mess-setup-heading" className="mb-8">
+          <section id="setup" data-nav-section aria-labelledby="mess-setup-heading" className="mb-8">
             <div className="mb-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Go live</p>
               <h2 id="mess-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Mess setup</h2>
@@ -288,7 +300,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
         ) : null}
 
         {messes.length > 0 ? (
-          <section aria-labelledby="pending-payments-heading" className="mb-8">
+          <section id="payments" data-nav-section aria-labelledby="pending-payments-heading" className="mb-8">
             <div className="mb-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Manual UPI verification</p>
               <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pending Payments</h2>
@@ -346,7 +358,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
             <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">Once a mess listing is registered to your verified owner account, live headcount and meal verification will appear here.</p>
           </Card>
         ) : (
-          <section aria-labelledby="mess-operations-heading">
+          <section id="service" data-nav-section aria-labelledby="mess-operations-heading">
             <div className="mb-5 flex items-center justify-between gap-3">
               <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Live verification</p><h2 id="mess-operations-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Your mess operations</h2></div>
               <span className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 sm:inline-flex"><Clock3 className="h-4 w-4" aria-hidden="true" /> Times shown in IST</span>
@@ -438,6 +450,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
         )}
       </div>
     </motion.main>
+    {navItems.length > 1 ? <MobileBottomNav items={navItems} label="Owner sections" /> : null}
     </MotionConfig>
   )
 }

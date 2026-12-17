@@ -139,7 +139,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 
 **C. UI/UX polish**
 - [x] 13. Split oversized components (for example `mess-discovery.tsx`) with no behaviour change. Done for `mess-discovery.tsx` (914 to 127 lines): state lives in `use-mess-discovery.ts`, shared types and formatting in `lib/discovery/types.ts` and `format.ts` (tested), and the header, subscription overview, nearby search, filters, results, card and checkout dialog are separate files under `components/discovery/`. `owner-operations.tsx` (443 lines) is left as is.
-- [ ] 14. Native-feel mobile shell: design tokens, bottom navigation, 44px tap targets.
+- [x] 14. Native-feel mobile shell: dashboards show only their own header (the site header hides on `/student-dashboard` and `/owner-dashboard`), phone-only bottom navigation (`components/shell/mobile-bottom-nav.tsx`: Overview/Meals/Discover for students, Setup/Payments/Service for owners) with safe-area padding, shell tokens and touch rules in `globals.css` (16px form text on phones, tap highlight off, standalone overscroll), buttons are 44px tall on phones, PNG app icons (any, maskable, Apple touch) and one theme colour. Checked at 375px in a headless browser: nav 56px targets, active section follows scroll, hidden on desktop. Not verified on a real phone.
 - [ ] 15. Manual UPI payment UX: Scan, Pay, "I have paid", plus a clear owner alert.
 - [ ] 16. Motion pass: page transitions, list reordering, modals, button feedback.
 - [ ] 17. Skeletons and friendly empty/error states on every route.
