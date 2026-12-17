@@ -718,6 +718,10 @@ export type Database = {
         Args: { p_mess_id: string }
         Returns: string[] | null
       }
+      save_push_subscription: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_expiration_time?: string | null }
+        Returns: boolean
+      }
       create_pending_subscription: {
         Args: { p_plan_id: string }
         Returns: string

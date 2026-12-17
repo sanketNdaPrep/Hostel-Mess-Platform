@@ -18,7 +18,7 @@ import {
   Star,
   Utensils,
 } from 'lucide-react'
-import { signOutAction } from '@/app/auth/actions'
+import { StudentSignOutForm } from '@/components/auth/sign-out-form'
 import { createPendingSubscriptionForDashboard } from '@/app/student-dashboard/actions'
 import { loadMoreApprovedMessesForDashboard, loadNearbyMessesForDashboard } from '@/app/student-dashboard/nearby-actions'
 import { StudentMealLedger, type PendingSubscriptionNotice, type WeeklyMealDay } from '@/components/student-dashboard/student-meal-ledger'
@@ -575,16 +575,16 @@ export function MessDiscovery({
               </span>
             </span>
           </Link>
-          <form action={signOutAction} className="hidden sm:block">
+          <StudentSignOutForm className="hidden sm:block">
             <Button type="submit" variant="outline" size="sm" className="gap-2">
               Sign out
             </Button>
-          </form>
-          <form action={signOutAction} className="sm:hidden">
+          </StudentSignOutForm>
+          <StudentSignOutForm className="sm:hidden">
             <Button type="submit" variant="ghost" size="sm">
               Sign out
             </Button>
-          </form>
+          </StudentSignOutForm>
         </div>
       </header>
 

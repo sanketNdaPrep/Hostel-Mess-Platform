@@ -204,9 +204,9 @@ begin
         and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))$q$), 'rows=0');
   perform pg_temp.chk('mess status check allows suspended',
     pg_temp.probe($q$select 1 from pg_constraint where conname='messes_status_check' and pg_get_constraintdef(oid) like '%suspended%'$q$), 'rows=1');
-  perform pg_temp.chk('become_mess_owner and listing-gaps wrappers are SECURITY INVOKER',
+  perform pg_temp.chk('become_mess_owner, listing-gaps and push-save wrappers are SECURITY INVOKER',
     pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-      where n.nspname='public' and p.proname in ('become_mess_owner','get_mess_listing_gaps') and p.prosecdef$q$), 'rows=0');
+      where n.nspname='public' and p.proname in ('become_mess_owner','get_mess_listing_gaps','save_push_subscription') and p.prosecdef$q$), 'rows=0');
   perform pg_temp.chk('no policy trusts user-editable metadata',
     pg_temp.probe($q$select 1 from pg_policies
       where coalesce(qual,'') || coalesce(with_check,'') ilike any (array['%user_metadata%','%raw_user_meta_data%'])$q$), 'rows=0');
@@ -264,6 +264,8 @@ begin
   perform pg_temp.su();
   insert into public.push_subscriptions (student_id, endpoint, p256dh, auth)
     values (v_stu_b, 'https://push.example.invalid/student-b', 'p256dh-student-b-key-material', 'auth-student-b');
+  insert into public.push_subscriptions (student_id, endpoint, p256dh, auth)
+    values (v_stu_b, 'https://push.example.invalid/student-b-shared', 'p256dh-student-b-key-material', 'auth-student-b');
   perform pg_temp.act(v_stu_a);
 
   perform pg_temp.chk('student sees only own subscriptions', pg_temp.probe(format('select 1 from public.subscriptions where student_id <> %L', v_stu_a)), 'rows=0');
@@ -313,6 +315,12 @@ begin
   perform pg_temp.chk('student saves push subscription', pg_temp.dml(format(v_expect, v_stu_a, 'https://push.example.invalid/student-a')), 'rows=1');
   perform pg_temp.chk('student re-saves push subscription (upsert)', pg_temp.dml(format(v_expect, v_stu_a, 'https://push.example.invalid/student-a')), 'rows=1');
   perform pg_temp.chk('student cannot take over another endpoint', pg_temp.dml(format(v_expect, v_stu_a, 'https://push.example.invalid/student-b')), 'DENY');
+  -- shared device: the validated function may move an endpoint to the signed-in student
+  perform pg_temp.chk('save_push_subscription moves a shared-device endpoint to the caller', pg_temp.val(format('public.save_push_subscription(%L, ''p256dh-student-a-key-material'', ''auth-student-a'', null)', 'https://push.example.invalid/student-b-shared')), 'true');
+  perform pg_temp.chk('moved endpoint now belongs to the caller', pg_temp.probe(format('select 1 from public.push_subscriptions where endpoint = %L and student_id = %L', 'https://push.example.invalid/student-b-shared', v_stu_a)), 'ROWS>0');
+  perform pg_temp.chk('previous owner no longer holds the moved endpoint', pg_temp.probe(format('select 1 from public.push_subscriptions where endpoint = %L and student_id <> %L', 'https://push.example.invalid/student-b-shared', v_stu_a)), 'rows=0');
+  perform pg_temp.chk('save_push_subscription rejects http endpoint', pg_temp.val('public.save_push_subscription(''http://push.example.invalid/x'', ''p256dh-student-a-key-material'', ''auth-student-a'', null)'), 'ERR 22023');
+  perform pg_temp.chk('save_push_subscription rejects short keys', pg_temp.val('public.save_push_subscription(''https://push.example.invalid/x'', ''short'', ''auth-student-a'', null)'), 'ERR 22023');
   perform pg_temp.chk('student cannot save push for someone else', pg_temp.dml(format(v_expect, v_stu_b, 'https://push.example.invalid/other')), 'ERR42501');
   perform pg_temp.chk('student reads only own push rows', pg_temp.probe(format('select id, student_id, endpoint from public.push_subscriptions where student_id <> %L', v_stu_a)), 'rows=0');
   perform pg_temp.chk('student sees own push row', pg_temp.probe(format('select id, student_id, endpoint from public.push_subscriptions where student_id = %L', v_stu_a)), 'ROWS>0');
@@ -380,6 +388,7 @@ begin
   end if;
   perform pg_temp.chk('owner cannot read applications', pg_temp.probe('select 1 from public.owner_applications'), 'rows=0');
   perform pg_temp.chk('owner cannot apply for someone else', pg_temp.dml(format('insert into public.owner_applications (user_id, mess_name, phone_number, upi_id) values (%L, ''Audit mess'', ''1234567890'', ''a@b'')', v_stu_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot use save_push_subscription', pg_temp.val('public.save_push_subscription(''https://push.example.invalid/o2'', ''p256dh-owner-key-material'', ''auth-owner-key'', null)'), 'ERR42501');
   perform pg_temp.chk('owner cannot save push subscription', pg_temp.dml(format('insert into public.push_subscriptions (student_id, endpoint, p256dh, auth) values (%L, ''https://push.example.invalid/o'', ''p256dh-owner-key-material'', ''auth-owner'')', v_own_a)), 'ERR42501');
   perform pg_temp.chk('owner cannot review', pg_temp.dml(format('insert into public.reviews (student_id, mess_id, rating) values (%L, %L, 5)', v_own_a, v_mess_a)), 'ERR42501');
   perform pg_temp.chk('owner cannot read reviewer rows', pg_temp.probe('select 1 from public.reviews'), 'rows=0');
@@ -471,6 +480,7 @@ begin
   perform pg_temp.chk('new signups are students', pg_temp.probe(format('select 1 from public.profiles where id = any(%L::uuid[]) and role = ''student''', v_users)), 'rows=16');
 
   perform pg_temp.anon();
+  perform pg_temp.chk('anon cannot use save_push_subscription', pg_temp.probe($q$select public.save_push_subscription('https://push.example.invalid/a', 'p256dh-anon-key-material', 'auth-anon-key', null)$q$), 'ERR42501');
   perform pg_temp.chk('anon cannot become owner', pg_temp.probe($q$select public.become_mess_owner('Audit new mess', '9876543210', 'audit@upi')$q$), 'ERR42501');
   perform pg_temp.chk('anon cannot read listing gaps', pg_temp.probe(format('select public.get_mess_listing_gaps(%L)', v_mess_a)), 'ERR42501');
 

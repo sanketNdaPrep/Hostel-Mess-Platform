@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Bell, BellOff, BellRing, ShieldCheck } from 'lucide-react'
-import { savePushSubscription, removePushSubscription } from '@/app/student-dashboard/actions'
+import { savePushSubscription, removePushSubscription, isPushSubscriptionActive } from '@/app/student-dashboard/actions'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { VAPID_PUBLIC_KEY } from '@/lib/push/vapid-public-key'
@@ -32,7 +32,10 @@ export function PushNotificationOptIn() {
     let active = true
     navigator.serviceWorker.ready
       .then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => { if (active) setEnabled(Boolean(subscription)) })
+      // A browser subscription may still belong to another student who used this browser; only show
+      // "enabled" when the server says this student owns it.
+      .then(async (subscription) => (subscription ? isPushSubscriptionActive(subscription.endpoint) : false))
+      .then((owned) => { if (active) setEnabled(owned) })
       .catch(() => { if (active) setMessage('Your browser could not check notification settings.') })
 
     return () => { active = false }

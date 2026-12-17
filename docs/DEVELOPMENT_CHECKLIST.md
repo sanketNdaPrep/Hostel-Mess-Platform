@@ -135,7 +135,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [ ] 9. Auth/session speed and reliability review of `proxy.ts`.
 - [ ] 10. Discovery page caching with tag-based revalidation.
 - [ ] 11. CI workflow: typecheck, lint, tests, build.
-- [ ] 12. Push reminders verified end to end on a real phone.
+- [x] 12. Push reminders reviewed and hardened: cron and Edge Function confirmed live (HTTP 200 every 5 minutes), shared-device endpoint takeover fixed with `save_push_subscription`, sign-out removes the device subscription, opt-in state checks server ownership. Audit now 261 checks, all pass. Still to do by a person: enable reminders on a real phone and confirm a notification arrives (not testable from the cloud session).
 
 **C. UI/UX polish**
 - [ ] 13. Split oversized components (for example `mess-discovery.tsx`) with no behaviour change.

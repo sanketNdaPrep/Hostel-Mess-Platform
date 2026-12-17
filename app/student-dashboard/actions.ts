@@ -249,23 +249,38 @@ export async function savePushSubscription(input: {
   expirationTime?: number | null
   keys: { p256dh: string; auth: string }
 }): Promise<PushSubscriptionActionResult> {
-  const user = await requireRole('student')
+  await requireRole('student')
   const parsed = browserPushSubscriptionSchema.safeParse(input)
   if (!parsed.success) return { success: false, message: 'The browser subscription could not be validated. Please try again.' }
 
+  // The browser endpoint belongs to the browser, not the student: the database function moves it to the
+  // signed-in student when someone else used this browser before.
   const supabase = await createClient()
-  const { error } = await supabase.from('push_subscriptions').upsert({
-    student_id: user.id,
-    endpoint: parsed.data.endpoint,
-    p256dh: parsed.data.keys.p256dh,
-    auth: parsed.data.keys.auth,
-    expiration_time: parsed.data.expirationTime ? new Date(parsed.data.expirationTime).toISOString() : null,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'endpoint' })
+  const { error } = await supabase.rpc('save_push_subscription', {
+    p_endpoint: parsed.data.endpoint,
+    p_p256dh: parsed.data.keys.p256dh,
+    p_auth: parsed.data.keys.auth,
+    p_expiration_time: parsed.data.expirationTime ? new Date(parsed.data.expirationTime).toISOString() : null,
+  })
 
   if (error) return { success: false, message: 'Your notification settings could not be saved. Please try again.' }
   revalidatePath('/student-dashboard')
   return { success: true }
+}
+
+/** True only when this browser endpoint is registered to the signed-in student (RLS hides other students' rows). */
+export async function isPushSubscriptionActive(endpoint: string): Promise<boolean> {
+  const user = await requireRole('student')
+  const parsed = z.string().url().max(2048).safeParse(endpoint)
+  if (!parsed.success) return false
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('push_subscriptions')
+    .select('id')
+    .eq('student_id', user.id)
+    .eq('endpoint', parsed.data)
+    .maybeSingle()
+  return !error && Boolean(data)
 }
 
 export async function removePushSubscription(endpoint: string): Promise<PushSubscriptionActionResult> {
