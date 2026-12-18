@@ -132,9 +132,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [x] 9. Session speed and reliability review of `proxy.ts` and `requireRole`: `/apply-owner` was missing from the proxy matcher, so an expired token there was refreshed in a Server Component that cannot save cookies (risking a burned refresh token); added. Student and owner pages/actions now verify the access token with `getClaims()` (documented authorisation method, no Auth-server round trip on every request) and still read the role fresh from `profiles`; admin keeps `getUser()` so a revoked admin session is rejected at once. `requireRole` is wrapped in React `cache()`. Trade-off: a student or owner whose session was revoked elsewhere stays valid until the access token expires (about an hour), the same as RLS today.
 - [x] 10. Discovery caching: the only listing data identical for every visitor is the public approved-mess count on `/`, now cached 5 minutes (`lib/discovery/public-listings.ts`, cookie-less anon client `utils/supabase/public.ts`, tag `public-listings`). Owner saves (details, plans, meal times, pin, payment) refresh it at once with `revalidateTag(..., 'max')`; database-side changes (auto-approval, rating suspension) show up within 5 minutes. The student listings stay uncached on purpose: they include UPI/phone/QR fields and ratings that only signed-in users may read, and caching them across users would need a service-role key.
 - [x] 11. Continuous integration: ESLint 9 with `eslint-config-next` (flat config, `npm run lint`), `npm run typecheck`, `npm test` and the production build run on every push to `main` and every pull request (`.github/workflows/ci.yml`, placeholder env only). Lint found and fixed 2 unescaped-apostrophe errors and 2 unused types; two mount-time `setState` calls (install button, push opt-in) carry a justified `eslint-disable`. One `<img>` warning remains for Task 18. The RLS audit is not in CI because it needs database credentials; it stays a manual step after every schema change.
-- [ ] 9. Auth/session speed and reliability review of `proxy.ts`.
-- [ ] 10. Discovery page caching with tag-based revalidation.
-- [ ] 11. CI workflow: typecheck, lint, tests, build.
+
 - [x] 12. Push reminders reviewed and hardened: cron and Edge Function confirmed live (HTTP 200 every 5 minutes), shared-device endpoint takeover fixed with `save_push_subscription`, sign-out removes the device subscription, opt-in state checks server ownership. Audit now 261 checks, all pass. Still to do by a person: enable reminders on a real phone and confirm a notification arrives (not testable from the cloud session).
 
 **C. UI/UX polish**
@@ -145,4 +143,17 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [x] 17. Skeletons and friendly empty/error states on every route.
 - [x] 18. `next/image` for mess covers and QR codes.
 - [x] 19. SEO and sharing: sitemap, robots, Open Graph/Twitter tags, titles.
-- [ ] 20. Final QA: accessibility, mobile screenshots, performance, docs refresh.
+- [x] 20. Final QA: accessibility, mobile screenshots, performance, docs refresh.
+## Final QA result (2026-12-18)
+
+Checked on the code at the end of Task 19: lint, typecheck, 71 tests and the production build pass; `npm audit` reports 0 vulnerabilities; no key material is tracked in Git and no secret sits behind a `NEXT_PUBLIC_*` name; no `any` or `@ts-ignore`; the 37 migration files match the 37 recorded in the live database, so the 261-check RLS audit from Task 12 still describes the live schema; Supabase advisors show only the accepted items below; Vercel shows no runtime errors in 7 days; Sentry has no open issues. The public pages (home, login, register, 404) were opened at 375px with axe-core: 0 violations, no sideways scroll, one h1 each. Fixed during QA: logo and sign-in/sign-up footer links were under 44px tall on phones, and the 404 page kept the generic title.
+
+Accepted advisor items: `rls_enabled_no_policy` on `meal_reminder_deliveries` (intentional, service-role only); signed-in users can run the seven SECURITY DEFINER wrappers (each one rechecks the caller inside, proven by the RLS audit); leaked-password protection is a Pro-plan feature, so sign-up checks Have I Been Pwned itself; unused-index and multiple-permissive-policy notices are small and left alone until real traffic exists.
+
+### Still open (not built or not verified)
+- Chosen by the owner of the project to do last: create the first admin account (needs the account named), log in as the demo owner and try the setup forms and payment save, decide the student no-show rule. Delete the throwaway demo owner `demo.owner@hostel-mess-demo.test` when testing is done.
+- Never verified on real hardware or live services: web-push delivery to a phone, Sentry receiving a live event, a real cover image going through `next/image`.
+- Not built: owner reject or student cancel of a pending payment, owner push alert for new payments, any screen where an owner uploads a mess cover image (the column exists, nothing writes it).
+- Tests: database rules are covered only by the manual rolled-back SQL script; there are no browser tests that sign in as real student and owner accounts.
+- `app/owner-dashboard/owner-operations.tsx` (443 lines) could still be split.
+- The unchecked lines above this section are the original early-phase backlog and are partly out of date (for example CI exists); treat this list as the current one.

@@ -16,7 +16,7 @@ export function SiteHeader() {
       className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-white px-4 py-2 sm:px-6"
       style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
-      <Link href="/" className="inline-flex min-w-0 items-center gap-3 font-bold text-[var(--ink)] no-underline">
+      <Link href="/" className="inline-flex min-h-11 min-w-0 items-center gap-3 font-bold text-[var(--ink)] no-underline">
         <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-xs font-bold tracking-wider text-[var(--accent-dark)]">
           HM
         </span>
