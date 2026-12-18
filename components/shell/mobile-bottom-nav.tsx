@@ -8,6 +8,8 @@ export type BottomNavItem = {
   id: string
   label: string
   icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
+  /** Optional count shown as a small red badge (for example payments waiting for the owner). */
+  badge?: number
 }
 
 /**
@@ -62,8 +64,16 @@ export function MobileBottomNav({ items, label }: { items: BottomNavItem[]; labe
                   active ? 'text-primary' : 'text-slate-500 hover:text-slate-800',
                 )}
               >
-                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className="relative">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  {item.badge && item.badge > 0 ? (
+                    <span className="absolute -right-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-4 text-white">
+                      {item.badge > 9 ? '9+' : item.badge}
+                    </span>
+                  ) : null}
+                </span>
                 {item.label}
+                {item.badge && item.badge > 0 ? <span className="sr-only">, {item.badge} waiting</span> : null}
               </a>
             </li>
           )

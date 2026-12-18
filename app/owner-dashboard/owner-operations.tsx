@@ -86,11 +86,14 @@ function statusVariant(status: OwnerStudentStatus): 'success' | 'danger' | 'mute
 export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = [], loadError = false }: OwnerOperationsProps) {
   const hasSetup = setups.length > 0
   const hasMesses = messes.length > 0
-  // Only link to sections that are actually on the page.
-  const navItems = useMemo<BottomNavItem[]>(() => [
-    ...(hasSetup ? [{ id: 'setup', label: 'Setup', icon: Settings2 }] : []),
-    ...(hasMesses ? [{ id: 'payments', label: 'Payments', icon: Wallet }, { id: 'service', label: 'Service', icon: UtensilsCrossed }] : []),
-  ], [hasSetup, hasMesses])
+  const pendingTotal = messes.reduce((sum, mess) => sum + mess.pendingPayments.length, 0)
+  // Only link to sections that are actually on the page. Payments move to the top while students are waiting.
+  const navItems = useMemo<BottomNavItem[]>(() => {
+    const setup: BottomNavItem[] = hasSetup ? [{ id: 'setup', label: 'Setup', icon: Settings2 }] : []
+    const payments: BottomNavItem[] = hasMesses ? [{ id: 'payments', label: 'Payments', icon: Wallet, badge: pendingTotal }] : []
+    const service: BottomNavItem[] = hasMesses ? [{ id: 'service', label: 'Service', icon: UtensilsCrossed }] : []
+    return pendingTotal > 0 ? [...payments, ...setup, ...service] : [...setup, ...payments, ...service]
+  }, [hasSetup, hasMesses, pendingTotal])
   const shouldReduceMotion = useReducedMotion() !== false
   const router = useRouter()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
@@ -178,6 +181,58 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
     }
   }
 
+  const paymentsSection = messes.length > 0 ? (
+      <section id="payments" data-nav-section aria-labelledby="pending-payments-heading" className="mb-8">
+        <div className="mb-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Manual UPI verification</p>
+          <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pending Payments</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Review the student&apos;s payment request and activate access only after you verify the UPI transfer in your account.</p>
+        </div>
+        <div className="grid gap-4 xl:grid-cols-2">
+          {messes.map((mess) => (
+            <Card key={mess.id} className="overflow-hidden border-slate-200/80 bg-white p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="truncate text-base font-bold text-slate-950">{mess.name}</h3>
+                <Badge variant="muted">{mess.pendingPayments.length} pending</Badge>
+              </div>
+              {mess.pendingPayments.length > 0 ? (
+                <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                  {mess.pendingPayments.map((payment) => {
+                    const isActivating = pendingKey === payment.id
+                    const priceLabel = payment.priceMinor === null
+                      ? 'Price unavailable'
+                      : (payment.currencyCode === 'INR' || !payment.currencyCode
+                        ? '₹' + (payment.priceMinor / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
+                        : payment.currencyCode + ' ' + (payment.priceMinor / 100).toFixed(2))
+                    return (
+                      <div key={payment.id} className="flex flex-col gap-3 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-900">{payment.studentName}</p>
+                            <p className="mt-0.5 text-xs text-slate-500">{payment.planName} · {priceLabel}</p>
+                            <p className="mt-1 text-[11px] text-slate-400">Requested {new Date(payment.requestedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST</p>
+                          </div>
+                          <Badge variant="muted">Awaiting verification</Badge>
+                        </div>
+                        {feedback?.key === payment.id ? <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'text-xs text-rose-700' : 'text-xs text-emerald-700'}>{feedback.message}</p> : null}
+                        <Button type="button" className="min-h-11 w-full" disabled={Boolean(pendingKey) || !payment.planId} onClick={() => void handleActivatePayment(payment)}>
+                          {isActivating ? 'Activating…' : 'Confirm Payment & Activate'}
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        {!payment.planId ? <p className="text-xs text-rose-700">This request has no linked plan ID and cannot be activated automatically.</p> : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">No pending payment requests for this mess.</p>
+              )}
+            </Card>
+          ))}
+        </div>
+      </section>
+  ) : null
+
   return (
     <MotionConfig reducedMotion="user">
     <motion.main
@@ -222,6 +277,27 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
 
         {loadError ? <p role="alert" className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">Your mess operations could not be loaded. Refresh the page to try again.</p> : null}
 
+        {pendingTotal > 0 ? (
+          <a
+            href="#payments"
+            role="status"
+            className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-4 text-amber-950 no-underline shadow-sm transition-colors hover:bg-amber-100 sm:px-5"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-200 text-amber-900">
+              <Wallet className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold">
+                {pendingTotal} {pendingTotal === 1 ? 'student is' : 'students are'} waiting for you to confirm payment
+              </span>
+              <span className="mt-0.5 block text-xs leading-5 text-amber-900/80">
+                Check your UPI account, then confirm so their meals can start.
+              </span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
+        ) : null}
+
         {messes.length > 0 ? (
           <section aria-label="Live operations summary" className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Card className="p-4 sm:p-5 motion-preset-fade motion-duration-200">
@@ -241,6 +317,8 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
             </Card>
           </section>
         ) : null}
+
+        {pendingTotal > 0 ? paymentsSection : null}
 
         {setups.length > 0 ? (
           <section id="setup" data-nav-section aria-labelledby="mess-setup-heading" className="mb-8">
@@ -299,57 +377,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           </section>
         ) : null}
 
-        {messes.length > 0 ? (
-          <section id="payments" data-nav-section aria-labelledby="pending-payments-heading" className="mb-8">
-            <div className="mb-5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Manual UPI verification</p>
-              <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pending Payments</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Review the student&apos;s payment request and activate access only after you verify the UPI transfer in your account.</p>
-            </div>
-            <div className="grid gap-4 xl:grid-cols-2">
-              {messes.map((mess) => (
-                <Card key={mess.id} className="overflow-hidden border-slate-200/80 bg-white p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="truncate text-base font-bold text-slate-950">{mess.name}</h3>
-                    <Badge variant="muted">{mess.pendingPayments.length} pending</Badge>
-                  </div>
-                  {mess.pendingPayments.length > 0 ? (
-                    <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
-                      {mess.pendingPayments.map((payment) => {
-                        const isActivating = pendingKey === payment.id
-                        const priceLabel = payment.priceMinor === null
-                          ? 'Price unavailable'
-                          : (payment.currencyCode === 'INR' || !payment.currencyCode
-                            ? '₹' + (payment.priceMinor / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
-                            : payment.currencyCode + ' ' + (payment.priceMinor / 100).toFixed(2))
-                        return (
-                          <div key={payment.id} className="flex flex-col gap-3 p-4">
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-slate-900">{payment.studentName}</p>
-                                <p className="mt-0.5 text-xs text-slate-500">{payment.planName} · {priceLabel}</p>
-                                <p className="mt-1 text-[11px] text-slate-400">Requested {new Date(payment.requestedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST</p>
-                              </div>
-                              <Badge variant="muted">Awaiting verification</Badge>
-                            </div>
-                            {feedback?.key === payment.id ? <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'text-xs text-rose-700' : 'text-xs text-emerald-700'}>{feedback.message}</p> : null}
-                            <Button type="button" className="min-h-11 w-full" disabled={Boolean(pendingKey) || !payment.planId} onClick={() => void handleActivatePayment(payment)}>
-                              {isActivating ? 'Activating…' : 'Confirm Payment & Activate'}
-                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                            {!payment.planId ? <p className="text-xs text-rose-700">This request has no linked plan ID and cannot be activated automatically.</p> : null}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">No pending payment requests for this mess.</p>
-                  )}
-                </Card>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        {pendingTotal === 0 ? paymentsSection : null}
 
         {messes.length === 0 ? (
           <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">

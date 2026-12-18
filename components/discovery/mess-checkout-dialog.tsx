@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { CheckCircle2, Phone, QrCode, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, Check, Copy, ExternalLink, Phone, QrCode, ShieldCheck } from 'lucide-react'
 import { createPendingSubscriptionForDashboard } from '@/app/student-dashboard/actions'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { formatInr } from '@/lib/discovery/format'
+import { buildUpiPaymentUrl } from '@/lib/payments/upi'
 import type { DiscoveryMess } from '@/lib/discovery/types'
 
 /**
@@ -39,6 +40,34 @@ export function MessCheckoutDialog({
   const [isPending, startTransition] = useTransition()
   const selectedPlan = mess.plans.find((plan) => plan.id === selectedPlanId) ?? mess.plans[0]
   const paymentReady = Boolean(mess.upiId?.trim() || mess.qrCodeUrl)
+  const [copied, setCopied] = useState(false)
+  const amountLabel = selectedPlan
+    ? (selectedPlan.currencyCode === 'INR'
+      ? formatInr(selectedPlan.priceMinor)
+      : selectedPlan.currencyCode + ' ' + (selectedPlan.priceMinor / 100).toFixed(2))
+    : ''
+  // Opens the student's UPI app (GPay, PhonePe, Paytm...) with the amount and payee already filled in.
+  const upiAppUrl = selectedPlan
+    ? buildUpiPaymentUrl({
+        upiId: mess.upiId,
+        payeeName: mess.name,
+        amountMinor: selectedPlan.priceMinor,
+        currencyCode: selectedPlan.currencyCode,
+        note: selectedPlan.name,
+      })
+    : null
+
+  async function copyUpiId() {
+    if (!mess.upiId) return
+    try {
+      await navigator.clipboard.writeText(mess.upiId)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard can be blocked; the id stays selectable on screen.
+      setCopied(false)
+    }
+  }
 
   function submitPaymentConfirmation() {
     if (!selectedPlan || !paymentReady) return
@@ -52,13 +81,13 @@ export function MessCheckoutDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogHeader className="pr-8">
+        <DialogHeader className="pr-10">
           <div className="mb-2 grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
             <QrCode className="h-5 w-5" aria-hidden="true" />
           </div>
           <DialogTitle>Complete your subscription</DialogTitle>
           <DialogDescription>
-            Review your plan, then scan to pay via UPI. Your subscription stays pending until the mess confirms your payment.
+            Pay the mess directly by UPI in three steps. Your subscription stays pending until the owner confirms the payment.
           </DialogDescription>
         </DialogHeader>
 
@@ -101,37 +130,78 @@ export function MessCheckoutDialog({
           </div>
         ) : null}
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="mb-3 text-center text-sm font-semibold text-slate-800">Scan to pay via UPI</p>
-          {mess.qrCodeUrl ? (
-            <div className="mx-auto flex w-full max-w-[260px] justify-center rounded-xl border border-slate-100 bg-white p-2">
-              <Image
-                src={mess.qrCodeUrl}
-                alt={mess.name + ' UPI payment QR code'}
-                width={244}
-                height={244}
-                unoptimized
-                className="h-auto max-h-60 w-full object-contain"
-              />
+        <ol className="space-y-4">
+          <li className="flex gap-3">
+            <StepNumber n={1} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-900">Scan the QR code</p>
+              <p className="mt-0.5 text-xs text-slate-500">Use any UPI app. On this phone? Skip to step 2.</p>
+              {mess.qrCodeUrl ? (
+                <div className="mx-auto mt-3 flex w-full max-w-[240px] justify-center rounded-xl border border-slate-100 bg-white p-2">
+                  <Image
+                    src={mess.qrCodeUrl}
+                    alt={mess.name + ' UPI payment QR code'}
+                    width={224}
+                    height={224}
+                    unoptimized
+                    className="h-auto max-h-56 w-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="mx-auto mt-3 flex min-h-28 max-w-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 text-center">
+                  <QrCode className="mb-2 h-7 w-7 text-slate-400" aria-hidden="true" />
+                  <p className="text-xs text-slate-500">No QR code uploaded. Use the UPI ID in step 2.</p>
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="mx-auto flex min-h-32 max-w-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 text-center">
-              <QrCode className="mb-2 h-8 w-8 text-slate-400" aria-hidden="true" />
-              <p className="text-xs text-slate-500">QR code not uploaded by this mess yet.</p>
+          </li>
+
+          <li className="flex gap-3">
+            <StepNumber n={2} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-900">
+                Pay exactly <span className="tabular-nums">{amountLabel}</span>
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">Pay the same amount so the owner can match your payment.</p>
+              {mess.upiId ? (
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-3 pr-1.5">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">UPI ID</p>
+                    <p className="select-all break-all text-sm font-semibold text-slate-900">{mess.upiId}</p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={() => void copyUpiId()}>
+                    {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                    {copied ? 'Copied' : 'Copy'}
+                  </Button>
+                </div>
+              ) : null}
+              <span role="status" className="sr-only">{copied ? 'UPI ID copied' : ''}</span>
+              {upiAppUrl ? (
+                <a
+                  href={upiAppUrl}
+                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900 sm:hidden"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Open my UPI app to pay
+                </a>
+              ) : null}
+              {!paymentReady ? (
+                <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs leading-5 text-amber-800">
+                  This mess has not added UPI payment details yet. Please contact the owner before proceeding.
+                </p>
+              ) : null}
             </div>
-          )}
-          {mess.upiId ? (
-            <div className="mt-3 text-center">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">UPI ID</p>
-              <p className="mt-1 select-all text-sm font-semibold text-slate-900">{mess.upiId}</p>
+          </li>
+
+          <li className="flex gap-3">
+            <StepNumber n={3} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-900">Then tap &ldquo;I have paid&rdquo;</p>
+              <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                Only tap it after the payment is done. The owner checks their account and then starts your plan. Nothing starts automatically.
+              </p>
             </div>
-          ) : null}
-          {!paymentReady ? (
-            <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs leading-5 text-amber-800">
-              This mess has not added UPI payment details yet. Please contact the owner before proceeding.
-            </p>
-          ) : null}
-        </div>
+          </li>
+        </ol>
 
         {actionResult?.success ? (
           <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">
@@ -167,5 +237,16 @@ export function MessCheckoutDialog({
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function StepNumber({ n }: { n: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-900"
+    >
+      {n}
+    </span>
   )
 }
