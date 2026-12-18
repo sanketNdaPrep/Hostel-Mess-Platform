@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import Link from 'next/link'
 import { MessDiscovery, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
 import {
@@ -170,6 +172,8 @@ function buildCurrentWeek(
 
   return days
 }
+
+export const metadata: Metadata = { title: 'Student dashboard', ...PRIVATE_PAGE_METADATA }
 
 export default async function StudentDashboardPage() {
   const user = await requireRole('student')

@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signOutAction } from '@/app/auth/actions'
@@ -6,6 +8,8 @@ type SearchParams = { required?: string | string[]; reason?: string | string[] }
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
+
+export const metadata: Metadata = { title: 'Access denied', ...PRIVATE_PAGE_METADATA }
 
 export default async function AccessDeniedPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const resolvedSearchParams = await searchParams

@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import { ShieldCheck, Users } from 'lucide-react'
 import { ApproveOwnerButton } from '@/components/admin-dashboard/approve-owner-button'
 import { DisputesPanel } from '@/components/admin-dashboard/disputes-panel'
@@ -6,6 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { requireRole } from '@/utils/supabase/require-role'
 import { createClient } from '@/utils/supabase/server'
 import type { OpenDispute } from './actions'
+
+export const metadata: Metadata = { title: 'Admin dashboard', ...PRIVATE_PAGE_METADATA }
 
 export default async function AdminDashboardPage() {
   await requireRole('admin')

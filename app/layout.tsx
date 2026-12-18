@@ -3,10 +3,25 @@ import type { Metadata, Viewport } from 'next'
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration'
 import { PageTransition } from '@/components/PageTransition'
 import { SiteHeader } from '@/components/shell/site-header'
+import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Hostel Mess Platform',
-  description: 'Discover mess services and manage meals with a verified meal ledger.',
+  metadataBase: new URL(getSiteUrl()),
+  title: { default: SITE_NAME + ': meals, made easier', template: '%s | ' + SITE_NAME },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'en_IN',
+    title: SITE_NAME + ': meals, made easier',
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_NAME + ': meals, made easier',
+    description: SITE_DESCRIPTION,
+  },
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,

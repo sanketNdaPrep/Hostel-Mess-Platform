@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import {
   OwnerOperationsDashboard,
   type OwnerMessCard,
@@ -275,6 +277,8 @@ async function buildMessSetup(
     })),
   }
 }
+
+export const metadata: Metadata = { title: 'Owner dashboard', ...PRIVATE_PAGE_METADATA }
 
 export default async function OwnerDashboardPage() {
   const user = await requireRole('mess_owner')

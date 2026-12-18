@@ -144,5 +144,5 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 - [x] 16. Motion pass: shared settings in `lib/motion.ts`; dialogs now fade and scale in and out (the old classes came from a plugin that was never installed, so dialogs had no animation); the page transition is enter-only (the old exit fade delayed navigation); buttons shrink slightly when pressed; the bottom-nav indicator slides between tabs; confirmed payments slide out of the owner list; checkout success pops in; a global `prefers-reduced-motion` rule removes CSS animation and Motion components use `reducedMotion="user"`. Verified in a headless browser (dialog enter and exit, reduced-motion collapse).
 - [x] 17. Skeletons and friendly empty/error states on every route.
 - [x] 18. `next/image` for mess covers and QR codes.
-- [ ] 19. SEO and sharing: sitemap, robots, Open Graph/Twitter tags, titles.
+- [x] 19. SEO and sharing: sitemap, robots, Open Graph/Twitter tags, titles.
 - [ ] 20. Final QA: accessibility, mobile screenshots, performance, docs refresh.

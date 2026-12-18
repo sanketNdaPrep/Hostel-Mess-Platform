@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signInAction } from '@/app/auth/actions'
@@ -12,6 +13,12 @@ const errors: Record<string, string> = {
   session_required: 'Your session has expired. Please log in again.',
   configuration: 'Authentication is not configured yet. Please contact the platform administrator.',
   verification_failed: 'The confirmation link is invalid or has expired. Please request a new one.',
+}
+
+export const metadata: Metadata = {
+  title: 'Log in',
+  description: 'Log in to find a mess, pause meals and check your meal record.',
+  alternates: { canonical: '/login' },
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

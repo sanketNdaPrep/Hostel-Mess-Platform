@@ -1,5 +1,9 @@
+import type { Metadata } from 'next'
+import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import { OwnerApplicationForm } from '@/components/apply-owner/application-form'
 import { requireRole } from '@/utils/supabase/require-role'
+
+export const metadata: Metadata = { title: 'Become a mess partner', ...PRIVATE_PAGE_METADATA }
 
 export default async function ApplyOwnerPage() {
   await requireRole('student')

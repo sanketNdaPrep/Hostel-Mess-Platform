@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signUpAction } from '@/app/auth/actions'
@@ -12,6 +13,12 @@ const errors: Record<string, string> = {
   breached_password: 'That password has appeared in a known data breach. Please choose a different one.',
   signup_failed: 'We could not create the account. Check the details and try again.',
   configuration: 'Authentication is not configured yet. Please contact the platform administrator.',
+}
+
+export const metadata: Metadata = {
+  title: 'Create account',
+  description: 'Create a free account to discover hostel mess and tiffin services and manage your meals.',
+  alternates: { canonical: '/register' },
 }
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
