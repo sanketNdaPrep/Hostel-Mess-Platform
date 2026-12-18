@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, type ComponentType } from 'react'
+import { MotionConfig, motion } from 'motion/react'
+import { DURATION, EASE_OUT } from '@/lib/motion'
 import { cn } from '@/utils/cn'
 
 export type BottomNavItem = {
@@ -44,6 +46,7 @@ export function MobileBottomNav({ items, label }: { items: BottomNavItem[]; labe
   }, [items])
 
   return (
+    <MotionConfig reducedMotion="user">
     <nav
       aria-label={label}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-xl sm:hidden"
@@ -60,10 +63,18 @@ export function MobileBottomNav({ items, label }: { items: BottomNavItem[]; labe
                 aria-current={active ? 'true' : undefined}
                 onClick={() => setActiveId(item.id)}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  'relative flex min-h-14 flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                   active ? 'text-primary' : 'text-slate-500 hover:text-slate-800',
                 )}
               >
+                {active ? (
+                  <motion.span
+                    layoutId="bottom-nav-indicator"
+                    aria-hidden="true"
+                    className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary"
+                    transition={{ duration: DURATION.base, ease: EASE_OUT }}
+                  />
+                ) : null}
                 <span className="relative">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                   {item.badge && item.badge > 0 ? (
@@ -80,5 +91,6 @@ export function MobileBottomNav({ items, label }: { items: BottomNavItem[]; labe
         })}
       </ul>
     </nav>
+    </MotionConfig>
   )
 }

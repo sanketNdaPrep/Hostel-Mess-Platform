@@ -204,7 +204,7 @@ export function MessCheckoutDialog({
         </ol>
 
         {actionResult?.success ? (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800 motion-preset-pop motion-duration-300">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Payment request saved. Your subscription is pending owner confirmation; meal access has not started yet.</span>
           </div>

@@ -2,25 +2,27 @@
 
 import type { ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { MotionConfig, motion } from 'motion/react'
+import { pageEnter } from '@/lib/motion'
 
+/**
+ * Enter-only page transition. There is deliberately no exit animation: in the App Router the old page is
+ * already replaced when an exit would play, so it only delayed navigation and flashed the new page.
+ */
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname()
 
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-          className="min-h-[calc(100vh-4rem)]"
-        >
-          {children}
-        </motion.div>
-      </AnimatePresence>
+      <motion.div
+        key={pathname}
+        initial={pageEnter.initial}
+        animate={pageEnter.animate}
+        transition={pageEnter.transition}
+        className="min-h-[calc(100vh-4rem)]"
+      >
+        {children}
+      </motion.div>
     </MotionConfig>
   )
 }

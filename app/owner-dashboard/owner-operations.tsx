@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { MotionConfig, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
+import { listItemExit } from '@/lib/motion'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Settings2, Utensils, UtensilsCrossed, Users, Wallet } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
 import { activateSubscription, markMealNotServedForDashboard, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
@@ -197,6 +198,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
               </div>
               {mess.pendingPayments.length > 0 ? (
                 <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                  <AnimatePresence initial={false}>
                   {mess.pendingPayments.map((payment) => {
                     const isActivating = pendingKey === payment.id
                     const priceLabel = payment.priceMinor === null
@@ -205,7 +207,8 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                         ? '₹' + (payment.priceMinor / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
                         : payment.currencyCode + ' ' + (payment.priceMinor / 100).toFixed(2))
                     return (
-                      <div key={payment.id} className="flex flex-col gap-3 p-4">
+                      <motion.div key={payment.id} exit={listItemExit.exit} transition={listItemExit.transition} className="overflow-hidden">
+                      <div className="flex flex-col gap-3 p-4">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-slate-900">{payment.studentName}</p>
@@ -221,8 +224,10 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                         </Button>
                         {!payment.planId ? <p className="text-xs text-rose-700">This request has no linked plan ID and cannot be activated automatically.</p> : null}
                       </div>
+                      </motion.div>
                     )
                   })}
+                  </AnimatePresence>
                 </div>
               ) : (
                 <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">No pending payment requests for this mess.</p>
