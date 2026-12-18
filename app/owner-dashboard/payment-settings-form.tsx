@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { ImagePlus, LoaderCircle, QrCode, Save } from 'lucide-react'
@@ -173,7 +174,15 @@ export function MessPaymentSettingsForm({
           {errors.qrCode ? <p className="mt-1.5 text-xs text-rose-700">{errors.qrCode.message}</p> : null}
           {qrCodeUrl ? (
             <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <img src={qrCodeUrl} alt={'Current payment QR code for ' + messName} className="h-16 w-16 rounded-md border border-slate-200 bg-white object-contain" />
+              {/* Unoptimized on purpose: a QR code must stay pixel-exact. */}
+              <Image
+                src={qrCodeUrl}
+                alt={'Current payment QR code for ' + messName}
+                width={64}
+                height={64}
+                unoptimized
+                className="h-16 w-16 rounded-md border border-slate-200 bg-white object-contain"
+              />
               <span className="text-xs font-medium text-slate-600">Current QR code saved</span>
             </div>
           ) : (

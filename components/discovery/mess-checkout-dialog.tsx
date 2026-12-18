@@ -138,6 +138,7 @@ export function MessCheckoutDialog({
               <p className="mt-0.5 text-xs text-slate-500">Use any UPI app. On this phone? Skip to step 2.</p>
               {mess.qrCodeUrl ? (
                 <div className="mx-auto mt-3 flex w-full max-w-[240px] justify-center rounded-xl border border-slate-100 bg-white p-2">
+                  {/* Unoptimized on purpose: resizing or recompressing a QR code can make it unscannable. */}
                   <Image
                     src={mess.qrCodeUrl}
                     alt={mess.name + ' UPI payment QR code'}

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { foodBadgeVariant, foodLabel, formatInr } from '@/lib/discovery/format'
+import { canOptimizeImage } from '@/lib/discovery/images'
 import { getMessTrust } from '@/lib/discovery/trust'
 import type { DiscoveryMess } from '@/lib/discovery/types'
 
@@ -41,7 +42,7 @@ export function MessCard({ mess }: { mess: DiscoveryMess }) {
               src={mess.coverImageUrl}
               alt={mess.name + ' cover'}
               fill
-              unoptimized
+              unoptimized={!canOptimizeImage(mess.coverImageUrl, process.env.NEXT_PUBLIC_SUPABASE_URL)}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
