@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { SlidersHorizontal, Utensils } from 'lucide-react'
 import InstallAppButton from '@/components/InstallAppButton'
 import { StudentSignOutForm } from '@/components/auth/sign-out-form'
-import { Button } from '@/components/ui/button'
+import { SubmitButton } from '@/components/ui/submit-button'
 
 export function DiscoveryHeader() {
   return (
@@ -24,14 +24,14 @@ export function DiscoveryHeader() {
         <div className="flex shrink-0 items-center gap-2">
           <InstallAppButton />
           <StudentSignOutForm className="hidden sm:block">
-          <Button type="submit" variant="outline" size="sm" className="gap-2">
+          <SubmitButton variant="outline" size="sm" pendingText="Signing out…">
             Sign out
-          </Button>
+          </SubmitButton>
         </StudentSignOutForm>
         <StudentSignOutForm className="sm:hidden">
-          <Button type="submit" variant="ghost" size="sm">
+          <SubmitButton variant="ghost" size="sm" pendingText="Signing out…">
             Sign out
-          </Button>
+          </SubmitButton>
         </StudentSignOutForm>
         </div>
       </div>

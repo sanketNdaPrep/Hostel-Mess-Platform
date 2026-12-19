@@ -90,6 +90,7 @@ button, input, select { font: inherit; }
 .primary-button, .secondary-button { min-height: 49px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; cursor: pointer; text-decoration: none; font-size: 14px; font-weight: 700; }
 .primary-button { margin-top: 4px; background: var(--accent); color: white; }
 .primary-button:hover { background: var(--accent-dark); }
+.primary-button:disabled { opacity: .8; cursor: progress; }
 .secondary-button { background: var(--accent-soft); color: var(--accent-dark); }
 .auth-footer { margin-top: 24px; padding-top: 20px; border-top: 1px solid #edf1f2; color: var(--muted); font-size: 13px; text-align: center; }
 .auth-footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--accent-dark); font-weight: 700; text-decoration: none; }

@@ -3,6 +3,7 @@ import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signOutAction } from '@/app/auth/actions'
+import { AuthSubmitButton } from '@/components/ui/submit-button'
 
 type SearchParams = { required?: string | string[]; reason?: string | string[] }
 function first(value: string | string[] | undefined): string | undefined {
@@ -27,7 +28,7 @@ export default async function AccessDeniedPage({ searchParams }: { searchParams:
     <AuthShell label="Access restricted" title="This area is not available." description={message} footer={<Link href="/">Return to home</Link>}>
       <div className="form-stack">
         <Link className="secondary-button" href="/login">Switch account</Link>
-        <form action={signOutAction}><button className="primary-button" type="submit">Sign out</button></form>
+        <form action={signOutAction}><AuthSubmitButton pendingText="Signing out…">Sign out</AuthSubmitButton></form>
       </div>
     </AuthShell>
   )

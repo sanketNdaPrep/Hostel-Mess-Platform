@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signUpAction } from '@/app/auth/actions'
+import { AuthSubmitButton } from '@/components/ui/submit-button'
 
 type SearchParams = { error?: string | string[] }
 function first(value: string | string[] | undefined): string | undefined {
@@ -53,7 +54,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           </select>
           <p className="form-hint">Owner sign-ups begin with student-level access. A trusted administrator must verify and promote an owner account before the owner dashboard is available.</p>
         </div>
-        <button className="primary-button" type="submit">Create account</button>
+        <AuthSubmitButton pendingText="Creating your account…">Create account</AuthSubmitButton>
       </form>
     </AuthShell>
   )

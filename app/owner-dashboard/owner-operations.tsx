@@ -15,6 +15,7 @@ import { MobileBottomNav, type BottomNavItem } from '@/components/shell/mobile-b
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { MessSetupPanel, type MessSetupData } from '@/components/owner/mess-setup-panel'
 import { getListingState, LISTING_STATE_COPY } from '@/lib/owner/listing-status'
 
@@ -259,7 +260,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <InstallAppButton />
-            <form action={signOutAction}><Button type="submit" variant="outline" size="sm">Sign out</Button></form>
+            <form action={signOutAction}><SubmitButton variant="outline" size="sm" pendingText="Signing out…">Sign out</SubmitButton></form>
           </div>
         </div>
       </header>

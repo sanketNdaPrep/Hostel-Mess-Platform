@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
-import { ArrowLeft, Store } from 'lucide-react'
+import { ArrowLeft, LoaderCircle, Store } from 'lucide-react'
 import { becomeMessOwner } from '@/app/apply-owner/actions'
 import type { OwnerApplicationInput } from '@/app/apply-owner/schema'
 import { Button } from '@/components/ui/button'
@@ -93,6 +93,7 @@ export function OwnerApplicationForm() {
           ) : null}
 
           <Button type="submit" disabled={isPending} className="min-h-12 w-full">
+            {isPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
             {isPending ? 'Creating your mess…' : 'Create my mess'}
           </Button>
         </form>

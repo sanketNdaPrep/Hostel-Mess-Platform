@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signInAction } from '@/app/auth/actions'
+import { AuthSubmitButton } from '@/components/ui/submit-button'
 
 type SearchParams = { error?: string | string[]; notice?: string | string[] }
 function first(value: string | string[] | undefined): string | undefined {
@@ -46,7 +47,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label htmlFor="password">Password</label>
           <input id="password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
         </div>
-        <button className="primary-button" type="submit">Log in</button>
+        <AuthSubmitButton pendingText="Logging in…">Log in</AuthSubmitButton>
       </form>
       <p className="auth-extra">Your dashboard is selected automatically from the trusted role stored on your profile.</p>
     </AuthShell>
