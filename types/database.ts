@@ -200,6 +200,42 @@ export type Database = {
           },
         ]
       }
+      mess_dish_photos: {
+        Row: {
+          created_at: string
+          dish_key: string
+          dish_name: string
+          id: string
+          image_path: string
+          mess_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dish_key: string
+          dish_name: string
+          id?: string
+          image_path: string
+          mess_id: string
+        }
+        Update: {
+          created_at?: string
+          dish_key?: string
+          dish_name?: string
+          id?: string
+          image_path?: string
+          mess_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mess_dish_photos_mess_id_fkey"
+            columns: ["mess_id"]
+            isOneToOne: false
+            referencedRelation: "messes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mess_meal_settings: {
         Row: {
           available_days: number[]
@@ -238,6 +274,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "mess_meal_settings_mess_id_fkey"
+            columns: ["mess_id"]
+            isOneToOne: false
+            referencedRelation: "messes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mess_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          id: string
+          kind: string
+          mess_id: string
+          sort_order: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          mess_id: string
+          sort_order?: number
+          storage_path: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          mess_id?: string
+          sort_order?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mess_photos_mess_id_fkey"
             columns: ["mess_id"]
             isOneToOne: false
             referencedRelation: "messes"
@@ -360,6 +435,7 @@ export type Database = {
           owner_id: string
           phone_number: string | null
           postal_code: string | null
+          pricing_note: string | null
           qr_code_url: string | null
           state: string | null
           status: string | null
@@ -385,6 +461,7 @@ export type Database = {
           owner_id: string
           phone_number?: string | null
           postal_code?: string | null
+          pricing_note?: string | null
           qr_code_url?: string | null
           state?: string | null
           status?: string | null
@@ -409,6 +486,7 @@ export type Database = {
           owner_id?: string
           phone_number?: string | null
           postal_code?: string | null
+          pricing_note?: string | null
           qr_code_url?: string | null
           state?: string | null
           status?: string | null

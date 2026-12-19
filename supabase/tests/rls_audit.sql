@@ -144,7 +144,7 @@ begin
   perform pg_temp.chk('anon table-level SELECT only on public listing tables',
     pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
       where n.nspname='public' and c.relkind in ('r','p') and has_table_privilege('anon', c.oid, 'select')
-        and c.relname not in ('mess_plans','mess_meal_settings','mess_weekly_menu')$q$), 'rows=0');
+        and c.relname not in ('mess_plans','mess_meal_settings','mess_weekly_menu','mess_photos','mess_dish_photos')$q$), 'rows=0');
   perform pg_temp.chk('anon cannot read mess payment/contact columns',
     pg_temp.probe($q$select 1 from unnest(array['upi_id','phone_number','contact_phone','qr_code_url']) c
       where has_column_privilege('anon', 'public.messes', c, 'select')$q$), 'rows=0');
@@ -152,7 +152,7 @@ begin
     pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
       cross join unnest(array['delete','truncate','references','trigger']) p(priv)
       where n.nspname='public' and c.relkind in ('r','p') and has_table_privilege('authenticated', c.oid, p.priv)
-        and c.relname not in ('mess_weekly_menu','push_subscriptions')$q$), 'rows=0');
+        and c.relname not in ('mess_weekly_menu','push_subscriptions','mess_photos','mess_dish_photos')$q$), 'rows=0');
   perform pg_temp.chk('ledger tables are not writable by API roles',
     pg_temp.probe($q$select 1 from information_schema.column_privileges
       where table_schema='public' and table_name in ('meal_ledger','meal_ledger_events')
@@ -217,7 +217,7 @@ begin
     pg_temp.probe($q$select 1 from storage.buckets where id='mess-payment-qr'
       and (file_size_limit is null or allowed_mime_types is null)$q$), 'rows=0');
   perform pg_temp.chk('no other public bucket exists',
-    pg_temp.probe($q$select 1 from storage.buckets where public and id <> 'mess-payment-qr'$q$), 'rows=0');
+    pg_temp.probe($q$select 1 from storage.buckets where public and id not in ('mess-payment-qr', 'mess-photos')$q$), 'rows=0');
 
   -- ----------------------------------------------------------- A. signed out
   perform pg_temp.anon();
@@ -583,6 +583,105 @@ begin
   update public.messes set status = 'pending' where id = v_nm;
   update public.messes set name = name where id = v_nm;
   perform pg_temp.chk('a pending mess with no gaps is approved by the next change', pg_temp.probe(format('select 1 from public.messes where id = %L and status = ''approved''', v_nm)), 'rows=1');
+
+
+  -- ------------------------------------------------ mess pictures: bucket, gallery, dish library, pricing note
+  perform pg_temp.su();
+  perform pg_temp.chk('mess-photos bucket is public, 3 MB, jpeg/png/webp only',
+    pg_temp.val($q$(select public and file_size_limit = 3145728 and cardinality(allowed_mime_types) = 3
+      and allowed_mime_types @> array['image/jpeg','image/png','image/webp'] from storage.buckets where id = 'mess-photos')$q$), 'true');
+  perform pg_temp.chk('picture limit trigger function is not callable by API roles',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and p.proname='enforce_mess_picture_limit'
+        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))$q$), 'rows=0');
+  perform pg_temp.chk('picture tables: visitors have no write privileges',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and table_name in ('mess_photos','mess_dish_photos') and grantee='anon'
+        and privilege_type in ('INSERT','UPDATE')$q$), 'rows=0');
+  perform pg_temp.chk('picture tables: owners cannot change id, mess_id or created_at after insert',
+    pg_temp.probe($q$select 1 from information_schema.column_privileges
+      where table_schema='public' and table_name in ('mess_photos','mess_dish_photos') and grantee='authenticated'
+        and privilege_type='UPDATE' and column_name in ('id','mess_id','created_at')$q$), 'rows=0');
+  perform pg_temp.chk('owner storage policies exist for insert, select and delete',
+    pg_temp.val($q$(select count(*) from pg_policies where schemaname='storage' and tablename='objects'
+      and policyname in ('mess_photos_owner_insert','mess_photos_owner_select','mess_photos_owner_delete'))$q$), '3');
+
+  insert into public.mess_photos (mess_id, kind, storage_path)
+    values (v_mess_a, 'kitchen', v_mess_a::text || '/gallery/audit-a.webp'),
+           (v_mess_b, 'kitchen', v_mess_b::text || '/gallery/audit-b.webp');
+  insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path)
+    values (v_mess_a, 'Chole Bhature', 'chole bhature', v_mess_a::text || '/dishes/audit-a.webp'),
+           (v_mess_b, 'Chole Bhature', 'chole bhature', v_mess_b::text || '/dishes/audit-b.webp');
+  insert into storage.objects (bucket_id, name) values ('mess-photos', v_mess_b::text || '/gallery/audit-b.webp');
+
+  -- visitors
+  perform pg_temp.anon();
+  perform pg_temp.chk('anon reads gallery of approved messes', pg_temp.probe(format('select 1 from public.mess_photos where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('anon reads dish library of approved messes', pg_temp.probe(format('select 1 from public.mess_dish_photos where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('anon reads pricing_note', pg_temp.probe('select pricing_note from public.messes'), 'OK');
+  perform pg_temp.chk('anon cannot insert gallery photo', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) values (%L, %L)', v_mess_a, v_mess_a::text || '/gallery/anon.webp')), 'ERR42501');
+  perform pg_temp.chk('anon cannot insert dish photo', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''x'', ''x'', %L)', v_mess_a, v_mess_a::text || '/dishes/anon.webp')), 'ERR42501');
+  perform pg_temp.chk('anon cannot delete gallery photos', pg_temp.dml('delete from public.mess_photos'), 'DENY');
+  perform pg_temp.chk('anon cannot delete dish photos', pg_temp.dml('delete from public.mess_dish_photos'), 'DENY');
+  perform pg_temp.chk('anon cannot update pricing_note', pg_temp.dml('update public.messes set pricing_note = ''x'''), 'ERR42501');
+  perform pg_temp.chk('anon cannot upload to mess-photos', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-photos'', %L)', v_mess_a::text || '/gallery/anon.webp')), 'ERR42501');
+
+  -- a student
+  perform pg_temp.act(v_stu_a);
+  perform pg_temp.chk('student reads gallery', pg_temp.probe(format('select 1 from public.mess_photos where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('student reads dish library', pg_temp.probe(format('select 1 from public.mess_dish_photos where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('student cannot insert gallery photo', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) values (%L, %L)', v_mess_a, v_mess_a::text || '/gallery/student.webp')), 'ERR42501');
+  perform pg_temp.chk('student cannot insert dish photo', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''x'', ''x'', %L)', v_mess_a, v_mess_a::text || '/dishes/student.webp')), 'ERR42501');
+  perform pg_temp.chk('student cannot edit gallery caption', pg_temp.dml(format('update public.mess_photos set caption = ''x'' where mess_id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot edit dish name', pg_temp.dml(format('update public.mess_dish_photos set dish_name = ''x'' where mess_id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot delete gallery photos', pg_temp.dml(format('delete from public.mess_photos where mess_id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot delete dish photos', pg_temp.dml(format('delete from public.mess_dish_photos where mess_id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot edit pricing_note', pg_temp.dml(format('update public.messes set pricing_note = ''x'' where id = %L', v_mess_a)), 'DENY');
+  perform pg_temp.chk('student cannot upload to mess-photos', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-photos'', %L)', v_mess_a::text || '/gallery/student.webp')), 'ERR42501');
+  perform pg_temp.chk('student cannot list mess-photos files', pg_temp.probe(format('select 1 from storage.objects where bucket_id = ''mess-photos'' and name like %L', v_mess_b::text || '/%')), 'rows=0');
+
+  -- owner A
+  perform pg_temp.act(v_own_a);
+  perform pg_temp.chk('owner adds a gallery photo to own mess', pg_temp.dml(format('insert into public.mess_photos (mess_id, kind, storage_path, caption) values (%L, ''dining'', %L, ''Dining hall'')', v_mess_a, v_mess_a::text || '/gallery/owner.webp')), 'rows=1');
+  perform pg_temp.chk('owner cannot add gallery photo to other mess', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) values (%L, %L)', v_mess_b, v_mess_b::text || '/gallery/owner.webp')), 'ERR42501');
+  perform pg_temp.chk('gallery path must sit in the mess own folder', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) values (%L, %L)', v_mess_a, v_mess_b::text || '/gallery/steal.webp')), 'ERR 23514');
+  perform pg_temp.chk('gallery path cannot climb folders', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) values (%L, %L)', v_mess_a, v_mess_a::text || '/gallery/..')), 'ERR 23514');
+  perform pg_temp.chk('gallery path must be inside gallery folder', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) values (%L, %L)', v_mess_a, v_mess_a::text || '/dishes/wrong.webp')), 'ERR 23514');
+  perform pg_temp.chk('gallery kind is restricted', pg_temp.dml(format('insert into public.mess_photos (mess_id, kind, storage_path) values (%L, ''bad'', %L)', v_mess_a, v_mess_a::text || '/gallery/kind.webp')), 'ERR 23514');
+  perform pg_temp.chk('gallery caption length is capped', pg_temp.dml(format('update public.mess_photos set caption = repeat(''x'', 121) where mess_id = %L', v_mess_a)), 'ERR 23514');
+  perform pg_temp.chk('owner edits own gallery caption', pg_temp.dml(format('update public.mess_photos set caption = ''Kitchen'' where mess_id = %L', v_mess_a)), 'ROWS>0');
+  perform pg_temp.chk('owner cannot repoint a gallery photo', pg_temp.dml(format('update public.mess_photos set storage_path = %L where mess_id = %L', v_mess_a::text || '/gallery/other.webp', v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot move a gallery photo to another mess', pg_temp.dml(format('update public.mess_photos set mess_id = %L where mess_id = %L', v_mess_b, v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot edit other gallery', pg_temp.dml(format('update public.mess_photos set caption = ''x'' where mess_id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner cannot delete other gallery', pg_temp.dml(format('delete from public.mess_photos where mess_id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner deletes own gallery photo', pg_temp.dml(format('delete from public.mess_photos where storage_path = %L', v_mess_a::text || '/gallery/owner.webp')), 'rows=1');
+
+  perform pg_temp.chk('owner adds a dish picture to own mess', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''Paneer Tikka'', ''paneer tikka'', %L)', v_mess_a, v_mess_a::text || '/dishes/paneer.webp')), 'rows=1');
+  perform pg_temp.chk('one picture per dish name', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''Paneer  Tikka!'', ''paneer tikka'', %L)', v_mess_a, v_mess_a::text || '/dishes/paneer2.webp')), 'ERR 23505');
+  perform pg_temp.chk('owner cannot add dish picture to other mess', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''Dal'', ''dal'', %L)', v_mess_b, v_mess_b::text || '/dishes/dal.webp')), 'ERR42501');
+  perform pg_temp.chk('dish path must sit in the mess own folder', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''Dal'', ''dal'', %L)', v_mess_a, v_mess_b::text || '/dishes/steal.webp')), 'ERR 23514');
+  perform pg_temp.chk('dish key cannot be empty', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''Dal'', '''', %L)', v_mess_a, v_mess_a::text || '/dishes/empty.webp')), 'ERR 23514');
+  perform pg_temp.chk('dish name cannot be blank', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) values (%L, ''   '', ''x'', %L)', v_mess_a, v_mess_a::text || '/dishes/blank.webp')), 'ERR 23514');
+  perform pg_temp.chk('owner renames own dish picture', pg_temp.dml(format('update public.mess_dish_photos set dish_name = ''Paneer Tikka Masala'', dish_key = ''paneer tikka masala'' where image_path = %L', v_mess_a::text || '/dishes/paneer.webp')), 'rows=1');
+  perform pg_temp.chk('owner cannot move a dish picture to another mess', pg_temp.dml(format('update public.mess_dish_photos set mess_id = %L where mess_id = %L', v_mess_b, v_mess_a)), 'ERR42501');
+  perform pg_temp.chk('owner cannot edit other dish library', pg_temp.dml(format('update public.mess_dish_photos set dish_name = ''x'' where mess_id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner cannot delete other dish library', pg_temp.dml(format('delete from public.mess_dish_photos where mess_id = %L', v_mess_b)), 'DENY');
+  perform pg_temp.chk('owner deletes own dish picture', pg_temp.dml(format('delete from public.mess_dish_photos where image_path = %L', v_mess_a::text || '/dishes/paneer.webp')), 'rows=1');
+
+  perform pg_temp.chk('owner sets own pricing note', pg_temp.dml(format('update public.messes set pricing_note = ''Price divided by meals in the plan'' where id = %L', v_mess_a)), 'rows=1');
+  perform pg_temp.chk('pricing note length is capped', pg_temp.dml(format('update public.messes set pricing_note = repeat(''x'', 501) where id = %L', v_mess_a)), 'ERR 23514');
+  perform pg_temp.chk('owner cannot set other mess pricing note', pg_temp.dml(format('update public.messes set pricing_note = ''x'' where id = %L', v_mess_b)), 'DENY');
+
+  perform pg_temp.chk('owner uploads into own mess folder', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-photos'', %L)', v_mess_a::text || '/gallery/audit-file.webp')), 'rows=1');
+  perform pg_temp.chk('owner cannot upload into other mess folder', pg_temp.dml(format('insert into storage.objects (bucket_id, name) values (''mess-photos'', %L)', v_mess_b::text || '/gallery/evil.webp')), 'ERR42501');
+  perform pg_temp.chk('owner cannot upload outside a mess folder', pg_temp.dml('insert into storage.objects (bucket_id, name) values (''mess-photos'', ''loose.webp'')'), 'ERR42501');
+  perform pg_temp.chk('owner lists own mess files', pg_temp.probe(format('select 1 from storage.objects where bucket_id = ''mess-photos'' and name like %L', v_mess_a::text || '/%')), 'ROWS>0');
+  perform pg_temp.chk('owner cannot list other mess files', pg_temp.probe(format('select 1 from storage.objects where bucket_id = ''mess-photos'' and name like %L', v_mess_b::text || '/%')), 'rows=0');
+
+  -- per-mess limits (superuser still fires the trigger)
+  perform pg_temp.su();
+  perform pg_temp.chk('gallery is limited to 10 photos per mess', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) select %L, %L || ''/gallery/limit-'' || g || ''.webp'' from generate_series(1, 20) g', v_mess_a, v_mess_a::text)), 'ERR P0001');
+  perform pg_temp.chk('dish library is limited to 200 pictures per mess', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) select %L, ''d'' || g, ''d'' || g, %L || ''/dishes/limit-'' || g || ''.webp'' from generate_series(1, 250) g', v_mess_a, v_mess_a::text)), 'ERR P0001');
 
   perform pg_temp.su();
   raise exception E'RLS_AUDIT total=% failed=%\n%',
