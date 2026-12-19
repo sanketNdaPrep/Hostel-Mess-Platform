@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { isPasswordBreached } from '@/lib/auth/password-policy'
+import { timed } from '@/lib/monitoring/timing'
 
 type AccountIntent = 'student' | 'mess_owner'
 type ServerClient = Awaited<ReturnType<typeof createClient>>
@@ -17,8 +18,8 @@ function isValidEmail(value: string): boolean {
 }
 
 async function redirectForUser(supabase: ServerClient, userId: string, signupIntent?: AccountIntent): Promise<never> {
-  const { data: profile, error } = await supabase
-    .from('profiles').select('role').eq('id', userId).maybeSingle()
+  const { data: profile, error } = await timed('auth.profile_role', () =>
+    supabase.from('profiles').select('role').eq('id', userId).maybeSingle())
   const role = (profile as { role: string | null } | null)?.role
 
   if (error || !role) redirect('/access-denied?reason=profile')
@@ -36,7 +37,7 @@ export async function signInAction(formData: FormData): Promise<void> {
   if (!email || !password || !isValidEmail(email)) redirect('/login?error=missing_fields')
 
   const supabase = await createClient()
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await timed('auth.sign_in', () => supabase.auth.signInWithPassword({ email, password }))
   if (error || !data.user) redirect('/login?error=invalid_credentials')
 
   const user = data.user
@@ -58,7 +59,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
     redirect('/register?error=invalid_fields')
   }
   if (password.length < 8) redirect('/register?error=weak_password')
-  if (await isPasswordBreached(password)) redirect('/register?error=breached_password')
+  if (await timed('auth.breach_check', () => isPasswordBreached(password))) redirect('/register?error=breached_password')
 
   const requestHeaders = await headers()
   const origin = process.env.NEXT_PUBLIC_SITE_URL || requestHeaders.get('origin')
@@ -72,7 +73,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
   }
 
   const supabase = await createClient()
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await timed('auth.sign_up', () => supabase.auth.signUp({
     email,
     password,
     options: {
@@ -83,7 +84,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
         signup_intent: accountType,
       },
     },
-  })
+  }))
   if (error) redirect('/register?error=signup_failed')
   if (!data.session || !data.user) redirect('/login?notice=check_email')
 

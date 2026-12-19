@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { timed } from '@/lib/monitoring/timing'
 
 export type AppRole = 'student' | 'mess_owner' | 'admin'
 export type SessionUser = { id: string }
@@ -17,21 +18,18 @@ export const requireRole = cache(async function requireRole(requiredRole: AppRol
   let userId: string | null = null
 
   if (requiredRole === 'admin') {
-    const { data: { user }, error } = await supabase.auth.getUser()
+    const { data: { user }, error } = await timed('guard.get_user', () => supabase.auth.getUser())
     userId = error ? null : user?.id ?? null
   } else {
-    const { data, error } = await supabase.auth.getClaims()
+    const { data, error } = await timed('guard.get_claims', () => supabase.auth.getClaims())
     const sub = error ? null : data?.claims.sub
     userId = typeof sub === 'string' && sub.length > 0 ? sub : null
   }
 
   if (!userId) redirect('/login?error=session_required')
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', userId)
-    .maybeSingle()
+  const { data: profile, error: profileError } = await timed('guard.profile_role', () =>
+    supabase.from('profiles').select('role').eq('id', userId).maybeSingle())
 
   if (profileError || profile?.role !== requiredRole) {
     redirect('/access-denied?required=' + requiredRole)

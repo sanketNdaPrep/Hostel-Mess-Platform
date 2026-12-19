@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/types/database'
+import { timed } from '@/lib/monitoring/timing'
 
 export async function proxy(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -57,7 +58,7 @@ export async function proxy(request: NextRequest) {
   // getClaims() refreshes a nearly expired token and writes the new cookies onto the response.
   // Server Components cannot set cookies, so a route that checks the session but is missing from
   // the matcher can burn a rotated refresh token and sign the user out.
-  await supabase.auth.getClaims()
+  await timed('proxy.get_claims', () => supabase.auth.getClaims())
   return response
 }
 
