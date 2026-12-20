@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration'
 import { PageTransition } from '@/components/PageTransition'
 import { SiteHeader } from '@/components/shell/site-header'
-import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl } from '@/lib/site'
+import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl, resolveGoogleVerification } from '@/lib/site'
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     title: SITE_NAME + ': meals, made easier',
     description: SITE_DESCRIPTION,
   },
+  verification: { google: resolveGoogleVerification(process.env.GOOGLE_SITE_VERIFICATION) },
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,

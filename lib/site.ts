@@ -49,3 +49,13 @@ export function getSiteUrl(): string {
     VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
   })
 }
+
+/**
+ * Google Search Console "HTML tag" verification code (the `content` value of the meta tag), or undefined.
+ * It is public by design, but it comes from an environment variable so it can be changed without a code edit.
+ * Only letters, digits, `-` and `_` are accepted, so a bad value can never break the page head.
+ */
+export function resolveGoogleVerification(value: string | undefined): string | undefined {
+  const trimmed = value?.trim()
+  return trimmed && /^[A-Za-z0-9_-]{10,100}$/.test(trimmed) ? trimmed : undefined
+}

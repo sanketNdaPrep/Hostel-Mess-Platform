@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PUBLIC_PATHS, resolveSiteUrl } from '../site'
+import { PUBLIC_PATHS, resolveSiteUrl, resolveGoogleVerification } from '../site'
 
 describe('resolveSiteUrl', () => {
   it('prefers NEXT_PUBLIC_SITE_URL and drops any path or trailing slash', () => {
@@ -28,5 +28,18 @@ describe('resolveSiteUrl', () => {
 describe('PUBLIC_PATHS', () => {
   it('lists only pages that work without signing in', () => {
     expect([...PUBLIC_PATHS]).toEqual(['/', '/login', '/register'])
+  })
+})
+
+describe('resolveGoogleVerification', () => {
+  it('returns a valid Search Console code, trimmed', () => {
+    expect(resolveGoogleVerification('  abcDEF123_-xyzABC456  ')).toBe('abcDEF123_-xyzABC456')
+  })
+
+  it('ignores a missing, empty, too short or unsafe value', () => {
+    expect(resolveGoogleVerification(undefined)).toBeUndefined()
+    expect(resolveGoogleVerification('   ')).toBeUndefined()
+    expect(resolveGoogleVerification('short')).toBeUndefined()
+    expect(resolveGoogleVerification('abc"><script>alert(1)</script>')).toBeUndefined()
   })
 })
