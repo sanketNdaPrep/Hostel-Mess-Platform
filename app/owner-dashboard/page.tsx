@@ -11,9 +11,11 @@ import { requireRole } from '@/utils/supabase/require-role'
 import { getIstDateTime, type IstDateTime } from '@/lib/ledger/ist'
 import { parseListingGaps } from '@/lib/owner/listing-status'
 import type { MessSetupData } from '@/components/owner/mess-setup-panel'
+import type { MediaMealType, MessMediaData } from '@/components/owner/mess-media-types'
+import { messPhotoPublicUrl } from '@/lib/menu/storage-paths'
 import type { Database, Tables } from '@/types/database'
 
-type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status' | 'upi_id' | 'phone_number' | 'qr_code_url' | 'latitude' | 'longitude' | 'postal_code' | 'food_type' | 'description'>
+type OwnedMess = Pick<Tables<'messes'>, 'id' | 'name' | 'address_line' | 'location' | 'city' | 'state' | 'status' | 'upi_id' | 'phone_number' | 'qr_code_url' | 'latitude' | 'longitude' | 'postal_code' | 'food_type' | 'description' | 'cover_image_url' | 'pricing_note'>
 type ActiveSubscription = Pick<Tables<'subscriptions'>, 'id' | 'student_id' | 'plan_name'>
 type PendingSubscription = Pick<Tables<'subscriptions'>, 'id' | 'student_id' | 'plan_id' | 'plan_name' | 'created_at' | 'price_minor' | 'currency_code'>
 type PendingPayment = { id: string; studentId: string; planId: string | null; studentName: string; planName: string; requestedAt: string; priceMinor: number | null; currencyCode: string | null }
@@ -278,6 +280,49 @@ async function buildMessSetup(
   }
 }
 
+function isMealType(value: string): value is MediaMealType {
+  return value === 'breakfast' || value === 'lunch' || value === 'dinner'
+}
+
+async function buildMessMedia(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  mess: OwnedMess
+): Promise<MessMediaData> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const [galleryResult, dishResult, menuResult] = await Promise.all([
+    supabase.from('mess_photos').select('id, kind, caption, storage_path')
+      .eq('mess_id', mess.id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+    supabase.from('mess_dish_photos').select('id, dish_name, dish_key, image_path')
+      .eq('mess_id', mess.id).order('dish_name', { ascending: true }),
+    supabase.from('mess_weekly_menu').select('day_of_week, meal_type, menu_items').eq('mess_id', mess.id),
+  ])
+  const gallery: MessMediaData['gallery'] = []
+  for (const photo of galleryResult.data ?? []) {
+    const url = messPhotoPublicUrl(supabaseUrl, photo.storage_path)
+    if (url) gallery.push({ id: photo.id, kind: photo.kind, caption: photo.caption, url })
+  }
+  const dishes: MessMediaData['dishes'] = []
+  for (const dish of dishResult.data ?? []) {
+    const url = messPhotoPublicUrl(supabaseUrl, dish.image_path)
+    if (url) dishes.push({ id: dish.id, name: dish.dish_name, key: dish.dish_key, url })
+  }
+  const menu: MessMediaData['menu'] = []
+  for (const row of menuResult.data ?? []) {
+    if (isMealType(row.meal_type) && row.menu_items.length > 0) {
+      menu.push({ day: row.day_of_week, meal: row.meal_type, items: row.menu_items })
+    }
+  }
+  return {
+    messId: mess.id,
+    messName: mess.name,
+    coverUrl: mess.cover_image_url,
+    pricingNote: mess.pricing_note ?? '',
+    gallery,
+    dishes,
+    menu,
+  }
+}
+
 export const metadata: Metadata = { title: 'Owner dashboard', ...PRIVATE_PAGE_METADATA }
 
 export default async function OwnerDashboardPage() {
@@ -287,7 +332,7 @@ export default async function OwnerDashboardPage() {
   const [profileResult, messesResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase.from('messes')
-      .select('id, name, address_line, location, city, state, status, upi_id, phone_number, qr_code_url, latitude, longitude, postal_code, food_type, description')
+      .select('id, name, address_line, location, city, state, status, upi_id, phone_number, qr_code_url, latitude, longitude, postal_code, food_type, description, cover_image_url, pricing_note')
       .eq('owner_id', user.id).order('created_at', { ascending: false }),
   ])
   const profile = profileResult.data as OwnerProfile | null
@@ -295,9 +340,10 @@ export default async function OwnerDashboardPage() {
     return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={[]} loadError />
   }
   const ownedMesses = (messesResult.data ?? []) as OwnedMess[]
-  const [messes, setups] = await Promise.all([
+  const [messes, setups, media] = await Promise.all([
     Promise.all(ownedMesses.map((mess) => buildMessCard(supabase, mess, now))),
     Promise.all(ownedMesses.map((mess) => buildMessSetup(supabase, mess))),
+    Promise.all(ownedMesses.map((mess) => buildMessMedia(supabase, mess))),
   ])
-  return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={messes} setups={setups} />
+  return <OwnerOperationsDashboard ownerId={user.id} ownerName={profile?.full_name ?? null} messes={messes} setups={setups} media={media} />
 }

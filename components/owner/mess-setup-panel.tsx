@@ -1,19 +1,17 @@
 'use client'
 
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
 import { CheckCircle2, Circle, EyeOff, Plus, Rocket, Save } from 'lucide-react'
 import {
   addMessPlan,
   saveMealSetting,
   saveMessDetails,
   setMessPlanActive,
-  type SetupActionResult,
 } from '@/app/owner-dashboard/setup-actions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Feedback, Section, selectClass, useActionForm as useSetupForm } from '@/components/owner/setup-shared'
 import {
   LISTING_GAP_KEYS,
   LISTING_GAP_LABELS,
@@ -72,9 +70,6 @@ const DAYS = [
   { value: 7, label: 'Sun' },
 ]
 
-const selectClass =
-  'flex h-11 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20'
-
 function hhmm(value: string | null, fallback: string): string {
   return value ? value.slice(0, 5) : fallback
 }
@@ -86,56 +81,6 @@ function inr(priceMinor: number): string {
 function dayLabels(days: number[]): string {
   if (days.length === 7) return 'Every day'
   return DAYS.filter((d) => days.includes(d.value)).map((d) => d.label).join(', ')
-}
-
-function Feedback({ result }: { result: SetupActionResult | null }) {
-  if (!result) return null
-  return (
-    <p
-      role={result.success ? 'status' : 'alert'}
-      className={result.success ? 'rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700' : 'rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700'}
-    >
-      {result.message}
-    </p>
-  )
-}
-
-function useSetupForm(action: (formData: FormData) => Promise<SetupActionResult>) {
-  const router = useRouter()
-  const [saving, setSaving] = useState(false)
-  const [result, setResult] = useState<SetupActionResult | null>(null)
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    setSaving(true)
-    setResult(null)
-    try {
-      const response = await action(new FormData(form))
-      setResult(response)
-      if (response.success) router.refresh()
-    } catch {
-      setResult({ success: false, message: 'Something went wrong. Please try again.' })
-    } finally {
-      setSaving(false)
-    }
-  }
-  return { saving, result, submit }
-}
-
-function Section({ title, hint, open, children }: { title: string; hint: string; open: boolean; children: ReactNode }) {
-  return (
-    <details open={open} className="group rounded-xl border border-slate-200 bg-white">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
-        <span>
-          <span className="block text-sm font-bold text-slate-900">{title}</span>
-          <span className="block text-xs text-slate-500">{hint}</span>
-        </span>
-        <Plus className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-45" aria-hidden="true" />
-      </summary>
-      <div className="border-t border-slate-100 px-4 py-4">{children}</div>
-    </details>
-  )
 }
 
 function DetailsForm({ setup }: { setup: MessSetupData }) {

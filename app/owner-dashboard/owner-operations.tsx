@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { listItemExit } from '@/lib/motion'
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Settings2, Utensils, UtensilsCrossed, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Images, Settings2, Utensils, UtensilsCrossed, Users, Wallet } from 'lucide-react'
 import { signOutAction } from '@/app/auth/actions'
 import { activateSubscription, markMealNotServedForDashboard, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
 import { MessPaymentSettingsForm } from '@/app/owner-dashboard/payment-settings-form'
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { MessSetupPanel, type MessSetupData } from '@/components/owner/mess-setup-panel'
+import { MessMediaPanel, type MessMediaData } from '@/components/owner/mess-media-panel'
 import { getListingState, LISTING_STATE_COPY } from '@/lib/owner/listing-status'
 
 export type OwnerStudentStatus = 'scheduled' | 'paused' | 'served' | 'not_served' | 'disputed' | 'credited'
@@ -67,7 +68,7 @@ export type OwnerMessCard = {
   latitude: number | null
   longitude: number | null
 }
-type OwnerOperationsProps = { ownerId: string; ownerName: string | null; messes: OwnerMessCard[]; setups?: MessSetupData[]; loadError?: boolean }
+type OwnerOperationsProps = { ownerId: string; ownerName: string | null; messes: OwnerMessCard[]; setups?: MessSetupData[]; media?: MessMediaData[]; loadError?: boolean }
 
 function statusLabel(status: OwnerStudentStatus): string {
   if (status === 'paused') return 'Student paused'
@@ -85,17 +86,19 @@ function statusVariant(status: OwnerStudentStatus): 'success' | 'danger' | 'mute
   return 'outline'
 }
 
-export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = [], loadError = false }: OwnerOperationsProps) {
+export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = [], media = [], loadError = false }: OwnerOperationsProps) {
   const hasSetup = setups.length > 0
+  const hasMedia = media.length > 0
   const hasMesses = messes.length > 0
   const pendingTotal = messes.reduce((sum, mess) => sum + mess.pendingPayments.length, 0)
   // Only link to sections that are actually on the page. Payments move to the top while students are waiting.
   const navItems = useMemo<BottomNavItem[]>(() => {
     const setup: BottomNavItem[] = hasSetup ? [{ id: 'setup', label: 'Setup', icon: Settings2 }] : []
+    const menu: BottomNavItem[] = hasMedia ? [{ id: 'menu', label: 'Menu', icon: Images }] : []
     const payments: BottomNavItem[] = hasMesses ? [{ id: 'payments', label: 'Payments', icon: Wallet, badge: pendingTotal }] : []
     const service: BottomNavItem[] = hasMesses ? [{ id: 'service', label: 'Service', icon: UtensilsCrossed }] : []
-    return pendingTotal > 0 ? [...payments, ...setup, ...service] : [...setup, ...payments, ...service]
-  }, [hasSetup, hasMesses, pendingTotal])
+    return pendingTotal > 0 ? [...payments, ...setup, ...menu, ...service] : [...setup, ...menu, ...payments, ...service]
+  }, [hasSetup, hasMedia, hasMesses, pendingTotal])
   const shouldReduceMotion = useReducedMotion() !== false
   const router = useRouter()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
@@ -335,6 +338,19 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {setups.map((setup) => <MessSetupPanel key={setup.messId} setup={setup} />)}
+            </div>
+          </section>
+        ) : null}
+
+        {media.length > 0 ? (
+          <section id="menu" data-nav-section aria-labelledby="mess-menu-heading" className="mb-8">
+            <div className="mb-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Show students</p>
+              <h2 id="mess-menu-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pictures and menu</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Add a cover picture, kitchen photos, your weekly menu and a picture for each dish. All of it is optional: a dish without a picture simply shows its name.</p>
+            </div>
+            <div className="grid gap-5 xl:grid-cols-2">
+              {media.map((entry) => <MessMediaPanel key={entry.messId} media={entry} />)}
             </div>
           </section>
         ) : null}
