@@ -1,12 +1,13 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, Leaf, MapPin, ShieldCheck, Star, Utensils } from 'lucide-react'
 import { MessCheckoutDialog } from '@/components/discovery/mess-checkout-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { foodBadgeVariant, foodLabel, formatInr } from '@/lib/discovery/format'
 import { canOptimizeImage } from '@/lib/discovery/images'
@@ -19,6 +20,7 @@ export function MessCard({ mess }: { mess: DiscoveryMess }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   // A new key remounts the dialog so each opening starts with a clean plan choice and no old result.
   const [checkoutKey, setCheckoutKey] = useState(0)
+  const detailHref = '/student-dashboard/mess/' + mess.id
   const place = [mess.location, mess.city, mess.state]
     .filter((part): part is string => Boolean(part && part.trim()))
     .join(', ')
@@ -36,7 +38,7 @@ export function MessCard({ mess }: { mess: DiscoveryMess }) {
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
       <Card className="group h-full overflow-hidden border-slate-200/80 bg-white transition-shadow duration-200 hover:shadow-xl hover:shadow-slate-900/5 motion-preset-fade motion-duration-200">
-        <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-emerald-100 via-teal-50 to-slate-100">
+        <Link href={detailHref} aria-label={'View menu and details of ' + mess.name} tabIndex={-1} className="relative block aspect-[16/9] overflow-hidden bg-gradient-to-br from-emerald-100 via-teal-50 to-slate-100">
           {mess.coverImageUrl ? (
             <Image
               src={mess.coverImageUrl}
@@ -69,12 +71,14 @@ export function MessCard({ mess }: { mess: DiscoveryMess }) {
               </Badge>
             </div>
           ) : null}
-        </div>
+        </Link>
 
         <div className="space-y-4 p-5 sm:p-6">
           <div className="space-y-2">
             <h2 className="line-clamp-1 text-lg font-bold tracking-tight text-slate-900">
-              {mess.name}
+              <Link href={detailHref} className="no-underline hover:underline">
+                {mess.name}
+              </Link>
             </h2>
             <p className="flex min-h-5 items-center gap-1.5 text-xs text-slate-500">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -104,15 +108,20 @@ export function MessCard({ mess }: { mess: DiscoveryMess }) {
             </div>
           </div>
 
-          {mess.plans.length > 0 ? (
-            <Button className="w-full" onClick={openCheckout}>
-              Subscribe <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          ) : (
-            <p className="rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
-              No active plans available
-            </p>
-          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Link href={detailHref} className={buttonVariants({ variant: 'outline' }) + ' no-underline'}>
+              Menu and details
+            </Link>
+            {mess.plans.length > 0 ? (
+              <Button onClick={openCheckout}>
+                Subscribe <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            ) : (
+              <p className="flex items-center justify-center rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
+                No active plans
+              </p>
+            )}
+          </div>
         </div>
       </Card>
 

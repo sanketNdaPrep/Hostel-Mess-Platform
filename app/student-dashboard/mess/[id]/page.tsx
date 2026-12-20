@@ -1,0 +1,31 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { DiscoveryHeader } from '@/components/discovery/discovery-header'
+import { MessDetailView } from '@/components/mess-detail/mess-detail-view'
+import { fetchMessDetail, parseMessId } from '@/lib/discovery/mess-detail'
+import { getIstDateTime } from '@/lib/ledger/ist'
+import { PRIVATE_PAGE_METADATA } from '@/lib/site'
+import { requireRole } from '@/utils/supabase/require-role'
+import { createClient } from '@/utils/supabase/server'
+
+export const metadata: Metadata = { title: 'Mess details', ...PRIVATE_PAGE_METADATA }
+
+export default async function MessDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole('student')
+  const { id } = await params
+  const messId = parseMessId(id)
+  if (!messId) notFound()
+
+  const supabase = await createClient()
+  const result = await fetchMessDetail(supabase, messId)
+  if (result.state === 'not-found') notFound()
+  // A failed load throws so the segment's error boundary shows a retry instead of a wrong "not found".
+  if (result.state === 'error') throw new Error('Mess details could not be loaded.')
+
+  return (
+    <div className="min-h-screen bg-background">
+      <DiscoveryHeader />
+      <MessDetailView detail={result.detail} warnings={result.warnings} now={getIstDateTime()} />
+    </div>
+  )
+}
