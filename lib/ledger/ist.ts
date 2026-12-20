@@ -42,3 +42,16 @@ export function getIstDateTime(now: Date = new Date()): IstDateTime {
 export function getIstDate(now: Date = new Date()): string {
   return getIstDateTime(now).date
 }
+
+/** Adds whole days to a `YYYY-MM-DD` calendar date (no time zone involved). */
+export function addDaysToIstDate(isoDate: string, amount: number): string {
+  const parts = isoDate.split('-').map(Number)
+  return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + amount)).toISOString().slice(0, 10)
+}
+
+/** ISO weekday of a `YYYY-MM-DD` calendar date: 1 = Monday … 7 = Sunday. */
+export function isoWeekdayOfIstDate(isoDate: string): number {
+  const parts = isoDate.split('-').map(Number)
+  const day = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay()
+  return day === 0 ? 7 : day
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getIstDate, getIstDateTime } from '@/lib/ledger/ist'
+import { addDaysToIstDate, getIstDate, getIstDateTime, isoWeekdayOfIstDate } from '@/lib/ledger/ist'
 
 describe('getIstDateTime', () => {
   it('rolls to the next IST day at 18:30:00 UTC', () => {
@@ -28,5 +28,18 @@ describe('getIstDateTime', () => {
   it('has no daylight saving shift across the year', () => {
     expect(getIstDateTime(new Date('2026-01-15T12:00:00Z')).time).toBe('17:30:00')
     expect(getIstDateTime(new Date('2026-07-15T12:00:00Z')).time).toBe('17:30:00')
+  })
+})
+
+describe('addDaysToIstDate and isoWeekdayOfIstDate', () => {
+  it('adds days across month and year ends', () => {
+    expect(addDaysToIstDate('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDaysToIstDate('2028-02-28', 1)).toBe('2028-02-29')
+    expect(addDaysToIstDate('2026-12-21', -1)).toBe('2026-12-20')
+  })
+
+  it('numbers weekdays 1 (Monday) to 7 (Sunday)', () => {
+    expect(isoWeekdayOfIstDate('2026-12-21')).toBe(1)
+    expect(isoWeekdayOfIstDate('2026-12-27')).toBe(7)
   })
 })
