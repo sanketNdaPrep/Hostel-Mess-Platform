@@ -811,6 +811,17 @@ export type Database = {
         Args: { p_plan_id: string; p_student_id: string; p_subscription_id: string }
         Returns: string
       }
+      get_owner_payment_alert_recipients: {
+        Args: { p_subscription_id: string }
+        Returns: {
+          push_subscription_id: string
+          endpoint: string
+          p256dh: string
+          auth_key: string
+          mess_name: string
+          plan_name: string
+        }[]
+      }
       reject_pending_subscription: {
         Args: { p_reason: string; p_subscription_id: string }
         Returns: string

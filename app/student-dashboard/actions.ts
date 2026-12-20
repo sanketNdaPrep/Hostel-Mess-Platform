@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
+import { browserPushSubscriptionSchema, pushEndpointSchema } from '@/lib/push/subscription-schema'
 import type { Database } from '@/types/database'
 
 const mealPauseRequestSchema = z.object({
@@ -286,15 +287,6 @@ export type PushSubscriptionActionResult =
   | { success: true }
   | { success: false; message: string }
 
-const browserPushSubscriptionSchema = z.object({
-  endpoint: z.string().url().max(2048),
-  expirationTime: z.number().finite().positive().nullable().optional(),
-  keys: z.object({
-    p256dh: z.string().min(20).max(256),
-    auth: z.string().min(8).max(128),
-  }),
-})
-
 export async function savePushSubscription(input: {
   endpoint: string
   expirationTime?: number | null
@@ -322,7 +314,7 @@ export async function savePushSubscription(input: {
 /** True only when this browser endpoint is registered to the signed-in student (RLS hides other students' rows). */
 export async function isPushSubscriptionActive(endpoint: string): Promise<boolean> {
   const user = await requireRole('student')
-  const parsed = z.string().url().max(2048).safeParse(endpoint)
+  const parsed = pushEndpointSchema.safeParse(endpoint)
   if (!parsed.success) return false
 
   const supabase = await createClient()
@@ -336,7 +328,7 @@ export async function isPushSubscriptionActive(endpoint: string): Promise<boolea
 
 export async function removePushSubscription(endpoint: string): Promise<PushSubscriptionActionResult> {
   const user = await requireRole('student')
-  const parsed = z.string().url().max(2048).safeParse(endpoint)
+  const parsed = pushEndpointSchema.safeParse(endpoint)
   if (!parsed.success) return { success: false, message: 'The browser subscription is invalid.' }
 
   const supabase = await createClient()

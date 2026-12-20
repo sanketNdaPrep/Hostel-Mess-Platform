@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { listItemExit } from '@/lib/motion'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Images, Settings2, Utensils, UtensilsCrossed, Users, Wallet } from 'lucide-react'
-import { signOutAction } from '@/app/auth/actions'
+import { OwnerSignOutForm } from '@/components/auth/sign-out-form'
+import { OwnerPushOptIn } from '@/components/owner/owner-push-opt-in'
 import { activateSubscription, markMealNotServedForDashboard, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
 import { MessPaymentSettingsForm } from '@/app/owner-dashboard/payment-settings-form'
 import { MessLocationSettingsForm } from '@/app/owner-dashboard/mess-location-settings-form'
@@ -194,6 +195,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pending Payments</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Review the student&apos;s payment request and activate access only after you verify the UPI transfer in your account.</p>
         </div>
+        <OwnerPushOptIn />
         <div className="grid gap-4 xl:grid-cols-2">
           {messes.map((mess) => (
             <Card key={mess.id} className="overflow-hidden border-slate-200/80 bg-white p-5 sm:p-6">
@@ -265,7 +267,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <InstallAppButton />
-            <form action={signOutAction}><SubmitButton variant="outline" size="sm" pendingText="Signing out…">Sign out</SubmitButton></form>
+            <OwnerSignOutForm><SubmitButton variant="outline" size="sm" pendingText="Signing out…">Sign out</SubmitButton></OwnerSignOutForm>
           </div>
         </div>
       </header>

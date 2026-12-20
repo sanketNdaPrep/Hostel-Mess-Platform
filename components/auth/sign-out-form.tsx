@@ -2,15 +2,18 @@
 
 import { useRef, type FormEvent, type ReactNode } from 'react'
 import { signOutAction } from '@/app/auth/actions'
+import { removeOwnerPushSubscription } from '@/app/owner-dashboard/push-actions'
 import { removePushSubscription } from '@/app/student-dashboard/actions'
 
+type RemoveSubscription = (endpoint: string) => Promise<unknown>
+
 /**
- * Sign-out form for students. A browser push endpoint belongs to the browser, so before the session ends
- * this removes the student's reminder subscription for this device. Otherwise the next person to use the
- * same browser would keep receiving the previous student's meal reminders.
+ * Sign-out form for students and mess owners. A browser push endpoint belongs to the browser, so before the session ends
+ * this removes the signed-in user's subscription for this device. Otherwise the next person to use the
+ * same browser would keep receiving the previous user's notifications.
  * Cleanup is best effort and never blocks signing out.
  */
-export function StudentSignOutForm({ children, className }: { children: ReactNode; className?: string }) {
+function SignOutForm({ children, className, removeSubscription }: { children: ReactNode; className?: string; removeSubscription: RemoveSubscription }) {
   const cleanedUp = useRef(false)
 
   async function removeDeviceSubscription(): Promise<void> {
@@ -19,7 +22,7 @@ export function StudentSignOutForm({ children, className }: { children: ReactNod
       const registration = await navigator.serviceWorker.getRegistration()
       const subscription = await registration?.pushManager.getSubscription()
       if (!subscription) return
-      await removePushSubscription(subscription.endpoint)
+      await removeSubscription(subscription.endpoint)
       await subscription.unsubscribe()
     } catch {
       // Signing out must always work.
@@ -40,4 +43,12 @@ export function StudentSignOutForm({ children, className }: { children: ReactNod
       {children}
     </form>
   )
+}
+
+export function StudentSignOutForm(props: { children: ReactNode; className?: string }) {
+  return <SignOutForm {...props} removeSubscription={removePushSubscription} />
+}
+
+export function OwnerSignOutForm(props: { children: ReactNode; className?: string }) {
+  return <SignOutForm {...props} removeSubscription={removeOwnerPushSubscription} />
 }

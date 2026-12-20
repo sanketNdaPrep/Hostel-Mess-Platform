@@ -19,3 +19,7 @@ Before scheduling the migration in a new project, provision two Vault entries:
 2. `meal_reminder_cron_secret`: a long random secret. The cron job reads it from Vault and sends it as `x-cron-secret`; the Edge Function validates it through a service-role-only database function.
 
 The Supabase Edge Function also relies on the platform-provided `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` runtime variables. Do not copy these into source files.
+
+## Owner payment alerts
+
+`supabase/functions/owner-payment-alerts` is a second Edge Function that reuses the same Vault secrets (`meal_reminder_cron_secret`, `meal_reminder_vapid_private_key_v2`). It is not scheduled: the database trigger `private.notify_owner_of_payment_request` calls it through `pg_net` whenever a subscription becomes `pending`. It only notifies the push endpoints of the owner of that mess (`get_owner_payment_alert_recipients`, service role only). Deploy it with JWT verification off; the function body checks the secret itself.

@@ -390,7 +390,7 @@ begin
   end if;
   perform pg_temp.chk('owner cannot read applications', pg_temp.probe('select 1 from public.owner_applications'), 'rows=0');
   perform pg_temp.chk('owner cannot apply for someone else', pg_temp.dml(format('insert into public.owner_applications (user_id, mess_name, phone_number, upi_id) values (%L, ''Audit mess'', ''1234567890'', ''a@b'')', v_stu_a)), 'ERR42501');
-  perform pg_temp.chk('owner cannot use save_push_subscription', pg_temp.val('public.save_push_subscription(''https://push.example.invalid/o2'', ''p256dh-owner-key-material'', ''auth-owner-key'', null)'), 'ERR42501');
+  perform pg_temp.chk('owner can use save_push_subscription (payment alerts)', pg_temp.val('public.save_push_subscription(''https://push.example.invalid/o2'', ''p256dh-owner-key-material'', ''auth-owner-key'', null)'), 'true');
   perform pg_temp.chk('owner cannot save push subscription', pg_temp.dml(format('insert into public.push_subscriptions (student_id, endpoint, p256dh, auth) values (%L, ''https://push.example.invalid/o'', ''p256dh-owner-key-material'', ''auth-owner'')', v_own_a)), 'ERR42501');
   perform pg_temp.chk('owner cannot review', pg_temp.dml(format('insert into public.reviews (student_id, mess_id, rating) values (%L, %L, 5)', v_own_a, v_mess_a)), 'ERR42501');
   perform pg_temp.chk('owner cannot read reviewer rows', pg_temp.probe('select 1 from public.reviews'), 'rows=0');
@@ -782,6 +782,94 @@ begin
 
       perform pg_temp.su();
       perform pg_temp.chk('no ledger events were created by reject or cancel', pg_temp.probe(format('select 1 from public.meal_ledger_events where subscription_id in (%L, %L)', v_s1, v_s2)), 'rows=0');
+    end if;
+  end;
+
+
+  -- ------------------------------------------------ step 8: owner payment alerts (push)
+  perform pg_temp.su();
+  declare
+    v_u8 uuid := gen_random_uuid();
+    v_plan8 uuid;
+    v_s8 uuid;
+    v_n bigint;
+  begin
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (v_u8, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'audit8-' || v_u8 || '@example.invalid', '{}'::jsonb, now(), now());
+    select mp.id into v_plan8 from public.mess_plans mp where mp.mess_id = v_mess_a and mp.is_active limit 1;
+    if v_plan8 is null then
+      perform pg_temp.chk('step 8 fixture: active plan on mess A', 'missing', 'present');
+    else
+      delete from public.push_subscriptions where student_id in (v_own_a, v_own_b);
+      insert into public.push_subscriptions (student_id, endpoint, p256dh, auth) values
+        (v_own_a, 'https://push.example.invalid/owner-a-alerts', 'p256dh-owner-a-key-material', 'auth-owner-a-key'),
+        (v_own_b, 'https://push.example.invalid/owner-b-alerts', 'p256dh-owner-b-key-material', 'auth-owner-b-key');
+
+      insert into public.subscriptions (student_id, mess_id, plan_id, plan_name, start_date, status, billing_mode, entitled_meals, price_minor, currency_code, meal_types)
+        select v_u8, mp.mess_id, mp.id, mp.name, current_date, 'pending', mp.billing_mode, mp.entitled_meals, mp.price_minor, mp.currency_code, mp.meal_types from public.mess_plans mp where mp.id = v_plan8
+        returning id into v_s8;
+
+      perform pg_temp.chk('a new pending request queues exactly one owner alert',
+        pg_temp.val(format($q$(select count(*) from net.http_request_queue where convert_from(body, 'utf8')::jsonb ->> 'subscription_id' = %L)$q$, v_s8::text)), '1');
+      update public.subscriptions set plan_name = plan_name where id = v_s8;
+      perform pg_temp.chk('editing a pending request without changing status queues no extra alert',
+        pg_temp.val(format($q$(select count(*) from net.http_request_queue where convert_from(body, 'utf8')::jsonb ->> 'subscription_id' = %L)$q$, v_s8::text)), '1');
+
+      -- recipients: service role only, owner of that mess only
+      set local role service_role;
+      perform pg_temp.chk('recipients include the owner of the requested mess',
+        pg_temp.val(format('(select count(*) from public.get_owner_payment_alert_recipients(%L) where endpoint = ''https://push.example.invalid/owner-a-alerts'')', v_s8)), '1');
+      perform pg_temp.chk('recipients never include another owner',
+        pg_temp.val(format('(select count(*) from public.get_owner_payment_alert_recipients(%L) where endpoint <> ''https://push.example.invalid/owner-a-alerts'')', v_s8)), '0');
+      perform pg_temp.su();
+
+      perform pg_temp.act(v_own_a);
+      perform pg_temp.chk('owner cannot call the recipients function', pg_temp.val(format('(select count(*) from public.get_owner_payment_alert_recipients(%L))', v_s8)), 'ERR42501');
+      perform pg_temp.act(v_u8);
+      perform pg_temp.chk('student cannot call the recipients function', pg_temp.val(format('(select count(*) from public.get_owner_payment_alert_recipients(%L))', v_s8)), 'ERR42501');
+      perform pg_temp.anon();
+      perform pg_temp.chk('anon cannot call the recipients function', pg_temp.val(format('(select count(*) from public.get_owner_payment_alert_recipients(%L))', v_s8)), 'ERR42501');
+      perform pg_temp.chk('anon cannot run the alert trigger function', pg_temp.val('(select count(*) from private.notify_owner_of_payment_request())'), 'ERR42501');
+      perform pg_temp.su();
+
+      -- cancel, then subscribe again: the revival is a new request and alerts again
+      update public.subscriptions set status = 'cancelled' where id = v_s8;
+      perform pg_temp.chk('cancelling does not queue an alert',
+        pg_temp.val(format($q$(select count(*) from net.http_request_queue where convert_from(body, 'utf8')::jsonb ->> 'subscription_id' = %L)$q$, v_s8::text)), '1');
+      set local role service_role;
+      perform pg_temp.chk('no recipients once the request is no longer pending',
+        pg_temp.val(format('(select count(*) from public.get_owner_payment_alert_recipients(%L))', v_s8)), '0');
+      perform pg_temp.su();
+      update public.subscriptions set status = 'pending' where id = v_s8;
+      perform pg_temp.chk('a revived request queues a second alert',
+        pg_temp.val(format($q$(select count(*) from net.http_request_queue where convert_from(body, 'utf8')::jsonb ->> 'subscription_id' = %L)$q$, v_s8::text)), '2');
+
+      -- owner push endpoint handling
+      perform pg_temp.act(v_own_a);
+      perform pg_temp.chk('owner reads own alert endpoint', pg_temp.probe(format('select 1 from public.push_subscriptions where student_id = %L', v_own_a)), 'ROWS>0');
+      perform pg_temp.chk('owner cannot read another owner alert endpoint', pg_temp.probe(format('select 1 from public.push_subscriptions where student_id = %L', v_own_b)), 'rows=0');
+      perform pg_temp.chk('owner cannot delete another owner alert endpoint', pg_temp.dml(format('delete from public.push_subscriptions where student_id = %L', v_own_b)), 'DENY');
+      perform pg_temp.chk('owner can save an endpoint through the function', pg_temp.val('public.save_push_subscription(''https://push.example.invalid/owner-a-alerts'', ''p256dh-owner-a-key-material'', ''auth-owner-a-key'', null)'), 'true');
+      perform pg_temp.chk('owner cannot save push rows directly', pg_temp.dml(format('insert into public.push_subscriptions (student_id, endpoint, p256dh, auth) values (%L, ''https://push.example.invalid/direct'', ''p256dh-owner-key-material'', ''auth-owner'')', v_own_a)), 'ERR42501');
+      perform pg_temp.su();
+      if v_admin is not null then
+        perform pg_temp.act(v_admin);
+        perform pg_temp.chk('admin cannot save a push endpoint', pg_temp.val('public.save_push_subscription(''https://push.example.invalid/admin'', ''p256dh-admin-key-material'', ''auth-admin-key'', null)'), 'ERR42501');
+        perform pg_temp.su();
+      end if;
+
+      perform pg_temp.chk('alert trigger function is not executable by API roles',
+        pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'private' and p.proname = 'notify_owner_of_payment_request'
+            and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))$q$), 'rows=0');
+      perform pg_temp.chk('alert recipients function is not executable by API roles',
+        pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'get_owner_payment_alert_recipients'
+            and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))$q$), 'rows=0');
+      perform pg_temp.chk('alert recipients function pins search_path',
+        pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'get_owner_payment_alert_recipients'
+            and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')$q$), 'rows=0');
     end if;
   end;
 
