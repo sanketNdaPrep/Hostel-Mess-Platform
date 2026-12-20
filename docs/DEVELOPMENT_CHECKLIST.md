@@ -138,7 +138,7 @@ One task at a time; each ends with a passing `npm run build`, a push to `main`, 
 **C. UI/UX polish**
 - [x] 13. Split oversized components (for example `mess-discovery.tsx`) with no behaviour change. Done for `mess-discovery.tsx` (914 to 127 lines): state lives in `use-mess-discovery.ts`, shared types and formatting in `lib/discovery/types.ts` and `format.ts` (tested), and the header, subscription overview, nearby search, filters, results, card and checkout dialog are separate files under `components/discovery/`. `owner-operations.tsx` (443 lines) is left as is.
 - [x] 14. Native-feel mobile shell: dashboards show only their own header (the site header hides on `/student-dashboard` and `/owner-dashboard`), phone-only bottom navigation (`components/shell/mobile-bottom-nav.tsx`: Overview/Meals/Discover for students, Setup/Payments/Service for owners) with safe-area padding, shell tokens and touch rules in `globals.css` (16px form text on phones, tap highlight off, standalone overscroll), buttons are 44px tall on phones, PNG app icons (any, maskable, Apple touch) and one theme colour. Checked at 375px in a headless browser: nav 56px targets, active section follows scroll, hidden on desktop. Not verified on a real phone.
-- [x] 15. Manual UPI payment UX: the student checkout is three numbered steps (Scan the QR, Pay exactly the plan amount with a copy-UPI-ID button and an "Open my UPI app" deep link on phones built by `lib/payments/upi.ts`, then "I have paid"). Owners get an amber banner at the top plus a count badge on the Payments tab, and the Pending Payments section moves to the top while students are waiting. Money never moves through the platform and nothing starts automatically; the owner still confirms by hand. Still missing by design: no way for an owner to reject a request or a student to cancel one (needs a database function), and no push alert to owners (push is student-only).
+- [x] 15. Manual UPI payment UX: the student checkout is three numbered steps (Scan the QR, Pay exactly the plan amount with a copy-UPI-ID button and an "Open my UPI app" deep link on phones built by `lib/payments/upi.ts`, then "I have paid"). Owners get an amber banner at the top plus a count badge on the Payments tab, and the Pending Payments section moves to the top while students are waiting. Money never moves through the platform and nothing starts automatically; the owner still confirms by hand. Reject/cancel and the owner push alert were added later (Task 21, steps 7 and 8).
 - [x] 16. Motion pass: shared settings in `lib/motion.ts`; dialogs now fade and scale in and out (the old classes came from a plugin that was never installed, so dialogs had no animation); the page transition is enter-only (the old exit fade delayed navigation); buttons shrink slightly when pressed; the bottom-nav indicator slides between tabs; confirmed payments slide out of the owner list; checkout success pops in; a global `prefers-reduced-motion` rule removes CSS animation and Motion components use `reducedMotion="user"`. Verified in a headless browser (dialog enter and exit, reduced-motion collapse).
 - [x] 17. Skeletons and friendly empty/error states on every route.
 - [x] 18. `next/image` for mess covers and QR codes.
@@ -157,3 +157,34 @@ Accepted advisor items: `rls_enabled_no_policy` on `meal_reminder_deliveries` (i
 - Tests: database rules are covered only by the manual rolled-back SQL script; there are no browser tests that sign in as real student and owner accounts.
 - `app/owner-dashboard/owner-operations.tsx` (443 lines) could still be split.
 - The unchecked lines above this section are the original early-phase backlog and are partly out of date (for example CI exists); treat this list as the current one.
+
+## Task 21: pictures, menu, speed and payment follow-ups (19 to 21 Dec 2026)
+
+- [x] 1. Speed: functions pinned to Singapore (`vercel.json`, `sin1`) next to the database, plus `[timing]` logs.
+- [x] 2. Processing spinner on every submit button.
+- [x] 3. Storage and tables for pictures (`mess_photos`, `mess_dish_photos`, `messes.pricing_note`, bucket `mess-photos`).
+- [x] 4. Owner Menu section: cover, kitchen photos, dish pictures, weekly menu, pricing note.
+- [x] 5. Menu matching by dish name and the "which meal is it now" helper (IST).
+- [x] 6. Student mess detail page `/student-dashboard/mess/[id]`.
+- [x] 7. Owner can reject a pending payment with a reason; student can cancel a pending request (`rejected` and `cancelled` statuses, `rejection_reason`).
+- [x] 8. Owner browser push alert for new payment requests (`owner-payment-alerts` Edge Function, trigger on `subscriptions`).
+- [x] 9. Final QA (below).
+- Side task: Google Search Console verification tag through the `GOOGLE_SITE_VERIFICATION` env var.
+
+## Final QA result 2 (2026-12-21)
+
+Checked on commit `97b4cfd`: lint, typecheck, 142 tests and the production build pass; `npm audit` reports 0 vulnerabilities; no `any` or `@ts-ignore` in app code; only `.env.example` is tracked; the 40 migration files match the 40 versions recorded in the live database exactly; Supabase security advisors show only the accepted items from the first QA (the seven SECURITY DEFINER wrappers that recheck the caller, the service-role-only table, and leaked-password protection on the free plan) and nothing new; Vercel shows no runtime errors; Sentry has no unresolved issues in 30 days; the live home page loads and carries the Search Console tag. The Edge Function `owner-payment-alerts` answers 401 (wrong secret), 400 (bad id) and 200 (valid call).
+
+RLS audit: the last run of the whole script was 320 checks, failed=0, before step 7. Since then the script grew (step 7 block, new cap checks, step 8 block, one changed push check). Those new blocks were run on their own against the live database (step 7: 38 and 29 checks, step 8: 20 checks, all failed=0), but the whole file has not been run end to end since. Run `supabase/tests/rls_audit.sql` once as a single statement in the Supabase SQL editor and record the new total here.
+
+### Still open (not built or not verified)
+- **Run the whole RLS audit once** (see above) and write the new total here.
+- Chosen by the owner of the project to do last: create the first admin account (needs the account named), log in as the demo owner and try the setup forms, picture uploads and payment save, decide the student no-show rule. Delete the throwaway demo owner `demo.owner@hostel-mess-demo.test` when testing is done.
+- Never verified on real hardware or live services: web-push delivery to a phone (student reminders and the new owner payment alerts), Sentry receiving a live event, a real uploaded picture going through `next/image`, and the live flows of steps 4, 6, 7 and 8 with real student and owner logins. Check whether Search Console verification and the sitemap submission went through (a person's action).
+- Owner payment alerts have no delivery log; a failed push appears only in the Edge Function logs.
+- Rejecting or cancelling has no refund logic by design: only pending requests can change, and the platform never handles money.
+- Tests: database rules are covered only by the manual rolled-back SQL script; there are no browser tests that sign in as real student and owner accounts.
+- `app/owner-dashboard/owner-operations.tsx` is now about 500 lines and could be split.
+- Admin tool to remove inappropriate owner pictures (offered, not requested); `messes.cover_image_url` can still hold an external https URL at the database level.
+- Users who installed the app to their home screen should reinstall it once to get the new icons.
+- Planned next: a whole new look (home and login, student side, owner dashboard, colours, fonts and animations), with options shown from 21st.dev before any code changes.
