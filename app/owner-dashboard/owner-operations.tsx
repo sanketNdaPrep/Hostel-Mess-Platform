@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { MessSetupPanel, type MessSetupData } from '@/components/owner/mess-setup-panel'
+import { RejectPaymentDialog } from '@/components/owner/reject-payment-dialog'
 import { MessMediaPanel, type MessMediaData } from '@/components/owner/mess-media-panel'
 import { getListingState, LISTING_STATE_COPY } from '@/lib/owner/listing-status'
 
@@ -226,6 +227,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                           {isActivating ? 'Activating…' : 'Confirm Payment & Activate'}
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
+                        <RejectPaymentDialog subscriptionId={payment.id} studentName={payment.studentName} disabled={Boolean(pendingKey)} />
                         {!payment.planId ? <p className="text-xs text-rose-700">This request has no linked plan ID and cannot be activated automatically.</p> : null}
                       </div>
                       </motion.div>

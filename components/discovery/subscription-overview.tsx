@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import type { PendingSubscriptionNotice } from '@/components/student-dashboard/student-meal-ledger'
+import { CancelRequestButton } from '@/components/discovery/cancel-request-button'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { formatDate, formatInr } from '@/lib/discovery/format'
@@ -121,6 +122,7 @@ export function PendingPaymentCard({ pendingSubscription }: { pendingSubscriptio
         <p className="mt-1 text-xs text-slate-600">{pendingSubscription.planName}</p>
         <p className="mt-1 text-xs text-slate-500">Your meal ledger will become available as soon as the owner confirms your payment.</p>
       </div>
+      <CancelRequestButton subscriptionId={pendingSubscription.id} />
     </Card>
   )
 }

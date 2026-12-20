@@ -284,6 +284,7 @@ begin
   perform pg_temp.chk('student cannot change entitlement', pg_temp.dml(format('update public.subscriptions set entitled_meals = 999 where id = %L', v_sub_a)), 'ERR42501');
   perform pg_temp.chk('student cannot insert subscription', pg_temp.dml(format('insert into public.subscriptions (student_id, mess_id) values (%L, %L)', v_stu_a, v_mess_b)), 'ERR42501');
   perform pg_temp.chk('student cannot delete subscription', pg_temp.dml(format('delete from public.subscriptions where id = %L', v_sub_a)), 'ERR42501');
+  perform pg_temp.chk('student cannot write the rejection reason column', pg_temp.dml(format('update public.subscriptions set rejection_reason = ''x'' where id = %L', v_sub_a)), 'ERR42501');
   perform pg_temp.chk('student cannot insert ledger event', pg_temp.dml(format('insert into public.meal_ledger_events (subscription_id, meal_date, meal_type, event_type, actor_id) values (%L, current_date, ''lunch'', ''STUDENT_PAUSED'', %L)', v_sub_a, v_stu_a)), 'ERR42501');
   perform pg_temp.chk('student cannot update ledger event', pg_temp.dml('update public.meal_ledger_events set notes = ''x'''), 'ERR42501');
   perform pg_temp.chk('student cannot delete ledger event', pg_temp.dml('delete from public.meal_ledger_events'), 'ERR42501');
@@ -381,6 +382,7 @@ begin
   perform pg_temp.chk('owner cannot delete other menu', pg_temp.dml(format('delete from public.mess_weekly_menu where mess_id = %L', v_mess_b)), 'DENY');
   perform pg_temp.chk('owner cannot change plan name on subscription', pg_temp.dml(format('update public.subscriptions set plan_name = ''x'' where id = %L', v_sub_a)), 'ERR42501');
   perform pg_temp.chk('owner cannot end an active subscription', pg_temp.dml(format('update public.subscriptions set status = ''ended'' where id = %L', v_sub_a)), 'DENY');
+  perform pg_temp.chk('owner cannot write the rejection reason column directly', pg_temp.dml(format('update public.subscriptions set rejection_reason = ''x'' where id = %L', v_sub_a)), 'ERR42501');
   perform pg_temp.chk('owner cannot touch other mess subscription', pg_temp.dml(format('update public.subscriptions set status = ''active'' where id = %L', v_sub_b)), 'DENY');
   perform pg_temp.chk('owner cannot insert ledger event', pg_temp.dml(format('insert into public.meal_ledger_events (subscription_id, meal_date, meal_type, event_type, actor_id) values (%L, current_date, ''lunch'', ''OWNER_MARKED_SERVED'', %L)', v_sub_a, v_own_a)), 'ERR42501');
   if v_ev_a is not null then
@@ -542,12 +544,21 @@ begin
   perform pg_temp.chk('existing subscriber is not blocked by the cap (idempotent)', pg_temp.probe(format('select public.create_pending_subscription(%L)', v_nm_plan)), 'rows=1');
   perform pg_temp.act(v_users[8]);
   perform pg_temp.chk('sixth subscriber blocked on a new mess', pg_temp.val(format('public.create_pending_subscription(%L)', v_nm_plan)), 'ERR P0001');
+  -- a cancelled request frees its seat under the cap and cannot dodge the cap later
+  perform pg_temp.su();
+  update public.subscriptions set status = 'cancelled' where student_id = v_users[4] and mess_id = v_nm;
+  perform pg_temp.act(v_users[8]);
+  perform pg_temp.chk('a cancelled request frees a seat under the cap', pg_temp.probe(format('select public.create_pending_subscription(%L)', v_nm_plan)), 'rows=1');
+  perform pg_temp.act(v_users[4]);
+  perform pg_temp.chk('the cancelled student is blocked again when the mess is full', pg_temp.val(format('public.create_pending_subscription(%L)', v_nm_plan)), 'ERR P0001');
   perform pg_temp.su();
   for v_i in 3..5 loop
     insert into public.reviews (student_id, mess_id, rating) values (v_users[v_i], v_nm, 5);
   end loop;
   perform pg_temp.act(v_users[8]);
   perform pg_temp.chk('cap lifts after three reviews', pg_temp.probe(format('select public.create_pending_subscription(%L)', v_nm_plan)), 'rows=1');
+  perform pg_temp.act(v_users[4]);
+  perform pg_temp.chk('cap lifts after three reviews (also for a cancelled student)', pg_temp.probe(format('select public.create_pending_subscription(%L)', v_nm_plan)), 'rows=1');
 
   -- rating-based suspension and reinstatement (needs 10+ reviews)
   perform pg_temp.su();
@@ -682,6 +693,97 @@ begin
   perform pg_temp.su();
   perform pg_temp.chk('gallery is limited to 10 photos per mess', pg_temp.dml(format('insert into public.mess_photos (mess_id, storage_path) select %L, %L || ''/gallery/limit-'' || g || ''.webp'' from generate_series(1, 20) g', v_mess_a, v_mess_a::text)), 'ERR P0001');
   perform pg_temp.chk('dish library is limited to 200 pictures per mess', pg_temp.dml(format('insert into public.mess_dish_photos (mess_id, dish_name, dish_key, image_path) select %L, ''d'' || g, ''d'' || g, %L || ''/dishes/limit-'' || g || ''.webp'' from generate_series(1, 250) g', v_mess_a, v_mess_a::text)), 'ERR P0001');
+
+  -- ------------------------------------------------ step 7: reject and cancel pending payments
+  perform pg_temp.su();
+  declare
+    v_r1 uuid := gen_random_uuid();
+    v_r2 uuid := gen_random_uuid();
+    v_s1 uuid; v_s2 uuid;
+    v_plan7 uuid;
+  begin
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (v_r1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'audit7-1-' || v_r1 || '@example.invalid', '{}'::jsonb, now(), now()),
+             (v_r2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'audit7-2-' || v_r2 || '@example.invalid', '{}'::jsonb, now(), now());
+    select mp.id into v_plan7 from public.mess_plans mp join public.messes m on m.id = mp.mess_id
+      where mp.mess_id = v_mess_a and mp.is_active and m.status = 'approved' limit 1;
+    if v_plan7 is null then
+      perform pg_temp.chk('step 7 fixture: approved mess with an active plan', 'missing', 'present');
+    else
+      insert into public.subscriptions (student_id, mess_id, plan_id, plan_name, start_date, status, billing_mode, entitled_meals, price_minor, currency_code, meal_types)
+        select v_r1, mp.mess_id, mp.id, mp.name, current_date, 'pending', mp.billing_mode, mp.entitled_meals, mp.price_minor, mp.currency_code, mp.meal_types from public.mess_plans mp where mp.id = v_plan7
+        returning id into v_s1;
+      insert into public.subscriptions (student_id, mess_id, plan_id, plan_name, start_date, status, billing_mode, entitled_meals, price_minor, currency_code, meal_types)
+        select v_r2, mp.mess_id, mp.id, mp.name, current_date, 'pending', mp.billing_mode, mp.entitled_meals, mp.price_minor, mp.currency_code, mp.meal_types from public.mess_plans mp where mp.id = v_plan7
+        returning id into v_s2;
+
+      perform pg_temp.chk('step 7 wrappers are SECURITY INVOKER',
+        pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+          where n.nspname='public' and p.proname in ('reject_pending_subscription','cancel_pending_subscription') and p.prosecdef$q$), 'rows=0');
+      perform pg_temp.chk('step 7 private functions pin search_path and are not anon-executable',
+        pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+          where n.nspname in ('public','private') and p.proname in ('reject_pending_subscription','cancel_pending_subscription')
+            and (has_function_privilege('anon', p.oid, 'execute')
+                 or (p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')))$q$), 'rows=0');
+      perform pg_temp.chk('rejected without a reason is refused by the table',
+        pg_temp.dml(format('update public.subscriptions set status = ''rejected'' where id = %L', v_s1)), 'ERR 23514');
+      perform pg_temp.chk('unknown status is refused by the table',
+        pg_temp.dml(format('update public.subscriptions set status = ''bogus'' where id = %L', v_s1)), 'ERR 23514');
+      perform pg_temp.chk('reason longer than 200 characters is refused by the table',
+        pg_temp.dml(format('update public.subscriptions set status = ''rejected'', rejection_reason = repeat(''x'', 201) where id = %L', v_s1)), 'ERR 23514');
+
+      perform pg_temp.anon();
+      perform pg_temp.chk('anon cannot reject', pg_temp.probe(format('select public.reject_pending_subscription(%L, ''No payment seen'')', v_s1)), 'ERR42501');
+      perform pg_temp.chk('anon cannot cancel', pg_temp.probe(format('select public.cancel_pending_subscription(%L)', v_s1)), 'ERR42501');
+
+      perform pg_temp.act(v_r2);
+      perform pg_temp.chk('other student cannot cancel', pg_temp.probe(format('select public.cancel_pending_subscription(%L)', v_s1)), 'ANYERR');
+      perform pg_temp.chk('student cannot reject', pg_temp.probe(format('select public.reject_pending_subscription(%L, ''No payment seen'')', v_s2)), 'ANYERR');
+      perform pg_temp.chk('student cannot change a subscription directly', pg_temp.dml(format('update public.subscriptions set status = ''cancelled'' where id = %L', v_s2)), 'DENY');
+      perform pg_temp.chk('student cannot cancel an active subscription', pg_temp.probe(format('select public.cancel_pending_subscription(%L)', v_sub_a)), 'ANYERR');
+
+      perform pg_temp.act(v_own_b);
+      perform pg_temp.chk('other owner cannot reject', pg_temp.probe(format('select public.reject_pending_subscription(%L, ''No payment seen'')', v_s1)), 'ANYERR');
+
+      perform pg_temp.act(v_own_a);
+      perform pg_temp.chk('owner cannot cancel on a student behalf', pg_temp.probe(format('select public.cancel_pending_subscription(%L)', v_s1)), 'ANYERR');
+      perform pg_temp.chk('owner cannot reject an active subscription', pg_temp.probe(format('select public.reject_pending_subscription(%L, ''No payment seen'')', v_sub_a)), 'ANYERR');
+      perform pg_temp.chk('reject needs a reason', pg_temp.probe(format('select public.reject_pending_subscription(%L, ''   '')', v_s1)), 'ANYERR');
+      perform pg_temp.chk('reject reason must be at least 3 characters', pg_temp.probe(format('select public.reject_pending_subscription(%L, ''ab'')', v_s1)), 'ANYERR');
+      perform pg_temp.chk('reject reason is capped at 200 characters', pg_temp.probe(format('select public.reject_pending_subscription(%L, repeat(''x'', 201))', v_s1)), 'ANYERR');
+      perform pg_temp.chk('failed rejects left the request pending', pg_temp.probe(format('select 1 from public.subscriptions where id = %L and status = ''pending''', v_s1)), 'rows=1');
+      perform pg_temp.chk('owner rejects own pending request', pg_temp.val(format('public.reject_pending_subscription(%L, ''  Payment not received  '')', v_s1)), v_s1::text);
+      perform pg_temp.chk('rejecting twice is harmless', pg_temp.val(format('public.reject_pending_subscription(%L, ''Payment not received'')', v_s1)), v_s1::text);
+      perform pg_temp.chk('rejected request keeps the trimmed reason', pg_temp.probe(format('select 1 from public.subscriptions where id = %L and status = ''rejected'' and rejection_reason = ''Payment not received''', v_s1)), 'rows=1');
+      perform pg_temp.chk('owner cannot activate a rejected request', pg_temp.dml(format('update public.subscriptions set status = ''active'' where id = %L', v_s1)), 'DENY');
+      perform pg_temp.chk('owner cannot cancel it either', pg_temp.probe(format('select public.cancel_pending_subscription(%L)', v_s1)), 'ANYERR');
+
+      perform pg_temp.act(v_r1);
+      perform pg_temp.chk('student reads the rejection reason', pg_temp.probe(format('select 1 from public.subscriptions where id = %L and status = ''rejected'' and rejection_reason = ''Payment not received''', v_s1)), 'rows=1');
+      perform pg_temp.chk('student cannot cancel a rejected request', pg_temp.probe(format('select public.cancel_pending_subscription(%L)', v_s1)), 'ANYERR');
+      perform pg_temp.chk('student can subscribe again after a rejection (row is reused)', pg_temp.val(format('public.create_pending_subscription(%L)', v_plan7)), v_s1::text);
+      perform pg_temp.chk('reused request is pending with no old reason', pg_temp.probe(format('select 1 from public.subscriptions where id = %L and status = ''pending'' and rejection_reason is null', v_s1)), 'rows=1');
+      perform pg_temp.chk('subscribing again while pending returns the same request', pg_temp.val(format('public.create_pending_subscription(%L)', v_plan7)), v_s1::text);
+      perform pg_temp.chk('student cancels own pending request', pg_temp.val(format('public.cancel_pending_subscription(%L)', v_s1)), v_s1::text);
+      perform pg_temp.chk('cancelling twice is harmless', pg_temp.val(format('public.cancel_pending_subscription(%L)', v_s1)), v_s1::text);
+      perform pg_temp.chk('cancelled request is visible as cancelled', pg_temp.probe(format('select 1 from public.subscriptions where id = %L and status = ''cancelled''', v_s1)), 'rows=1');
+
+      perform pg_temp.act(v_own_a);
+      perform pg_temp.chk('owner cannot reject a cancelled request', pg_temp.probe(format('select public.reject_pending_subscription(%L, ''No payment seen'')', v_s1)), 'ANYERR');
+      perform pg_temp.chk('owner cannot activate a cancelled request', pg_temp.dml(format('update public.subscriptions set status = ''active'' where id = %L', v_s1)), 'DENY');
+
+      perform pg_temp.act(v_r1);
+      perform pg_temp.chk('student can subscribe again after cancelling', pg_temp.val(format('public.create_pending_subscription(%L)', v_plan7)), v_s1::text);
+      perform pg_temp.chk('student cannot see another student request', pg_temp.probe(format('select 1 from public.subscriptions where id = %L and status = ''pending''', v_s2)), 'rows=0');
+
+      perform pg_temp.act(v_r2);
+      perform pg_temp.chk('other student own request is still pending', pg_temp.probe(format('select 1 from public.subscriptions where id = %L and status = ''pending''', v_s2)), 'rows=1');
+      perform pg_temp.chk('rejection reason is private to the two sides', pg_temp.probe(format('select 1 from public.subscriptions where id = %L', v_s1)), 'rows=0');
+
+      perform pg_temp.su();
+      perform pg_temp.chk('no ledger events were created by reject or cancel', pg_temp.probe(format('select 1 from public.meal_ledger_events where subscription_id in (%L, %L)', v_s1, v_s2)), 'rows=0');
+    end if;
+  end;
 
   perform pg_temp.su();
   raise exception E'RLS_AUDIT total=% failed=%\n%',

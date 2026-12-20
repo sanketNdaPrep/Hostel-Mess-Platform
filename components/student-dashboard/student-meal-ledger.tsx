@@ -44,6 +44,7 @@ export type WeeklyMealDay = {
 }
 
 export type PendingSubscriptionNotice = {
+  id: string
   messName: string
   planName: string
   startDate: string

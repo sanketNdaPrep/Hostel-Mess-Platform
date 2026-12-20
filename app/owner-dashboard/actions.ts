@@ -6,6 +6,11 @@ import { PUBLIC_LISTINGS_TAG } from '@/lib/discovery/public-listings'
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
+import {
+  REJECTION_REASON_MAX_LENGTH,
+  REJECTION_REASON_MIN_LENGTH,
+  normalizeRejectionReason,
+} from '@/lib/payments/reject-reason'
 import type { Database, Json } from '@/types/database'
 
 const requestSchema = z.object({
@@ -249,6 +254,73 @@ export async function activateSubscription(
 
   if (!data) {
     return { success: false, message: 'The subscription was not activated. Please try again.' }
+  }
+
+  revalidatePath('/owner-dashboard')
+  revalidatePath('/student-dashboard')
+  return { success: true, subscriptionId: data }
+}
+
+const rejectSubscriptionSchema = z.object({
+  subscriptionId: z.string().uuid(),
+})
+
+export type RejectSubscriptionResult =
+  | { success: true; subscriptionId: string }
+  | { success: false; message: string }
+
+type RejectPendingSubscriptionArgs =
+  Database['public']['Functions']['reject_pending_subscription']['Args']
+
+type RejectPendingSubscriptionRpc = (
+  functionName: 'reject_pending_subscription',
+  args: RejectPendingSubscriptionArgs
+) => Promise<{ data: string | null; error: { message: string } | null }>
+
+/**
+ * Rejects a pending payment request with a reason the student can read.
+ * The database function rechecks the owner role, mess ownership and that the request is still pending.
+ */
+export async function rejectSubscription(
+  subscriptionId: string,
+  reason: string
+): Promise<RejectSubscriptionResult> {
+  await requireRole('mess_owner')
+
+  const parsed = rejectSubscriptionSchema.safeParse({ subscriptionId })
+  if (!parsed.success) {
+    return { success: false, message: 'This payment request is invalid. Refresh and try again.' }
+  }
+  const normalized = normalizeRejectionReason(reason)
+  if (!normalized.valid) {
+    return { success: false, message: normalized.message }
+  }
+
+  const supabase = await createClient()
+  const rejectRpc = supabase.rpc.bind(supabase) as unknown as RejectPendingSubscriptionRpc
+  const { data, error } = await rejectRpc('reject_pending_subscription', {
+    p_subscription_id: parsed.data.subscriptionId,
+    p_reason: normalized.reason,
+  })
+
+  if (error) {
+    if (error.message.includes('SUBSCRIPTION_NOT_PENDING')) {
+      return { success: false, message: 'This payment request is no longer pending.' }
+    }
+    if (error.message.includes('SUBSCRIPTION_NOT_ACCESSIBLE')) {
+      return { success: false, message: 'This request does not belong to a mess you own.' }
+    }
+    if (error.message.includes('INVALID_REASON')) {
+      return { success: false, message: 'The reason must be between ' + REJECTION_REASON_MIN_LENGTH + ' and ' + REJECTION_REASON_MAX_LENGTH + ' characters.' }
+    }
+    if (error.message.includes('MESS_OWNER_ROLE_REQUIRED') || error.message.includes('AUTHENTICATION_REQUIRED')) {
+      return { success: false, message: 'A verified mess owner session is required. Sign in again.' }
+    }
+    return { success: false, message: 'The request could not be rejected. Please refresh and try again.' }
+  }
+
+  if (!data) {
+    return { success: false, message: 'The request was not rejected. Please try again.' }
   }
 
   revalidatePath('/owner-dashboard')

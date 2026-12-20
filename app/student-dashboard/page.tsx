@@ -11,12 +11,13 @@ import {
   calculateSubscriptionLedgerSummary,
   type MealType,
 } from '@/lib/ledger/subscription'
-import { getIstDate } from '@/lib/ledger/ist'
+import { addDaysToIstDate, getIstDate } from '@/lib/ledger/ist'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
 import { fetchApprovedMessesPage } from '@/lib/discovery/messes'
 import { CompletedSubscriptionReviews, type ReviewableSubscription } from '@/components/student-dashboard/completed-subscription-reviews'
+import { RejectedPaymentNotice, type RejectedSubscriptionNotice } from '@/components/student-dashboard/rejected-payment-notice'
 import { PushNotificationOptIn } from '@/components/student-dashboard/push-notification-opt-in'
 
 type ActiveSubscription = Pick<
@@ -29,6 +30,9 @@ type PendingSubscription = Pick<
   'id' | 'plan_name' | 'start_date' | 'entitled_meals' | 'meal_types' |
   'price_minor' | 'currency_code' | 'mess_id'
 >
+type RejectedSubscription = Pick<Tables<'subscriptions'>, 'id' | 'mess_id' | 'plan_name' | 'rejection_reason'>
+/** A declined request stays visible on the dashboard for this many days. */
+const REJECTED_NOTICE_DAYS = 14
 type CompletedSubscription = Pick<Tables<'subscriptions'>, 'id' | 'mess_id' | 'plan_name' | 'start_date'>
 type LedgerEvent = Pick<
   Tables<'meal_ledger_events'>,
@@ -180,7 +184,9 @@ export default async function StudentDashboardPage() {
   const supabase = await createClient()
   const asOfDate = getIstDate()
 
-  const [profileResult, subscriptionResult, pendingSubscriptionResult, discoveryResult, completedSubscriptionResult] = await Promise.all([
+  const rejectedSince = addDaysToIstDate(asOfDate, -REJECTED_NOTICE_DAYS)
+
+  const [profileResult, subscriptionResult, pendingSubscriptionResult, rejectedSubscriptionResult, discoveryResult, completedSubscriptionResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('subscriptions')
@@ -196,6 +202,15 @@ export default async function StudentDashboardPage() {
       .eq('student_id', user.id)
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('subscriptions')
+      .select('id, mess_id, plan_name, rejection_reason')
+      .eq('student_id', user.id)
+      .eq('status', 'rejected')
+      .gte('updated_at', rejectedSince)
+      .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
     fetchApprovedMessesPage(supabase, 0),
@@ -220,6 +235,7 @@ export default async function StudentDashboardPage() {
       .maybeSingle()
     if (pendingMessResult.data) {
       pendingSubscriptionNotice = {
+        id: pendingSubscription.id,
         messName: pendingMessResult.data.name,
         planName: pendingSubscription.plan_name,
         startDate: pendingSubscription.start_date,
@@ -227,6 +243,23 @@ export default async function StudentDashboardPage() {
         mealTypes: pendingSubscription.meal_types ?? [],
         priceMinor: pendingSubscription.price_minor,
         currencyCode: pendingSubscription.currency_code,
+      }
+    }
+  }
+  const rejectedSubscription = rejectedSubscriptionResult.data as RejectedSubscription | null
+  let rejectedNotice: RejectedSubscriptionNotice | null = null
+  if (rejectedSubscription && !activeSubscription && !pendingSubscription) {
+    const rejectedMessResult = await supabase
+      .from('messes')
+      .select('name')
+      .eq('id', rejectedSubscription.mess_id)
+      .maybeSingle()
+    if (rejectedMessResult.data) {
+      rejectedNotice = {
+        messId: rejectedSubscription.mess_id,
+        messName: rejectedMessResult.data.name,
+        planName: rejectedSubscription.plan_name,
+        reason: rejectedSubscription.rejection_reason,
       }
     }
   }
@@ -319,6 +352,7 @@ export default async function StudentDashboardPage() {
     <MessDiscovery
       notices={
         <>
+          {rejectedNotice ? <RejectedPaymentNotice notice={rejectedNotice} /> : null}
           <PushNotificationOptIn />
           <CompletedSubscriptionReviews subscriptions={reviewableSubscriptions} />
         </>

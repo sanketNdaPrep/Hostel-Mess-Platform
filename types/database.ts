@@ -656,6 +656,7 @@ export type Database = {
           plan_id: string | null
           plan_name: string
           price_minor: number | null
+          rejection_reason: string | null
           start_date: string
           status: string | null
           student_id: string
@@ -673,6 +674,7 @@ export type Database = {
           plan_id?: string | null
           plan_name: string
           price_minor?: number | null
+          rejection_reason?: string | null
           start_date: string
           status?: string | null
           student_id: string
@@ -689,6 +691,7 @@ export type Database = {
           plan_id?: string | null
           plan_name?: string
           price_minor?: number | null
+          rejection_reason?: string | null
           start_date?: string
           status?: string | null
           student_id?: string
@@ -806,6 +809,14 @@ export type Database = {
       }
       activate_pending_subscription: {
         Args: { p_plan_id: string; p_student_id: string; p_subscription_id: string }
+        Returns: string
+      }
+      reject_pending_subscription: {
+        Args: { p_reason: string; p_subscription_id: string }
+        Returns: string
+      }
+      cancel_pending_subscription: {
+        Args: { p_subscription_id: string }
         Returns: string
       }
       mark_meal_not_served: {

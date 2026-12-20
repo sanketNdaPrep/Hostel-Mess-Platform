@@ -188,6 +188,57 @@ export async function createPendingSubscriptionForDashboard(
   return { success: true, subscriptionId }
 }
 
+export type CancelPendingSubscriptionResult =
+  | { success: true }
+  | { success: false; message: string }
+
+type CancelPendingSubscriptionArgs =
+  Database['public']['Functions']['cancel_pending_subscription']['Args']
+
+type CancelPendingSubscriptionRpc = (
+  functionName: 'cancel_pending_subscription',
+  args: CancelPendingSubscriptionArgs
+) => Promise<{ data: string | null; error: { message: string } | null }>
+
+/** Lets a student withdraw their own payment request while the owner has not confirmed it. */
+export async function cancelPendingSubscription(
+  subscriptionId: string
+): Promise<CancelPendingSubscriptionResult> {
+  await requireRole('student')
+
+  const parsedId = z.string().uuid().safeParse(subscriptionId)
+  if (!parsedId.success) {
+    return { success: false, message: 'This payment request is invalid. Refresh the page and try again.' }
+  }
+
+  const supabase = await createClient()
+  const cancelRpc = supabase.rpc.bind(supabase) as unknown as CancelPendingSubscriptionRpc
+  const { data, error } = await cancelRpc('cancel_pending_subscription', {
+    p_subscription_id: parsedId.data,
+  })
+
+  if (error) {
+    if (error.message.includes('SUBSCRIPTION_NOT_PENDING')) {
+      return { success: false, message: 'This request was already confirmed or closed, so it cannot be cancelled. Refresh the page.' }
+    }
+    if (error.message.includes('SUBSCRIPTION_NOT_ACCESSIBLE')) {
+      return { success: false, message: 'This request could not be found on your account.' }
+    }
+    if (error.message.includes('AUTHENTICATION_REQUIRED') || error.message.includes('STUDENT_ROLE_REQUIRED')) {
+      return { success: false, message: 'Your student session could not be verified. Please sign in again.' }
+    }
+    return { success: false, message: 'We could not cancel your request. Please try again.' }
+  }
+
+  if (!data) {
+    return { success: false, message: 'The request was not cancelled. Please try again.' }
+  }
+
+  revalidatePath('/student-dashboard')
+  revalidatePath('/owner-dashboard')
+  return { success: true }
+}
+
 export type MessReviewActionResult =
   | { success: true }
   | { success: false; message: string }
