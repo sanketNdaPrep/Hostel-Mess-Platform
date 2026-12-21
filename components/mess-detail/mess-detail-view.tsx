@@ -80,7 +80,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
       </Link>
 
       <Card className="overflow-hidden border-slate-200/80 bg-white">
-        <div className="relative aspect-[16/9] bg-gradient-to-br from-emerald-100 via-teal-50 to-slate-100">
+        <div className="relative aspect-[16/9] bg-gradient-to-br from-emerald-100 via-orange-50 to-slate-100">
           {detail.coverImageUrl ? (
             <Image
               src={detail.coverImageUrl}

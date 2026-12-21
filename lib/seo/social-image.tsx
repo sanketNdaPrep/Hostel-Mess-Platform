@@ -16,7 +16,7 @@ export function renderSocialImage(): ImageResponse {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: 72,
-          background: 'linear-gradient(135deg, #0f4d47 0%, #176b63 60%, #1f8b80 100%)',
+          background: 'linear-gradient(135deg, #181411 0%, #7c2d12 60%, #c2410c 100%)',
           color: 'white',
         }}
       >
@@ -27,7 +27,7 @@ export function renderSocialImage(): ImageResponse {
               height: 72,
               borderRadius: 18,
               background: 'white',
-              color: '#176b63',
+              color: '#c2410c',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

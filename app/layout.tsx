@@ -1,9 +1,36 @@
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
+import localFont from 'next/font/local'
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration'
 import { PageTransition } from '@/components/PageTransition'
 import { SiteHeader } from '@/components/shell/site-header'
 import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl, resolveGoogleVerification } from '@/lib/site'
+
+const inter = localFont({
+  src: './fonts/inter-latin-wght-normal.woff2',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-inter',
+})
+
+// Inter's extra Latin range holds the rupee sign, so prices keep the same face.
+const interExt = localFont({
+  src: './fonts/inter-latin-ext-wght-normal.woff2',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  preload: false,
+  variable: '--font-inter-ext',
+})
+
+const jakarta = localFont({
+  src: './fonts/plus-jakarta-sans-latin-wght-normal.woff2',
+  weight: '200 800',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-jakarta',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -40,7 +67,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#176b63',
+  themeColor: '#c2410c',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -48,7 +75,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${interExt.variable} ${jakarta.variable}`}>
       <body>
         <SiteHeader />
         <ServiceWorkerRegistration />

@@ -17,7 +17,7 @@ export function SiteHeader() {
       style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
       <Link href="/" className="inline-flex min-h-11 min-w-0 items-center gap-3 font-bold text-[var(--ink)] no-underline">
-        <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-xs font-bold tracking-wider text-[var(--accent-dark)]">
+        <span className="inline-grid h-9 w-9 place-items-center rounded-xl bg-[var(--brand-soft)] text-xs font-bold tracking-wider text-[var(--brand-dark)]">
           HM
         </span>
         <span className="truncate">Hostel Mess Platform</span>

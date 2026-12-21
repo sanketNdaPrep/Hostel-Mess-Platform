@@ -38,7 +38,7 @@ export function MessCard({ mess }: { mess: DiscoveryMess }) {
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
       <Card className="group h-full overflow-hidden border-slate-200/80 bg-white transition-shadow duration-200 hover:shadow-xl hover:shadow-slate-900/5 motion-preset-fade motion-duration-200">
-        <Link href={detailHref} aria-label={'View menu and details of ' + mess.name} tabIndex={-1} className="relative block aspect-[16/9] overflow-hidden bg-gradient-to-br from-emerald-100 via-teal-50 to-slate-100">
+        <Link href={detailHref} aria-label={'View menu and details of ' + mess.name} tabIndex={-1} className="relative block aspect-[16/9] overflow-hidden bg-gradient-to-br from-emerald-100 via-orange-50 to-slate-100">
           {mess.coverImageUrl ? (
             <Image
               src={mess.coverImageUrl}

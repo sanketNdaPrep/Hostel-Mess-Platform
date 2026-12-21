@@ -28,7 +28,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               padding: '0 1.5rem',
               border: 0,
               borderRadius: 8,
-              background: '#176b63',
+              background: '#c2410c',
               color: '#fff',
               fontSize: '0.875rem',
               fontWeight: 600,
