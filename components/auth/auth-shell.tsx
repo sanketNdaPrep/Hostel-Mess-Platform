@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Utensils } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 type AuthShellProps = {
@@ -12,10 +13,10 @@ type AuthShellProps = {
 export function AuthShell({ label, title, description, children, footer }: AuthShellProps) {
   return (
     <main className="auth-page">
-      <aside className="auth-aside" aria-label="Hostel Mess Platform">
+      <aside className="auth-aside" aria-label="HostelMess">
         <Link href="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">HM</span>
-          <span>Hostel Mess Platform</span>
+          <span className="brand-mark" aria-hidden="true"><Utensils size={20} /></span>
+          <span>HostelMess</span>
         </Link>
         <div className="aside-copy">
           <p className="aside-kicker">Better meals. Clear records.</p>
@@ -26,9 +27,12 @@ export function AuthShell({ label, title, description, children, footer }: AuthS
       </aside>
       <section className="auth-panel">
         <div className="auth-card">
-          <p className="auth-kicker">{label}</p>
-          <h1>{title}</h1>
-          <p className="auth-description">{description}</p>
+          <div className="auth-card-head">
+            <span className="auth-monogram" aria-hidden="true"><Utensils size={24} /></span>
+            <p className="auth-kicker">{label}</p>
+            <h1>{title}</h1>
+            <p className="auth-description">{description}</p>
+          </div>
           {children}
           {footer ? <div className="auth-footer">{footer}</div> : null}
         </div>

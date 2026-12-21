@@ -52,7 +52,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
             <option value="student">Student</option>
             <option value="mess_owner">Mess owner</option>
           </select>
-          <p className="form-hint">Owner sign-ups begin with student-level access. A trusted administrator must verify and promote an owner account before the owner dashboard is available.</p>
+          <p className="form-hint">Everyone starts as a student. If you run a mess, you finish a short form inside the app and your listing goes live once its checklist is complete.</p>
         </div>
         <AuthSubmitButton pendingText="Creating your account…">Create account</AuthSubmitButton>
       </form>
