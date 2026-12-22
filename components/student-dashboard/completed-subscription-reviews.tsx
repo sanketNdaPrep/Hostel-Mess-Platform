@@ -86,7 +86,7 @@ export function CompletedSubscriptionReviews({ subscriptions }: { subscriptions:
             {subscription.reviewedRating !== null ? (
               <div className="flex items-center justify-between gap-3">
                 <Badge variant="success">Review submitted</Badge>
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-stone-700"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{subscription.reviewedRating}.0</span>
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-stone-700"><Star className="h-4 w-4 fill-amber-400 text-turmeric-500" />{subscription.reviewedRating}.0</span>
               </div>
             ) : (
               <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => openReview(subscription)}>
@@ -109,8 +109,8 @@ export function CompletedSubscriptionReviews({ subscriptions }: { subscriptions:
               <p className="mb-3 text-sm font-semibold text-stone-800">Your rating</p>
               <div className="flex items-center gap-2" role="group" aria-label="Choose a rating from one to five stars">
                 {[1, 2, 3, 4, 5].map((value) => (
-                  <button key={value} type="button" onClick={() => setRating(value)} aria-label={value + ' star' + (value === 1 ? '' : 's')} aria-pressed={rating === value} className="grid h-11 w-11 place-items-center rounded-lg border border-stone-200 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    <Star className={value <= rating ? 'h-6 w-6 fill-amber-400 text-amber-500' : 'h-6 w-6 text-stone-300'} />
+                  <button key={value} type="button" onClick={() => setRating(value)} aria-label={value + ' star' + (value === 1 ? '' : 's')} aria-pressed={rating === value} className="grid h-11 w-11 place-items-center rounded-lg border border-stone-200 transition-colors hover:bg-turmeric-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <Star className={value <= rating ? 'h-6 w-6 fill-amber-400 text-turmeric-500' : 'h-6 w-6 text-stone-300'} />
                   </button>
                 ))}
                 <span className="ml-1 text-sm font-semibold text-stone-600">{rating}/5</span>

@@ -56,7 +56,7 @@ export function DiscoveryResults({
       ) : (
         <>
           {showPlanWarning ? (
-            <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p role="status" className="mb-5 rounded-xl border border-turmeric-200 bg-turmeric-50 px-4 py-3 text-sm text-turmeric-800">
               Some plan prices could not be loaded. Mess listings are still available below.
             </p>
           ) : null}
@@ -107,7 +107,7 @@ export function DiscoveryResults({
             </Card>
           ) : (
             <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
-              <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-primary">
+              <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-leaf-50 text-primary">
                 <MapPin className="h-6 w-6" aria-hidden="true" />
               </div>
               <h2 className="text-lg font-bold text-stone-900">{discoveryMode === 'fallback' ? 'No approved messes available yet' : 'No messes found nearby'}</h2>

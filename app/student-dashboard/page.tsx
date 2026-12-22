@@ -12,6 +12,7 @@ import {
   type MealType,
 } from '@/lib/ledger/subscription'
 import { addDaysToIstDate, getIstDate } from '@/lib/ledger/ist'
+import { buildLedgerHistory, type LedgerHistoryItem } from '@/lib/ledger/history'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
@@ -33,11 +34,13 @@ type PendingSubscription = Pick<
 type RejectedSubscription = Pick<Tables<'subscriptions'>, 'id' | 'mess_id' | 'plan_name' | 'rejection_reason'>
 /** A declined request stays visible on the dashboard for this many days. */
 const REJECTED_NOTICE_DAYS = 14
+/** How many recent ledger entries the history list shows. */
+const HISTORY_ROWS = 12
 type CompletedSubscription = Pick<Tables<'subscriptions'>, 'id' | 'mess_id' | 'plan_name' | 'start_date'>
 type LedgerEvent = Pick<
   Tables<'meal_ledger_events'>,
   'event_no' | 'id' | 'subscription_id' | 'meal_date' | 'meal_type' |
-  'event_type' | 'related_event_id'
+  'event_type' | 'related_event_id' | 'created_at'
 >
 type MealSetting = Pick<
   Tables<'mess_meal_settings'>,
@@ -89,7 +92,7 @@ async function fetchLedgerEvents(
   for (let offset = 0; offset < maximumRows; offset += pageSize) {
     const { data, error } = await supabase
       .from('meal_ledger_events')
-      .select('event_no, id, subscription_id, meal_date, meal_type, event_type, related_event_id')
+      .select('event_no, id, subscription_id, meal_date, meal_type, event_type, related_event_id, created_at')
       .eq('subscription_id', subscriptionId)
       .order('event_no', { ascending: true })
       .range(offset, offset + pageSize - 1)
@@ -287,6 +290,7 @@ export default async function StudentDashboardPage() {
 
   let subscriptionOverview: StudentSubscriptionOverview | null = null
   let weekDays: WeeklyMealDay[] = []
+  let history: LedgerHistoryItem[] = []
   let ledgerLoadError = false
 
   if (activeSubscription) {
@@ -346,6 +350,7 @@ export default async function StudentDashboardPage() {
     }
 
     weekDays = buildCurrentWeek(activeSubscription.id, mealTypes, settings, events, asOfDate)
+    history = ledgerLoadError ? [] : buildLedgerHistory(events, HISTORY_ROWS)
   }
 
   return (
@@ -358,12 +363,12 @@ export default async function StudentDashboardPage() {
         </>
       }
       footer={
-        <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-col gap-3 rounded-3xl border border-leaf-200 bg-leaf-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <p className="text-sm font-bold text-stone-900">Run a mess or tiffin service?</p>
-            <p className="mt-1 text-xs leading-5 text-stone-600">Apply to list your service and manage it on the platform.</p>
+            <p className="text-sm font-bold text-ink-900">Run a mess or tiffin service?</p>
+            <p className="mt-1 text-xs leading-5 text-ink-700">Apply to list your service and manage it on the platform.</p>
           </div>
-          <Link href="/apply-owner" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900">
+          <Link href="/apply-owner" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-leaf-700 px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-leaf-800">
             Want to list your mess? Apply here
           </Link>
         </div>
@@ -379,6 +384,8 @@ export default async function StudentDashboardPage() {
       subscriptionLoadError={Boolean(subscriptionResult.error || pendingSubscriptionResult.error)}
       weekDays={weekDays}
       ledgerLoadError={ledgerLoadError}
+      today={asOfDate}
+      history={history}
     />
   )
 }

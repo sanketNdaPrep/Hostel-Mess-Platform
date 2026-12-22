@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { MotionConfig, motion } from 'motion/react'
-import { CalendarDays, LayoutDashboard, Search } from 'lucide-react'
+import { CalendarDays, History, LayoutDashboard, Search } from 'lucide-react'
+import type { LedgerHistoryItem } from '@/lib/ledger/history'
 import { DiscoveryFilters } from '@/components/discovery/discovery-filters'
 import { DiscoveryHeader, DiscoveryIntro } from '@/components/discovery/discovery-header'
 import { DiscoveryResults } from '@/components/discovery/discovery-results'
@@ -16,11 +17,13 @@ import type { DiscoveryMess, StudentSubscriptionOverview } from '@/lib/discovery
 // Existing imports use these types from this module.
 export type { DiscoveryMess, DiscoveryPlan, StudentSubscriptionOverview } from '@/lib/discovery/types'
 
-const studentNavItems: BottomNavItem[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'meals', label: 'Meals', icon: CalendarDays },
-  { id: 'discover', label: 'Discover', icon: Search },
-]
+const overviewNavItem: BottomNavItem = { id: 'overview', label: 'Overview', icon: LayoutDashboard }
+const mealsNavItem: BottomNavItem = { id: 'meals', label: 'Meals', icon: CalendarDays }
+const historyNavItem: BottomNavItem = { id: 'history', label: 'History', icon: History }
+const discoverNavItem: BottomNavItem = { id: 'discover', label: 'Discover', icon: Search }
+// Without a subscription there is no history section, so the tab is not offered.
+const navWithHistory: BottomNavItem[] = [overviewNavItem, mealsNavItem, historyNavItem, discoverNavItem]
+const navWithoutHistory: BottomNavItem[] = [overviewNavItem, mealsNavItem, discoverNavItem]
 
 type MessDiscoveryProps = {
   /** Cards shown between the greeting and the subscription overview (reminders, reviews). */
@@ -34,6 +37,9 @@ type MessDiscoveryProps = {
   subscriptionLoadError?: boolean
   weekDays?: WeeklyMealDay[]
   ledgerLoadError?: boolean
+  /** Today's date in IST, from the server. */
+  today?: string | null
+  history?: LedgerHistoryItem[]
   maxPriceInr: number | null
   initialHasMore?: boolean
   loadError?: boolean
@@ -52,6 +58,8 @@ export function MessDiscovery({
   subscriptionLoadError = false,
   weekDays = [],
   ledgerLoadError = false,
+  today = null,
+  history = [],
   loadError = false,
   planWarning = false,
 }: MessDiscoveryProps) {
@@ -89,6 +97,8 @@ export function MessDiscovery({
               hasConfiguredMeals={Boolean(subscription && subscription.mealTypes.some((meal) => ['breakfast', 'lunch', 'dinner'].includes(meal)))}
               pendingSubscription={pendingSubscription}
               loadError={ledgerLoadError}
+              today={today}
+              history={history}
             />
           )}
           </div>
@@ -143,7 +153,7 @@ export function MessDiscovery({
           {footer ? <div className="mt-10">{footer}</div> : null}
         </div>
       </motion.main>
-      <MobileBottomNav items={studentNavItems} label="Student sections" />
+      <MobileBottomNav items={subscription ? navWithHistory : navWithoutHistory} label="Student sections" />
     </MotionConfig>
   )
 }

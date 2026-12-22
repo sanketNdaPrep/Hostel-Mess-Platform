@@ -134,14 +134,14 @@ export function PushOptInCard({ actions, copy }: { actions: PushOptInActions; co
   return (
     <Card className="mb-6 flex flex-col gap-4 border-stone-200/80 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-leaf-50 text-leaf-800">
           {enabled ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Bell className="h-5 w-5" aria-hidden="true" />}
         </span>
         <div className="min-w-0">
           <p className="font-semibold text-stone-900">{copy.title}</p>
           <p className="mt-1 text-sm leading-5 text-stone-500">{copy.description}</p>
-          {message ? <p role="status" className="mt-2 text-xs leading-5 text-emerald-800">{message}</p> : null}
-          {supported === false ? <p className="mt-2 text-xs text-amber-700">This browser does not support web push notifications.</p> : null}
+          {message ? <p role="status" className="mt-2 text-xs leading-5 text-leaf-800">{message}</p> : null}
+          {supported === false ? <p className="mt-2 text-xs text-turmeric-700">This browser does not support web push notifications.</p> : null}
           {supported && Notification.permission === 'granted' ? <p className="mt-2 inline-flex items-center gap-1 text-xs text-stone-500"><ShieldCheck className="h-3.5 w-3.5" /> Permission granted for this site</p> : null}
         </div>
       </div>

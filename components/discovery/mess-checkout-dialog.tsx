@@ -82,7 +82,7 @@ export function MessCheckoutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader className="pr-10">
-          <div className="mb-2 grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+          <div className="mb-2 grid h-10 w-10 place-items-center rounded-xl bg-leaf-50 text-leaf-700">
             <QrCode className="h-5 w-5" aria-hidden="true" />
           </div>
           <DialogTitle>Complete your subscription</DialogTitle>
@@ -180,13 +180,13 @@ export function MessCheckoutDialog({
               {upiAppUrl ? (
                 <a
                   href={upiAppUrl}
-                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900 sm:hidden"
+                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-leaf-800 px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-leaf-800 sm:hidden"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" /> Open my UPI app to pay
                 </a>
               ) : null}
               {!paymentReady ? (
-                <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-center text-xs leading-5 text-amber-800">
+                <p role="alert" className="mt-3 rounded-lg bg-turmeric-50 px-3 py-2 text-center text-xs leading-5 text-turmeric-800">
                   This mess has not added UPI payment details yet. Please contact the owner before proceeding.
                 </p>
               ) : null}
@@ -205,7 +205,7 @@ export function MessCheckoutDialog({
         </ol>
 
         {actionResult?.success ? (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800 motion-preset-pop motion-duration-300">
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-leaf-200 bg-leaf-50 px-3 py-3 text-sm text-leaf-800 motion-preset-pop motion-duration-300">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Payment request saved. Your subscription is pending owner confirmation; meal access has not started yet.</span>
           </div>
@@ -245,7 +245,7 @@ function StepNumber({ n }: { n: number }) {
   return (
     <span
       aria-hidden="true"
-      className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-900"
+      className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-leaf-100 text-xs font-bold text-leaf-800"
     >
       {n}
     </span>

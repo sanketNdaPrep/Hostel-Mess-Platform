@@ -35,7 +35,7 @@
   /* shell: device safe areas and the phone bottom navigation */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --bottom-nav-height: 3.5rem;
+  --bottom-nav-height: 4.5rem;
 }
 
 /* Reduced motion: honour the device setting for every CSS animation and transition */
