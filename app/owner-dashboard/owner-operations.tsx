@@ -192,19 +192,19 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
       <section id="payments" data-nav-section aria-labelledby="pending-payments-heading" className="mb-8">
         <div className="mb-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Manual UPI verification</p>
-          <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pending Payments</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Review the student&apos;s payment request and activate access only after you verify the UPI transfer in your account.</p>
+          <h2 id="pending-payments-heading" className="mt-1 text-xl font-bold tracking-tight text-stone-950 sm:text-2xl">Pending Payments</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-stone-600">Review the student&apos;s payment request and activate access only after you verify the UPI transfer in your account.</p>
         </div>
         <OwnerPushOptIn />
         <div className="grid gap-4 xl:grid-cols-2">
           {messes.map((mess) => (
-            <Card key={mess.id} className="overflow-hidden border-slate-200/80 bg-white p-5 sm:p-6">
+            <Card key={mess.id} className="overflow-hidden border-stone-200/80 bg-white p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="truncate text-base font-bold text-slate-950">{mess.name}</h3>
+                <h3 className="truncate text-base font-bold text-stone-950">{mess.name}</h3>
                 <Badge variant="muted">{mess.pendingPayments.length} pending</Badge>
               </div>
               {mess.pendingPayments.length > 0 ? (
-                <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                <div className="mt-4 divide-y divide-stone-100 rounded-xl border border-stone-100">
                   <AnimatePresence initial={false}>
                   {mess.pendingPayments.map((payment) => {
                     const isActivating = pendingKey === payment.id
@@ -218,9 +218,9 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                       <div className="flex flex-col gap-3 p-4">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-900">{payment.studentName}</p>
-                            <p className="mt-0.5 text-xs text-slate-500">{payment.planName} · {priceLabel}</p>
-                            <p className="mt-1 text-[11px] text-slate-400">Requested {new Date(payment.requestedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST</p>
+                            <p className="truncate text-sm font-semibold text-stone-900">{payment.studentName}</p>
+                            <p className="mt-0.5 text-xs text-stone-500">{payment.planName} · {priceLabel}</p>
+                            <p className="mt-1 text-[11px] text-stone-400">Requested {new Date(payment.requestedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} IST</p>
                           </div>
                           <Badge variant="muted">Awaiting verification</Badge>
                         </div>
@@ -238,7 +238,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                   </AnimatePresence>
                 </div>
               ) : (
-                <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">No pending payment requests for this mess.</p>
+                <p className="mt-4 rounded-xl border border-dashed border-stone-200 bg-stone-50 px-4 py-5 text-center text-sm text-stone-500">No pending payment requests for this mess.</p>
               )}
             </Card>
           ))}
@@ -249,20 +249,20 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
   return (
     <MotionConfig reducedMotion="user">
     <motion.main
-      className="min-h-screen bg-[#f3f7f7] text-slate-900"
+      className="min-h-screen bg-[#f3f7f7] text-stone-900"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
     >
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-3 no-underline">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <Utensils className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-bold tracking-tight text-slate-900">Hostel Mess Platform</span>
-              <span className="block text-[11px] font-medium text-slate-500">Owner operations</span>
+              <span className="block truncate text-sm font-bold tracking-tight text-stone-900">Hostel Mess Platform</span>
+              <span className="block text-[11px] font-medium text-stone-500">Owner operations</span>
             </span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
@@ -278,10 +278,10 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
             <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.19em] text-primary">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Mess owner workspace
             </div>
-            <h1 className="text-3xl font-bold leading-tight tracking-[-0.045em] text-slate-950 sm:text-4xl lg:text-5xl">
+            <h1 className="text-3xl font-bold leading-tight tracking-[-0.045em] text-stone-950 sm:text-4xl lg:text-5xl">
               {firstName ? 'Welcome back, ' + firstName + '.' : 'Service operations.'}
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">
               Track the next service, see paused meals at a glance, and verify each student&apos;s meal without changing ledger history.
             </p>
           </div>
@@ -314,19 +314,19 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
         {messes.length > 0 ? (
           <section aria-label="Live operations summary" className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Card className="p-4 sm:p-5 motion-preset-fade motion-duration-200">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><Users className="h-4 w-4 text-primary" aria-hidden="true" /> Live headcount</div>
-              <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-950">{liveHeadcount}</p>
-              <p className="mt-1 text-[11px] text-slate-400">Scheduled students, excluding pauses</p>
+              <div className="flex items-center gap-2 text-xs font-semibold text-stone-500"><Users className="h-4 w-4 text-primary" aria-hidden="true" /> Live headcount</div>
+              <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-stone-950">{liveHeadcount}</p>
+              <p className="mt-1 text-[11px] text-stone-400">Scheduled students, excluding pauses</p>
             </Card>
             <Card className="p-4 sm:p-5 motion-preset-fade motion-duration-200">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" /> Paused meals</div>
-              <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-950">{pausedCount}</p>
-              <p className="mt-1 text-[11px] text-slate-400">Not included in active headcount</p>
+              <div className="flex items-center gap-2 text-xs font-semibold text-stone-500"><AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" /> Paused meals</div>
+              <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-stone-950">{pausedCount}</p>
+              <p className="mt-1 text-[11px] text-stone-400">Not included in active headcount</p>
             </Card>
             <Card className="col-span-2 p-4 sm:col-span-1 sm:p-5 motion-preset-fade motion-duration-200">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><UtensilsCrossed className="h-4 w-4 text-primary" aria-hidden="true" /> Your messes</div>
-              <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-950">{messes.length}</p>
-              <p className="mt-1 text-[11px] text-slate-400">Owner-managed listings</p>
+              <div className="flex items-center gap-2 text-xs font-semibold text-stone-500"><UtensilsCrossed className="h-4 w-4 text-primary" aria-hidden="true" /> Your messes</div>
+              <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-stone-950">{messes.length}</p>
+              <p className="mt-1 text-[11px] text-stone-400">Owner-managed listings</p>
             </Card>
           </section>
         ) : null}
@@ -337,8 +337,8 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           <section id="setup" data-nav-section aria-labelledby="mess-setup-heading" className="mb-8">
             <div className="mb-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Go live</p>
-              <h2 id="mess-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Mess setup</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Add your address, plans and meal times. There is no approval wait: your mess goes live by itself as soon as the checklist is complete, and ratings from real students keep the listing trustworthy.</p>
+              <h2 id="mess-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-stone-950 sm:text-2xl">Mess setup</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-stone-600">Add your address, plans and meal times. There is no approval wait: your mess goes live by itself as soon as the checklist is complete, and ratings from real students keep the listing trustworthy.</p>
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {setups.map((setup) => <MessSetupPanel key={setup.messId} setup={setup} />)}
@@ -350,8 +350,8 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           <section id="menu" data-nav-section aria-labelledby="mess-menu-heading" className="mb-8">
             <div className="mb-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Show students</p>
-              <h2 id="mess-menu-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Pictures and menu</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Add a cover picture, kitchen photos, your weekly menu and a picture for each dish. All of it is optional: a dish without a picture simply shows its name.</p>
+              <h2 id="mess-menu-heading" className="mt-1 text-xl font-bold tracking-tight text-stone-950 sm:text-2xl">Pictures and menu</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-stone-600">Add a cover picture, kitchen photos, your weekly menu and a picture for each dish. All of it is optional: a dish without a picture simply shows its name.</p>
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {media.map((entry) => <MessMediaPanel key={entry.messId} media={entry} />)}
@@ -363,8 +363,8 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           <section aria-labelledby="location-setup-heading" className="mb-8">
             <div className="mb-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Local discovery</p>
-              <h2 id="location-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Mess location</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Save your exact coordinates so students nearby can find your approved mess.</p>
+              <h2 id="location-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-stone-950 sm:text-2xl">Mess location</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-stone-600">Save your exact coordinates so students nearby can find your approved mess.</p>
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {messes.map((mess) => (
@@ -384,8 +384,8 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           <section aria-labelledby="payment-setup-heading" className="mb-8">
             <div className="mb-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Get paid directly</p>
-              <h2 id="payment-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Payment details</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Add your UPI ID, contact number, and QR code so students can pay your mess directly.</p>
+              <h2 id="payment-setup-heading" className="mt-1 text-xl font-bold tracking-tight text-stone-950 sm:text-2xl">Payment details</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-stone-600">Add your UPI ID, contact number, and QR code so students can pay your mess directly.</p>
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {messes.map((mess) => (
@@ -408,14 +408,14 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
         {messes.length === 0 ? (
           <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
             <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-primary"><Utensils className="h-6 w-6" aria-hidden="true" /></div>
-            <h2 className="text-lg font-bold text-slate-900">No mess listing connected yet</h2>
-            <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">Once a mess listing is registered to your verified owner account, live headcount and meal verification will appear here.</p>
+            <h2 className="text-lg font-bold text-stone-900">No mess listing connected yet</h2>
+            <p className="mt-2 max-w-md text-sm leading-6 text-stone-600">Once a mess listing is registered to your verified owner account, live headcount and meal verification will appear here.</p>
           </Card>
         ) : (
           <section id="service" data-nav-section aria-labelledby="mess-operations-heading">
             <div className="mb-5 flex items-center justify-between gap-3">
-              <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Live verification</p><h2 id="mess-operations-heading" className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Your mess operations</h2></div>
-              <span className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 sm:inline-flex"><Clock3 className="h-4 w-4" aria-hidden="true" /> Times shown in IST</span>
+              <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Live verification</p><h2 id="mess-operations-heading" className="mt-1 text-xl font-bold tracking-tight text-stone-950 sm:text-2xl">Your mess operations</h2></div>
+              <span className="hidden items-center gap-1.5 text-xs font-medium text-stone-500 sm:inline-flex"><Clock3 className="h-4 w-4" aria-hidden="true" /> Times shown in IST</span>
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
               {messes.map((mess) => (
@@ -425,9 +425,9 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                   layout={shouldReduceMotion ? false : 'position'}
                   transition={{ layout: { duration: 0.18, ease: [0.23, 1, 0.32, 1] } }}
                 >
-                <Card className="h-full overflow-hidden border-slate-200/80 bg-white motion-preset-fade motion-duration-200">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-                    <div className="min-w-0"><h3 className="truncate text-lg font-bold tracking-tight text-slate-950">{mess.name}</h3>{mess.address ? <p className="mt-1 text-xs text-slate-500">{mess.address}</p> : null}</div>
+                <Card className="h-full overflow-hidden border-stone-200/80 bg-white motion-preset-fade motion-duration-200">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:px-6">
+                    <div className="min-w-0"><h3 className="truncate text-lg font-bold tracking-tight text-stone-950">{mess.name}</h3>{mess.address ? <p className="mt-1 text-xs text-stone-500">{mess.address}</p> : null}</div>
                     <Badge variant={mess.status === 'approved' ? 'success' : mess.status === 'pending' ? 'outline' : 'danger'}>{LISTING_STATE_COPY[getListingState(mess.status, [])].badge}</Badge>
                   </div>
                   {mess.loadError ? (
@@ -435,26 +435,26 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                   ) : mess.nextMeal ? (
                     <div className="p-5 sm:p-6">
                       <div className="flex flex-wrap items-end justify-between gap-3">
-                        <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Next service</p><p className="mt-1 text-xl font-bold text-slate-950">{mess.nextMeal.mealLabel}</p><p className="mt-1 text-sm text-slate-500">{mess.nextMeal.dateLabel} · {mess.nextMeal.timeLabel} IST</p></div>
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-right"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Active headcount</p><p className="text-2xl font-bold tabular-nums text-slate-950">{mess.nextMeal.activeHeadcount}</p></div>
+                        <div><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Next service</p><p className="mt-1 text-xl font-bold text-stone-950">{mess.nextMeal.mealLabel}</p><p className="mt-1 text-sm text-stone-500">{mess.nextMeal.dateLabel} · {mess.nextMeal.timeLabel} IST</p></div>
+                        <div className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-right"><p className="text-[10px] font-bold uppercase tracking-wide text-stone-400">Active headcount</p><p className="text-2xl font-bold tabular-nums text-stone-950">{mess.nextMeal.activeHeadcount}</p></div>
                       </div>
                       <div className="mt-4 grid grid-cols-3 gap-2">
-                        <div className="rounded-lg bg-slate-50 px-3 py-2.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Scheduled</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-900">{mess.nextMeal.scheduledCount}</p></div>
+                        <div className="rounded-lg bg-stone-50 px-3 py-2.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-stone-400">Scheduled</p><p className="mt-1 text-lg font-bold tabular-nums text-stone-900">{mess.nextMeal.scheduledCount}</p></div>
                         <div className="rounded-lg bg-amber-50 px-3 py-2.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-amber-700">Paused</p><p className="mt-1 text-lg font-bold tabular-nums text-amber-900">{mess.nextMeal.pausedHeadcount}</p></div>
-                        <div className="rounded-lg bg-slate-50 px-3 py-2.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Active plans</p><p className="mt-1 text-lg font-bold tabular-nums text-slate-900">{mess.activeSubscriptions}</p></div>
+                        <div className="rounded-lg bg-stone-50 px-3 py-2.5"><p className="text-[10px] font-semibold uppercase tracking-wide text-stone-400">Active plans</p><p className="mt-1 text-lg font-bold tabular-nums text-stone-900">{mess.activeSubscriptions}</p></div>
                       </div>
 
                       {mess.nextMeal.scheduleGenerated ? (
                         <div className="mt-5">
-                          <div className="mb-3 flex items-center justify-between gap-3"><h4 className="text-sm font-bold text-slate-800">Student verification</h4><span className="text-[11px] text-slate-400">{mess.nextMeal.scheduledCount} scheduled slots</span></div>
-                          <div className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+                          <div className="mb-3 flex items-center justify-between gap-3"><h4 className="text-sm font-bold text-stone-800">Student verification</h4><span className="text-[11px] text-stone-400">{mess.nextMeal.scheduledCount} scheduled slots</span></div>
+                          <div className="divide-y divide-stone-100 rounded-xl border border-stone-100">
                             {mess.nextMeal.students.map((student) => {
                               const isPending = pendingKey === student.key
                               return (
                                 <motion.div key={student.key} layout={shouldReduceMotion ? false : "position"} transition={{ layout: { duration: 0.16, ease: [0.23, 1, 0.32, 1] } }} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
                                   <div className="min-w-0">
-                                    <p className="truncate text-sm font-semibold text-slate-900">{student.studentName}</p>
-                                    <p className="mt-0.5 truncate text-xs text-slate-500">{student.planName}</p>
+                                    <p className="truncate text-sm font-semibold text-stone-900">{student.studentName}</p>
+                                    <p className="mt-0.5 truncate text-xs text-stone-500">{student.planName}</p>
                                     <div className="mt-2 flex flex-wrap items-center gap-2">
                                       <Badge variant={statusVariant(student.status)}>{statusLabel(student.status)}</Badge>
                                       {student.status === 'paused' ? <span className="text-[11px] font-medium text-amber-700">Marking served will open a dispute</span> : null}
@@ -473,7 +473,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                       </Button>
                                     </div>
-                                  ) : student.status === 'not_served' ? <span className="text-xs font-semibold text-slate-600">Credited back to student</span> : student.status === 'served' ? (
+                                  ) : student.status === 'not_served' ? <span className="text-xs font-semibold text-stone-600">Credited back to student</span> : student.status === 'served' ? (
                                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Verified</span>
                                   ) : student.status === 'credited' ? <span className="text-xs font-semibold text-emerald-700">Meal credited to student</span> : student.status === 'disputed' ? <span className="text-xs font-semibold text-rose-700">Review required</span> : null}
                                 </motion.div>
@@ -482,18 +482,18 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
                           </div>
                         </div>
                       ) : (
-                        <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center">
-                          <UtensilsCrossed className="mx-auto h-5 w-5 text-slate-400" aria-hidden="true" />
-                          <p className="mt-2 text-sm font-semibold text-slate-700">No meal slots generated yet</p>
-                          <p className="mt-1 text-xs leading-5 text-slate-500">{mess.activeSubscriptions > 0 ? 'Active subscriptions exist, but no scheduled ledger rows were found for this service. Slots are created when a subscription is activated and topped up daily at midnight IST.' : 'There are no active student subscriptions for this mess yet.'}</p>
+                        <div className="mt-5 rounded-xl border border-dashed border-stone-300 bg-stone-50 px-4 py-5 text-center">
+                          <UtensilsCrossed className="mx-auto h-5 w-5 text-stone-400" aria-hidden="true" />
+                          <p className="mt-2 text-sm font-semibold text-stone-700">No meal slots generated yet</p>
+                          <p className="mt-1 text-xs leading-5 text-stone-500">{mess.activeSubscriptions > 0 ? 'Active subscriptions exist, but no scheduled ledger rows were found for this service. Slots are created when a subscription is activated and topped up daily at midnight IST.' : 'There are no active student subscriptions for this mess yet.'}</p>
                         </div>
                       )}
                     </div>
                   ) : (
                     <div className="px-5 py-8 text-center sm:px-6">
-                      <Clock3 className="mx-auto h-6 w-6 text-slate-400" aria-hidden="true" />
-                      <p className="mt-2 text-sm font-semibold text-slate-800">{mess.mealTimeMissing ? 'Meal service times need configuration' : 'No upcoming meal configured'}</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">{mess.mealTimeMissing ? 'Add a service start time to at least one available meal so the dashboard can identify the next service accurately.' : 'No available meal setting was found in the next seven days.'}</p>
+                      <Clock3 className="mx-auto h-6 w-6 text-stone-400" aria-hidden="true" />
+                      <p className="mt-2 text-sm font-semibold text-stone-800">{mess.mealTimeMissing ? 'Meal service times need configuration' : 'No upcoming meal configured'}</p>
+                      <p className="mt-1 text-xs leading-5 text-stone-500">{mess.mealTimeMissing ? 'Add a service start time to at least one available meal so the dashboard can identify the next service accurately.' : 'No available meal setting was found in the next seven days.'}</p>
                     </div>
                   )}
                 </Card>

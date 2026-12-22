@@ -82,7 +82,7 @@ export function RejectPaymentDialog({ subscriptionId, studentName, disabled = fa
           </DialogDescription>
         </DialogHeader>
         <div>
-          <label htmlFor={'reject-reason-' + subscriptionId} className="text-sm font-medium text-slate-900">Reason for the student</label>
+          <label htmlFor={'reject-reason-' + subscriptionId} className="text-sm font-medium text-stone-900">Reason for the student</label>
           <textarea
             id={'reject-reason-' + subscriptionId}
             value={reason}
@@ -92,9 +92,9 @@ export function RejectPaymentDialog({ subscriptionId, studentName, disabled = fa
             disabled={isPending}
             placeholder="For example: I did not receive the payment of the plan amount."
             aria-describedby={'reject-reason-help-' + subscriptionId}
-            className="mt-1.5 flex w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+            className="mt-1.5 flex w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-base text-stone-900 shadow-sm outline-none transition placeholder:text-stone-400 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
           />
-          <p id={'reject-reason-help-' + subscriptionId} className="mt-1 text-xs text-slate-500">
+          <p id={'reject-reason-help-' + subscriptionId} className="mt-1 text-xs text-stone-500">
             {REJECTION_REASON_MIN_LENGTH} to {REJECTION_REASON_MAX_LENGTH} characters · {reason.length}/{REJECTION_REASON_MAX_LENGTH}
           </p>
           {message ? <p role="alert" className="mt-2 text-xs text-rose-700">{message}</p> : null}

@@ -35,7 +35,7 @@ export function CancelRequestButton({ subscriptionId }: { subscriptionId: string
     <div className="mt-4">
       {confirming ? (
         <div className="rounded-xl border border-amber-200 bg-white/80 p-3" role="group" aria-label="Confirm cancelling your request">
-          <p className="text-sm text-slate-800">Cancel this request? If you already paid, ask the mess owner for a refund directly. The platform does not handle money.</p>
+          <p className="text-sm text-stone-800">Cancel this request? If you already paid, ask the mess owner for a refund directly. The platform does not handle money.</p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Button type="button" variant="destructive" className="min-h-11" disabled={isPending} onClick={handleCancel}>
               {isPending ? <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <XCircle className="h-4 w-4" aria-hidden="true" />}

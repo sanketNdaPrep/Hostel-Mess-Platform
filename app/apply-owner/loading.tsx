@@ -14,8 +14,8 @@ export default function ApplyOwnerLoading() {
           <Skeleton className="h-4 w-full max-w-2xl" />
           <Skeleton className="h-4 w-4/5 max-w-xl" />
         </div>
-        <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="space-y-3 border-b border-slate-100 bg-slate-50/80 px-6 py-6 sm:px-8">
+        <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white">
+          <div className="space-y-3 border-b border-stone-100 bg-stone-50/80 px-6 py-6 sm:px-8">
             <Skeleton className="h-11 w-11 rounded-xl" />
             <Skeleton className="h-3 w-36" />
             <Skeleton className="h-7 w-3/4" />

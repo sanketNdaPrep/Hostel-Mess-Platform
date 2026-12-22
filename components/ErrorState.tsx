@@ -32,14 +32,14 @@ export function ErrorState({
       <span
         className={
           variant === 'not-found'
-            ? 'grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-600'
+            ? 'grid h-14 w-14 place-items-center rounded-2xl bg-stone-100 text-stone-600'
             : 'grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-600'
         }
       >
         <Icon className="h-7 w-7" aria-hidden="true" />
       </span>
-      <h1 className="mt-5 text-xl font-bold text-slate-950">{title}</h1>
-      <p role={variant === 'error' ? 'alert' : undefined} className="mt-2 text-sm leading-6 text-slate-600">
+      <h1 className="mt-5 text-xl font-bold text-stone-950">{title}</h1>
+      <p role={variant === 'error' ? 'alert' : undefined} className="mt-2 text-sm leading-6 text-stone-600">
         {message}
       </p>
       <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
@@ -57,7 +57,7 @@ export function ErrorState({
           {homeLabel}
         </Link>
       </div>
-      {digest ? <p className="mt-6 text-[11px] text-slate-400">Reference: {digest}</p> : null}
+      {digest ? <p className="mt-6 text-[11px] text-stone-400">Reference: {digest}</p> : null}
     </main>
   )
 }

@@ -4,7 +4,7 @@ export default function MessDetailLoading() {
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 pb-16 pt-4 sm:px-6 sm:pt-6" aria-label="Loading mess details" aria-busy="true">
       <Skeleton className="h-11 w-40" />
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
         <Skeleton className="aspect-[16/9] w-full rounded-none" />
         <div className="space-y-4 p-5 sm:p-6">
           <Skeleton className="h-8 w-2/3" />

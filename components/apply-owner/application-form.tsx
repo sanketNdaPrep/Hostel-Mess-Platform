@@ -37,13 +37,13 @@ export function OwnerApplicationForm() {
   })
 
   return (
-    <Card className="mx-auto w-full max-w-xl overflow-hidden border-slate-200 shadow-xl shadow-slate-900/5">
-      <CardHeader className="border-b border-slate-100 bg-slate-50/80 px-6 py-6 sm:px-8">
+    <Card className="mx-auto w-full max-w-xl overflow-hidden border-stone-200 shadow-xl shadow-stone-900/5">
+      <CardHeader className="border-b border-stone-100 bg-stone-50/80 px-6 py-6 sm:px-8">
         <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
           <Store className="h-5 w-5" aria-hidden="true" />
         </div>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Mess owner sign-up</p>
-        <CardTitle className="mt-2 text-2xl tracking-tight text-slate-950">List your mess on the platform</CardTitle>
+        <CardTitle className="mt-2 text-2xl tracking-tight text-stone-950">List your mess on the platform</CardTitle>
         <CardDescription className="mt-2 max-w-lg text-sm leading-6">
           Add your mess name, phone number and UPI ID. You get your owner dashboard straight away, and your mess goes live automatically as soon as the setup checklist is complete.
         </CardDescription>
@@ -51,7 +51,7 @@ export function OwnerApplicationForm() {
       <CardContent className="px-6 py-6 sm:px-8 sm:py-8">
         <form onSubmit={onSubmit} noValidate className="space-y-5">
           <div className="space-y-2">
-            <label htmlFor="mess_name" className="text-sm font-semibold text-slate-800">Mess name</label>
+            <label htmlFor="mess_name" className="text-sm font-semibold text-stone-800">Mess name</label>
             <Input
               id="mess_name"
               autoComplete="organization"
@@ -63,7 +63,7 @@ export function OwnerApplicationForm() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="phone_number" className="text-sm font-semibold text-slate-800">Contact phone number</label>
+            <label htmlFor="phone_number" className="text-sm font-semibold text-stone-800">Contact phone number</label>
             <Input
               id="phone_number"
               type="tel"
@@ -76,7 +76,7 @@ export function OwnerApplicationForm() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="upi_id" className="text-sm font-semibold text-slate-800">UPI ID</label>
+            <label htmlFor="upi_id" className="text-sm font-semibold text-stone-800">UPI ID</label>
             <Input
               id="upi_id"
               autoComplete="off"
@@ -85,7 +85,7 @@ export function OwnerApplicationForm() {
               {...register('upi_id', { required: 'UPI ID is required.', minLength: { value: 3, message: 'Enter your UPI ID.' }, maxLength: { value: 255, message: 'UPI ID is too long.' }, pattern: { value: /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/, message: 'Enter a valid UPI ID, such as name@bank.' } })}
             />
             {errors.upi_id ? <p role="alert" className="text-xs font-medium text-rose-700">{errors.upi_id.message}</p> : null}
-            <p className="text-xs leading-5 text-slate-500">Students pay this UPI ID directly. You can change it later in Payment details.</p>
+            <p className="text-xs leading-5 text-stone-500">Students pay this UPI ID directly. You can change it later in Payment details.</p>
           </div>
 
           {result ? (
@@ -97,8 +97,8 @@ export function OwnerApplicationForm() {
             {isPending ? 'Creating your mess…' : 'Create my mess'}
           </Button>
         </form>
-        <div className="mt-6 border-t border-slate-100 pt-5">
-          <Link href="/student-dashboard" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-slate-600 no-underline transition-colors hover:text-emerald-800">
+        <div className="mt-6 border-t border-stone-100 pt-5">
+          <Link href="/student-dashboard" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-stone-600 no-underline transition-colors hover:text-emerald-800">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to student dashboard
           </Link>
         </div>

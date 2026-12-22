@@ -1,11 +1,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, Bike, ExternalLink, Info, Leaf, MapPin, ShieldCheck, Star, Utensils } from 'lucide-react'
+import { ArrowLeft, Bike, ExternalLink, Info, MapPin, Star } from 'lucide-react'
 import { MenuSection } from '@/components/mess-detail/menu-section'
 import { SubscribeButton } from '@/components/mess-detail/subscribe-button'
-import { Badge } from '@/components/ui/badge'
+import { DietPill } from '@/components/discovery/diet-mark'
+import { TrustBadge } from '@/components/discovery/trust-badge'
 import { Card } from '@/components/ui/card'
-import { foodBadgeVariant, foodLabel, formatClockTime, formatInr } from '@/lib/discovery/format'
+import { formatClockTime, formatInr } from '@/lib/discovery/format'
 import { canOptimizeImage } from '@/lib/discovery/images'
 import { buildMapsUrl } from '@/lib/discovery/maps'
 import type { MessDetail } from '@/lib/discovery/mess-detail'
@@ -21,7 +22,7 @@ const KIND_LABELS: Record<string, string> = { kitchen: 'Kitchen', dining: 'Dinin
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={id + '-title'} className="space-y-4 motion-preset-fade motion-duration-300">
-      <h2 id={id + '-title'} className="text-lg font-bold tracking-tight text-slate-900">
+      <h2 id={id + '-title'} className="text-lg font-bold tracking-tight text-stone-900">
         {title}
       </h2>
       {children}
@@ -75,12 +76,12 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
-      <Link href="/student-dashboard#discover" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 no-underline hover:text-slate-900">
+      <Link href="/student-dashboard#discover" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-stone-600 no-underline hover:text-stone-900">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to all messes
       </Link>
 
-      <Card className="overflow-hidden border-slate-200/80 bg-white">
-        <div className="relative aspect-[16/9] bg-gradient-to-br from-emerald-100 via-orange-50 to-slate-100">
+      <Card className="overflow-hidden rounded-[28px] border-warmborder bg-white shadow-card">
+        <div className={'relative overflow-hidden bg-ink-900 ' + (detail.coverImageUrl ? 'aspect-[16/9]' : 'h-44 sm:h-52')}>
           {detail.coverImageUrl ? (
             <Image
               src={detail.coverImageUrl}
@@ -92,43 +93,40 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
               className="object-cover"
             />
           ) : (
-            <div className="absolute inset-0 grid place-items-center text-emerald-900/60">
-              <Utensils className="h-10 w-10" aria-hidden="true" />
-            </div>
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-10 right-4 select-none font-display text-[200px] font-extrabold leading-none text-stone-800"
+            >
+              {detail.name.trim().charAt(0).toUpperCase()}
+            </span>
           )}
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink-950/50 to-transparent" />
         </div>
         <div className="space-y-4 p-5 sm:p-6">
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{detail.name}</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-ink-950 sm:text-3xl">{detail.name}</h1>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={foodBadgeVariant(foodType)}>
-                {foodType === 'veg' ? <Leaf className="h-3 w-3" aria-hidden="true" /> : null}
-                {foodLabel(foodType)}
-              </Badge>
-              {trust === 'verified' ? (
-                <Badge variant="success">
-                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                  Verified
-                </Badge>
-              ) : null}
-              {trust === 'new' ? <Badge variant="outline">New</Badge> : null}
-              <span className="flex items-center gap-1.5 text-sm font-medium text-slate-600">
-                <Star className="h-4 w-4 text-amber-500" aria-hidden="true" />
+              <span className="rounded-full border border-warmborder">
+                <DietPill foodType={foodType} className="shadow-none" />
+              </span>
+              <TrustBadge trust={trust} />
+              <span className="flex items-center gap-1.5 text-sm font-medium text-stone-600">
+                <Star className="h-4 w-4 fill-turmeric-700 text-turmeric-700" aria-hidden="true" />
                 {detail.reviewCount > 0 && detail.averageRating !== null
                   ? detail.averageRating.toFixed(1) + ' (' + detail.reviewCount + (detail.reviewCount === 1 ? ' review)' : ' reviews)')
                   : 'No ratings yet'}
               </span>
             </div>
           </div>
-          <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.13em] text-slate-400">Starting price</p>
-              <p className="mt-1 text-lg font-bold text-slate-900">{startingPrice === null ? 'Price not listed' : 'From ' + formatInr(startingPrice)}</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.13em] text-stone-400">Starting price</p>
+              <p className="mt-1 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink-950">{startingPrice === null ? 'Price not listed' : 'From ' + formatInr(startingPrice)}</p>
             </div>
             {canSubscribe ? (
               <SubscribeButton mess={checkoutMess} className="w-full sm:w-auto" />
             ) : (
-              <p className="rounded-lg bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
+              <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-stone-500">
                 {detail.status === 'approved' ? 'No active plans available' : 'Not taking new subscriptions'}
               </p>
             )}
@@ -143,16 +141,16 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
       ) : null}
 
       <Section id="about" title="About this mess">
-        <p className="whitespace-pre-line text-sm leading-6 text-slate-700">
+        <p className="whitespace-pre-line text-sm leading-6 text-stone-700">
           {detail.description?.trim() || 'The owner has not added a description yet.'}
         </p>
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-          <p className="flex items-start gap-2 text-sm text-slate-700">
+        <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+          <p className="flex items-start gap-2 text-sm text-stone-700">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0 break-words">{place || 'Address not added yet'}</span>
           </p>
           {detail.deliveryRadiusKm > 0 ? (
-            <p className="flex items-start gap-2 text-sm text-slate-700">
+            <p className="flex items-start gap-2 text-sm text-stone-700">
               <Bike className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               Delivers within {detail.deliveryRadiusKm} km
             </p>
@@ -173,7 +171,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
 
       <Section id="plans" title="Plans and price">
         {detail.plans.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+          <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
             No active plans yet.
           </p>
         ) : (
@@ -181,10 +179,10 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
             {detail.plans.map((plan) => {
               const perMeal = pricePerMealMinor(plan.priceMinor, plan.entitledMeals)
               return (
-                <li key={plan.id} className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
-                  <p className="font-semibold text-slate-900">{plan.name}</p>
-                  <p className="text-2xl font-bold text-slate-950">{formatInr(plan.priceMinor)}</p>
-                  <p className="text-sm text-slate-600">
+                <li key={plan.id} className="space-y-2 rounded-3xl border border-warmborder bg-white p-5 shadow-card">
+                  <p className="font-semibold text-stone-900">{plan.name}</p>
+                  <p className="font-display text-3xl font-extrabold tracking-tight tabular-nums text-ink-950">{formatInr(plan.priceMinor)}</p>
+                  <p className="text-sm text-stone-600">
                     {plan.entitledMeals} meals · {describeMealTypes(plan.mealTypes)}
                   </p>
                   {perMeal !== null ? <p className="text-sm font-medium text-emerald-800">About {formatInr(perMeal)} per meal</p> : null}
@@ -195,8 +193,8 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
         )}
         <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" aria-hidden="true" />
-          <div className="space-y-1 text-sm leading-6 text-slate-700">
-            <p className="font-semibold text-slate-900">How meals are counted</p>
+          <div className="space-y-1 text-sm leading-6 text-stone-700">
+            <p className="font-semibold text-stone-900">How meals are counted</p>
             <p className="whitespace-pre-line">
               {detail.pricingNote?.trim() ||
                 'Each plan includes a fixed number of meals. A meal you pause before the cutoff is added back, so your end date moves later instead of the meal being lost.'}
@@ -216,14 +214,14 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
 
       <Section id="photos" title="Kitchen and dining photos">
         {detail.gallery.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+          <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
             The owner has not added photos yet.
           </p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {detail.gallery.map((photo) => (
-              <li key={photo.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div className="relative aspect-[4/3] bg-slate-100">
+              <li key={photo.id} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+                <div className="relative aspect-[4/3] bg-stone-100">
                   <Image
                     src={photo.url}
                     alt={photo.caption || (KIND_LABELS[photo.kind] ?? 'Mess') + ' photo of ' + detail.name}
@@ -233,8 +231,8 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
                     className="object-cover"
                   />
                 </div>
-                <p className="px-3 py-2 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-800">{KIND_LABELS[photo.kind] ?? 'Mess'}</span>
+                <p className="px-3 py-2 text-xs text-stone-600">
+                  <span className="font-semibold text-stone-800">{KIND_LABELS[photo.kind] ?? 'Mess'}</span>
                   {photo.caption ? ' · ' + photo.caption : ''}
                 </p>
               </li>

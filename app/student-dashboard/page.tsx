@@ -360,8 +360,8 @@ export default async function StudentDashboardPage() {
       footer={
         <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <p className="text-sm font-bold text-slate-900">Run a mess or tiffin service?</p>
-            <p className="mt-1 text-xs leading-5 text-slate-600">Apply to list your service and manage it on the platform.</p>
+            <p className="text-sm font-bold text-stone-900">Run a mess or tiffin service?</p>
+            <p className="mt-1 text-xs leading-5 text-stone-600">Apply to list your service and manage it on the platform.</p>
           </div>
           <Link href="/apply-owner" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900">
             Want to list your mess? Apply here

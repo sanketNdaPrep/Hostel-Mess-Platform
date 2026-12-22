@@ -8,7 +8,7 @@ export default function OwnerDashboardLoading() {
       aria-busy="true"
     >
       <div className="mx-auto max-w-7xl">
-        <header className="mb-9 flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 py-3 sm:px-6">
+        <header className="mb-9 flex items-center justify-between border-b border-stone-200/80 bg-white/80 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Skeleton className="h-10 w-10 rounded-xl" />
             <div className="space-y-2">
@@ -26,17 +26,17 @@ export default function OwnerDashboardLoading() {
         </section>
 
         <section className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
             <Skeleton className="mb-4 h-3 w-28" />
             <Skeleton className="mb-2 h-8 w-16" />
             <Skeleton className="h-3 w-32" />
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
             <Skeleton className="mb-4 h-3 w-24" />
             <Skeleton className="mb-2 h-8 w-12" />
             <Skeleton className="h-3 w-32" />
           </div>
-          <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 sm:col-span-1 sm:p-5">
+          <div className="col-span-2 rounded-2xl border border-stone-200 bg-white p-4 sm:col-span-1 sm:p-5">
             <Skeleton className="mb-4 h-3 w-24" />
             <Skeleton className="mb-2 h-8 w-12" />
             <Skeleton className="h-3 w-32" />
@@ -45,8 +45,8 @@ export default function OwnerDashboardLoading() {
 
         <section className="grid gap-5 xl:grid-cols-2" aria-label="Loading mess operations">
           {Array.from({ length: 2 }, (_, index) => (
-            <div key={index} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+            <div key={index} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+              <div className="flex items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
                 <div className="space-y-2">
                   <Skeleton className="h-5 w-40" />
                   <Skeleton className="h-3 w-28" />
@@ -67,7 +67,7 @@ export default function OwnerDashboardLoading() {
                   <Skeleton className="h-16 w-full rounded-lg" />
                   <Skeleton className="h-16 w-full rounded-lg" />
                 </div>
-                <div className="space-y-3 rounded-xl border border-slate-100 p-3">
+                <div className="space-y-3 rounded-xl border border-stone-100 p-3">
                   <Skeleton className="h-3 w-32" />
                   <Skeleton className="h-14 w-full rounded-lg" />
                   <Skeleton className="h-14 w-full rounded-lg" />

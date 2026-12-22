@@ -107,20 +107,20 @@ export function MessPaymentSettingsForm({
   }
 
   return (
-    <Card className="h-full border-slate-200/80 bg-white p-5 sm:p-6">
+    <Card className="h-full border-stone-200/80 bg-white p-5 sm:p-6">
       <div className="mb-5 flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
           <QrCode className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h3 className="text-base font-bold tracking-tight text-slate-950">Payment setup</h3>
-          <p className="mt-1 truncate text-xs text-slate-500">{messName}</p>
+          <h3 className="text-base font-bold tracking-tight text-stone-950">Payment setup</h3>
+          <p className="mt-1 truncate text-xs text-stone-500">{messName}</p>
         </div>
       </div>
 
       <form className="space-y-4" noValidate onSubmit={handleSubmit(onSubmit)}>
         <div>
-          <label htmlFor={'upi-' + messId} className="mb-1.5 block text-sm font-semibold text-slate-700">UPI ID</label>
+          <label htmlFor={'upi-' + messId} className="mb-1.5 block text-sm font-semibold text-stone-700">UPI ID</label>
           <Input
             id={'upi-' + messId}
             placeholder="yourname@bank"
@@ -136,7 +136,7 @@ export function MessPaymentSettingsForm({
         </div>
 
         <div>
-          <label htmlFor={'phone-' + messId} className="mb-1.5 block text-sm font-semibold text-slate-700">Payment contact number</label>
+          <label htmlFor={'phone-' + messId} className="mb-1.5 block text-sm font-semibold text-stone-700">Payment contact number</label>
           <Input
             id={'phone-' + messId}
             type="tel"
@@ -154,7 +154,7 @@ export function MessPaymentSettingsForm({
         </div>
 
         <div>
-          <label htmlFor={'qr-' + messId} className="mb-1.5 block text-sm font-semibold text-slate-700">UPI QR code image</label>
+          <label htmlFor={'qr-' + messId} className="mb-1.5 block text-sm font-semibold text-stone-700">UPI QR code image</label>
           <Input
             id={'qr-' + messId}
             type="file"
@@ -170,10 +170,10 @@ export function MessPaymentSettingsForm({
               },
             })}
           />
-          <p className="mt-1.5 text-xs text-slate-500">PNG, JPG, or WebP · up to 2 MB. The QR image is visible to students.</p>
+          <p className="mt-1.5 text-xs text-stone-500">PNG, JPG, or WebP · up to 2 MB. The QR image is visible to students.</p>
           {errors.qrCode ? <p className="mt-1.5 text-xs text-rose-700">{errors.qrCode.message}</p> : null}
           {qrCodeUrl ? (
-            <div className="mt-3 flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="mt-3 flex items-center gap-3 rounded-lg border border-stone-200 bg-stone-50 p-3">
               {/* Unoptimized on purpose: a QR code must stay pixel-exact. */}
               <Image
                 src={qrCodeUrl}
@@ -181,12 +181,12 @@ export function MessPaymentSettingsForm({
                 width={64}
                 height={64}
                 unoptimized
-                className="h-16 w-16 rounded-md border border-slate-200 bg-white object-contain"
+                className="h-16 w-16 rounded-md border border-stone-200 bg-white object-contain"
               />
-              <span className="text-xs font-medium text-slate-600">Current QR code saved</span>
+              <span className="text-xs font-medium text-stone-600">Current QR code saved</span>
             </div>
           ) : (
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs text-slate-500">
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-3 text-xs text-stone-500">
               <ImagePlus className="h-4 w-4" aria-hidden="true" /> No QR image uploaded yet
             </div>
           )}

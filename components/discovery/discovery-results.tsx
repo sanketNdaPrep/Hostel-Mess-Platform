@@ -48,8 +48,8 @@ export function DiscoveryResults({
           <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-700">
             <Search className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">Listings could not be loaded</h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+          <h2 className="text-lg font-bold text-stone-900">Listings could not be loaded</h2>
+          <p className="mt-2 max-w-md text-sm leading-6 text-stone-600">
             The discovery service is temporarily unavailable. Please refresh the page to try again.
           </p>
         </Card>
@@ -62,7 +62,7 @@ export function DiscoveryResults({
           ) : null}
 
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-slate-800">
+            <h2 className="text-sm font-semibold text-stone-800">
               {filteredMesses.length} {filteredMesses.length === 1 ? 'result' : 'results'}
             </h2>
             {filtersActive ? (
@@ -94,11 +94,11 @@ export function DiscoveryResults({
             </div>
           ) : totalCount > 0 ? (
             <Card className="flex flex-col items-center px-6 py-14 text-center motion-preset-fade motion-duration-200">
-              <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+              <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-stone-100 text-stone-500">
                 <Search className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-bold text-slate-900">No messes match those filters</h2>
-              <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+              <h2 className="text-lg font-bold text-stone-900">No messes match those filters</h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-stone-600">
                 Try a different food preference or increase your price range.
               </p>
               <Button className="mt-5" variant="outline" onClick={onClearFilters}>
@@ -110,8 +110,8 @@ export function DiscoveryResults({
               <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-primary">
                 <MapPin className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="text-lg font-bold text-slate-900">{discoveryMode === 'fallback' ? 'No approved messes available yet' : 'No messes found nearby'}</h2>
-              <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+              <h2 className="text-lg font-bold text-stone-900">{discoveryMode === 'fallback' ? 'No approved messes available yet' : 'No messes found nearby'}</h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-stone-600">
                 {discoveryMode === 'fallback'
                   ? 'New approved listings will appear here as mess owners join the platform.'
                   : 'Try increasing your search radius. A mess will appear only when it has saved coordinates and serves your location.'}

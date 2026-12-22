@@ -16,7 +16,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn('fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] motion-duration-200 data-[state=open]:motion-opacity-in-0 data-[state=closed]:motion-opacity-out-0', className)}
+    className={cn('fixed inset-0 z-50 bg-stone-950/55 backdrop-blur-[2px] motion-duration-200 data-[state=open]:motion-opacity-in-0 data-[state=closed]:motion-opacity-out-0', className)}
     {...props}
   />
 ))
@@ -31,13 +31,13 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl outline-none motion-duration-200 data-[state=open]:motion-opacity-in-0 data-[state=open]:motion-scale-in-95 data-[state=closed]:motion-opacity-out-0 data-[state=closed]:motion-scale-out-95 sm:p-6',
+        'fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl outline-none motion-duration-200 data-[state=open]:motion-opacity-in-0 data-[state=open]:motion-scale-in-95 data-[state=closed]:motion-opacity-out-0 data-[state=closed]:motion-scale-out-95 sm:p-6',
         className
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-lg sm:right-4 sm:top-4 sm:h-9 sm:w-9 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <DialogPrimitive.Close className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-lg sm:right-4 sm:top-4 sm:h-9 sm:w-9 text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         <X className="h-4 w-4" aria-hidden="true" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -60,7 +60,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-lg font-bold tracking-tight text-slate-950', className)}
+    className={cn('text-lg font-bold tracking-tight text-stone-950', className)}
     {...props}
   />
 ))
@@ -72,7 +72,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-sm leading-6 text-slate-500', className)}
+    className={cn('text-sm leading-6 text-stone-500', className)}
     {...props}
   />
 ))

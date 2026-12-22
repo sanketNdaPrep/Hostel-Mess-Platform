@@ -8,7 +8,7 @@ export default function RootLoading() {
       aria-label="Loading"
       aria-busy="true"
     >
-      <div className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+      <div className="w-full max-w-md space-y-4 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
         <Skeleton className="h-10 w-10 rounded-xl" />
         <Skeleton className="h-8 w-3/4" />
         <Skeleton className="h-4 w-full" />

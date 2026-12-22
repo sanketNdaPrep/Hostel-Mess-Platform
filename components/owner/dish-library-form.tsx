@@ -13,7 +13,7 @@ import { DISH_MAX_EDGE } from '@/lib/images/resize-plan'
 import { MAX_DISH_NAME_LENGTH } from '@/lib/menu/dish-name'
 
 const FILE_CLASS =
-  'block w-full text-sm text-slate-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:text-sm file:font-semibold file:text-primary'
+  'block w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:text-sm file:font-semibold file:text-primary'
 
 export function DishLibraryForm({ media }: { media: MessMediaData }) {
   const { busy, result, run } = usePictureTask()
@@ -49,7 +49,7 @@ export function DishLibraryForm({ media }: { media: MessMediaData }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-stone-600">
         Add a picture once and it appears everywhere that dish is on your menu. The match is by name, ignoring capital letters, extra spaces and punctuation
         (&ldquo;Chole  Bhature&rdquo; and &ldquo;chole-bhature&rdquo; are the same dish). A dish without a picture is shown as text, which is fine.
       </p>
@@ -61,19 +61,19 @@ export function DishLibraryForm({ media }: { media: MessMediaData }) {
           ))}
         </ul>
       ) : (
-        <p className="rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">No dish pictures yet. This is optional.</p>
+        <p className="rounded-lg bg-stone-50 px-3 py-3 text-sm text-stone-500">No dish pictures yet. This is optional.</p>
       )}
 
       {full ? (
         <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-800">You have reached {MAX_DISH_PHOTOS} dish pictures. Delete one to add another.</p>
       ) : (
-        <form className="space-y-3 rounded-xl border border-slate-200 p-3" onSubmit={onSubmit}>
+        <form className="space-y-3 rounded-xl border border-stone-200 p-3" onSubmit={onSubmit}>
           <div>
-            <label htmlFor={id('dish_name')} className="mb-1.5 block text-sm font-semibold text-slate-700">Dish name</label>
+            <label htmlFor={id('dish_name')} className="mb-1.5 block text-sm font-semibold text-stone-700">Dish name</label>
             <Input id={id('dish_name')} name="dish_name" required maxLength={MAX_DISH_NAME_LENGTH} placeholder="e.g. Chole Bhature" autoComplete="off" />
           </div>
           <div>
-            <label htmlFor={id('dish_picture')} className="mb-1.5 block text-sm font-semibold text-slate-700">Picture of the dish</label>
+            <label htmlFor={id('dish_picture')} className="mb-1.5 block text-sm font-semibold text-stone-700">Picture of the dish</label>
             <input id={id('dish_picture')} name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className={FILE_CLASS} />
           </div>
           <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={busy}>

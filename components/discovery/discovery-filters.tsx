@@ -24,10 +24,10 @@ export function DiscoveryFilters({
   return (
     <section
       aria-label="Mess filters"
-      className="mb-7 grid gap-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-[1fr_300px]"
+      className="mb-7 grid gap-6 rounded-3xl border border-warmborder bg-white p-4 shadow-card sm:p-5 lg:grid-cols-[1fr_300px]"
     >
       <div>
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-stone-800">
           <Leaf className="h-4 w-4 text-primary" aria-hidden="true" />
           Food preference
         </div>
@@ -48,11 +48,11 @@ export function DiscoveryFilters({
 
       <div>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <label htmlFor="max-price" className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+          <label htmlFor="max-price" className="flex items-center gap-2 text-sm font-semibold text-stone-800">
             <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
             Price range
           </label>
-          <span className="text-xs font-semibold tabular-nums text-slate-500">
+          <span className="text-xs font-semibold tabular-nums text-stone-500">
             {availableMaxPriceInr === null || maxPrice === null
               ? 'Not available'
               : 'Up to ₹' + maxPrice.toLocaleString('en-IN')}
@@ -69,7 +69,7 @@ export function DiscoveryFilters({
           onChange={(event) => onMaxPriceChange(Number(event.target.value))}
           className="h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
         />
-        <div className="mt-2 flex justify-between text-[11px] text-slate-400">
+        <div className="mt-2 flex justify-between text-[11px] text-stone-400">
           <span>₹0</span>
           <span>{availableMaxPriceInr === null ? 'Plan prices are not available yet.' : 'Highest available plan price'}</span>
         </div>

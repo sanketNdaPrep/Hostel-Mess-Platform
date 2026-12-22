@@ -49,7 +49,7 @@ export function MobileBottomNav({ items, label }: { items: BottomNavItem[]; labe
     <MotionConfig reducedMotion="user">
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-xl sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/80 bg-white/95 backdrop-blur-xl sm:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <ul className="mx-auto flex max-w-md items-stretch">
@@ -64,7 +64,7 @@ export function MobileBottomNav({ items, label }: { items: BottomNavItem[]; labe
                 onClick={() => setActiveId(item.id)}
                 className={cn(
                   'relative flex min-h-14 flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                  active ? 'text-primary' : 'text-slate-500 hover:text-slate-800',
+                  active ? 'text-primary' : 'text-stone-500 hover:text-stone-800',
                 )}
               >
                 {active ? (

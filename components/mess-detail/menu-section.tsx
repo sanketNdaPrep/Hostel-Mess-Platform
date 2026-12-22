@@ -27,7 +27,7 @@ const MOMENT_LABEL: Record<MealMoment, string> = {
 function buttonClass(active: boolean): string {
   return (
     'relative min-h-11 min-w-11 flex-1 rounded-lg border px-1 text-xs font-semibold transition sm:text-sm ' +
-    (active ? 'border-primary bg-primary text-primary-foreground' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
+    (active ? 'border-primary bg-primary text-primary-foreground' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50')
   )
 }
 
@@ -87,23 +87,23 @@ export function MenuSection({
 
       <div aria-live="polite" className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-base font-bold text-slate-900">
+          <h3 className="text-base font-bold text-stone-900">
             {FULL_DAY_LABELS[weekday - 1]} {mealLabel.toLowerCase()}
           </h3>
           {isStart && start ? <Badge variant="success">{MOMENT_LABEL[start.moment]}</Badge> : null}
-          {mealTimes[mealType] ? <span className="text-xs text-slate-500">{mealTimes[mealType]}</span> : null}
+          {mealTimes[mealType] ? <span className="text-xs text-stone-500">{mealTimes[mealType]}</span> : null}
         </div>
 
         {dishes.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+          <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
             The owner has not listed dishes for this meal yet.
           </p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {dishes.map((dish) => (
-              <li key={dish.name} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              <li key={dish.name} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
                 {dish.pictureUrl ? (
-                  <div className="relative aspect-[4/3] bg-slate-100">
+                  <div className="relative aspect-[4/3] bg-stone-100">
                     <Image
                       src={dish.pictureUrl}
                       alt={dish.name}
@@ -114,7 +114,7 @@ export function MenuSection({
                     />
                   </div>
                 ) : null}
-                <p className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold text-slate-800">
+                <p className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold text-stone-800">
                   {dish.pictureUrl ? null : <Utensils className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
                   <span className="min-w-0 break-words">{dish.name}</span>
                 </p>

@@ -71,22 +71,22 @@ export function CompletedSubscriptionReviews({ subscriptions }: { subscriptions:
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
           <MessageSquareText className="h-4 w-4" aria-hidden="true" /> Your feedback
         </p>
-        <h2 id="completed-reviews-heading" className="mt-2 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Rate your completed mess subscriptions</h2>
-        <p className="mt-1 text-sm text-slate-500">Help other students choose a mess with an honest rating.</p>
+        <h2 id="completed-reviews-heading" className="mt-2 text-xl font-bold tracking-tight text-stone-950 sm:text-2xl">Rate your completed mess subscriptions</h2>
+        <p className="mt-1 text-sm text-stone-500">Help other students choose a mess with an honest rating.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {subscriptions.map((subscription) => (
-          <Card key={subscription.id} className="flex flex-col justify-between gap-4 border-slate-200/80 p-4 sm:p-5">
+          <Card key={subscription.id} className="flex flex-col justify-between gap-4 border-stone-200/80 p-4 sm:p-5">
             <div className="min-w-0">
-              <p className="text-base font-bold text-slate-900">{subscription.messName}</p>
-              <p className="mt-1 text-sm text-slate-600">{subscription.planName}</p>
-              <p className="mt-1 text-xs text-slate-400">Started {formatDate(subscription.startDate)}</p>
+              <p className="text-base font-bold text-stone-900">{subscription.messName}</p>
+              <p className="mt-1 text-sm text-stone-600">{subscription.planName}</p>
+              <p className="mt-1 text-xs text-stone-400">Started {formatDate(subscription.startDate)}</p>
             </div>
             {subscription.reviewedRating !== null ? (
               <div className="flex items-center justify-between gap-3">
                 <Badge variant="success">Review submitted</Badge>
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{subscription.reviewedRating}.0</span>
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-stone-700"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{subscription.reviewedRating}.0</span>
               </div>
             ) : (
               <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => openReview(subscription)}>
@@ -106,21 +106,21 @@ export function CompletedSubscriptionReviews({ subscriptions }: { subscriptions:
 
           <div className="space-y-5">
             <div>
-              <p className="mb-3 text-sm font-semibold text-slate-800">Your rating</p>
+              <p className="mb-3 text-sm font-semibold text-stone-800">Your rating</p>
               <div className="flex items-center gap-2" role="group" aria-label="Choose a rating from one to five stars">
                 {[1, 2, 3, 4, 5].map((value) => (
-                  <button key={value} type="button" onClick={() => setRating(value)} aria-label={value + ' star' + (value === 1 ? '' : 's')} aria-pressed={rating === value} className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    <Star className={value <= rating ? 'h-6 w-6 fill-amber-400 text-amber-500' : 'h-6 w-6 text-slate-300'} />
+                  <button key={value} type="button" onClick={() => setRating(value)} aria-label={value + ' star' + (value === 1 ? '' : 's')} aria-pressed={rating === value} className="grid h-11 w-11 place-items-center rounded-lg border border-stone-200 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <Star className={value <= rating ? 'h-6 w-6 fill-amber-400 text-amber-500' : 'h-6 w-6 text-stone-300'} />
                   </button>
                 ))}
-                <span className="ml-1 text-sm font-semibold text-slate-600">{rating}/5</span>
+                <span className="ml-1 text-sm font-semibold text-stone-600">{rating}/5</span>
               </div>
             </div>
 
             <div>
-              <label htmlFor="mess-review-comment" className="mb-2 block text-sm font-semibold text-slate-800">Your review <span className="font-normal text-slate-400">(optional)</span></label>
-              <textarea id="mess-review-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={1000} rows={4} placeholder="How was the food, service, and overall experience?" className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-primary" />
-              <p className="mt-1 text-right text-xs text-slate-400">{comment.length}/1,000</p>
+              <label htmlFor="mess-review-comment" className="mb-2 block text-sm font-semibold text-stone-800">Your review <span className="font-normal text-stone-400">(optional)</span></label>
+              <textarea id="mess-review-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={1000} rows={4} placeholder="How was the food, service, and overall experience?" className="w-full resize-y rounded-xl border border-stone-200 bg-white px-3 py-3 text-sm leading-6 text-stone-800 outline-none placeholder:text-stone-400 focus-visible:ring-2 focus-visible:ring-primary" />
+              <p className="mt-1 text-right text-xs text-stone-400">{comment.length}/1,000</p>
             </div>
 
             {feedback ? <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{feedback}</p> : null}

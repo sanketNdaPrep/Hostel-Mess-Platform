@@ -23,14 +23,14 @@ export function NearbySearchCard({
           <MapPin className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-bold text-slate-900">Find messes near your hostel</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600">Your precise location is used to find approved messes that serve your area. It is not saved to your profile.</p>
+          <p className="text-sm font-bold text-stone-900">Find messes near your hostel</p>
+          <p className="mt-1 text-xs leading-5 text-stone-600">Your precise location is used to find approved messes that serve your area. It is not saved to your profile.</p>
           {locationMessage ? <p role={locationState === 'error' ? 'alert' : 'status'} className={locationState === 'error' ? 'mt-2 text-xs font-medium text-rose-700' : 'mt-2 text-xs font-medium text-emerald-800'}>{locationMessage}</p> : discoveryMode === 'fallback' ? <p role="status" className="mt-2 text-xs font-medium text-emerald-800">Showing recently added approved messes. Use your location to find services nearby.</p> : null}
         </div>
       </div>
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
         <label htmlFor="nearby-radius" className="sr-only">Search radius</label>
-        <select id="nearby-radius" value={radiusKm} onChange={(event) => onRadiusChange(Number(event.target.value))} className="h-11 rounded-lg border border-emerald-200 bg-white px-3 text-sm font-medium text-slate-700">
+        <select id="nearby-radius" value={radiusKm} onChange={(event) => onRadiusChange(Number(event.target.value))} className="h-11 rounded-lg border border-emerald-200 bg-white px-3 text-sm font-medium text-stone-700">
           <option value={5}>Within 5 km</option>
           <option value={10}>Within 10 km</option>
           <option value={20}>Within 20 km</option>
