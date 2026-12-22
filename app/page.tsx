@@ -47,7 +47,7 @@ export default async function Home() {
         className="border-b border-warmborder"
         style={{ backgroundImage: 'radial-gradient(#E7E0D6 1px, transparent 1px)', backgroundSize: '22px 22px' }}
       >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:gap-14 lg:pb-20 lg:pt-14">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-4 pb-14 pt-6 sm:px-6 sm:pt-10 lg:gap-14 lg:pb-20 lg:pt-14">
           <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
             <span className="inline-flex items-center gap-2 self-start rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[13px] font-semibold text-brand-700">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -71,7 +71,8 @@ export default async function Home() {
               <p className="text-sm text-ink-500">{approved.count} approved mess listings available right now.</p>
             ) : null}
           </div>
-          <div className="mx-auto w-full min-w-0 max-w-md flex-[0_1_440px]">
+          {/* Phones and tablets: the log-in card comes first. On wide screens it sits beside the headline as before. */}
+          <div className="order-first mx-auto w-full min-w-0 max-w-md flex-[0_1_440px] lg:order-none">
             <HomeLoginCard />
           </div>
         </div>
