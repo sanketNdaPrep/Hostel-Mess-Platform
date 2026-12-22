@@ -25,7 +25,7 @@ export function ApproveOwnerButton({ userId, applicationId }: { userId: string; 
         {isPending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
         {isPending ? 'Approving…' : approved ? 'Approved' : 'Approve application'}
       </Button>
-      {message ? <p role={approved ? 'status' : 'alert'} className={approved ? 'text-xs leading-5 text-emerald-700' : 'text-xs leading-5 text-rose-700'}>{message}</p> : null}
+      {message ? <p role={approved ? 'status' : 'alert'} className={approved ? 'text-xs leading-5 text-leaf-700' : 'text-xs leading-5 text-rose-700'}>{message}</p> : null}
     </div>
   )
 }
