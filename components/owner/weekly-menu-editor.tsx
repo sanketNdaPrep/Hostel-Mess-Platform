@@ -41,7 +41,7 @@ function DishChips({ text, pictureKeys }: { text: string; pictureKeys: Set<strin
             key={item}
             className={
               'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ' +
-              (has ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-600')
+              (has ? 'bg-leaf-50 text-leaf-700' : 'bg-[#F5F0E8] text-ink-700')
             }
           >
             {has ? <Check className="h-3 w-3" aria-hidden="true" /> : <ImageOff className="h-3 w-3" aria-hidden="true" />}
@@ -69,8 +69,8 @@ function DayForm({ media, day, pictureKeys }: { media: MessMediaData; day: numbe
       <input type="hidden" name="day_of_week" value={day} />
       {MEALS.map((meal) => (
         <div key={meal.value}>
-          <label htmlFor={id(meal.value)} className="mb-1.5 block text-sm font-semibold text-stone-700">
-            {meal.label} <span className="font-normal text-stone-400">(one dish per line)</span>
+          <label htmlFor={id(meal.value)} className="mb-1.5 block text-sm font-semibold text-ink-700">
+            {meal.label} <span className="font-normal text-ink-500">(one dish per line)</span>
           </label>
           <textarea
             id={id(meal.value)}
@@ -84,7 +84,7 @@ function DayForm({ media, day, pictureKeys }: { media: MessMediaData; day: numbe
           <DishChips text={values[meal.value]} pictureKeys={pictureKeys} />
         </div>
       ))}
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-stone-700">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink-700">
         <input type="checkbox" name="every_day" className="h-5 w-5 rounded border-stone-300" />
         Use this menu for every day of the week
       </label>
@@ -104,7 +104,7 @@ export function WeeklyMenuEditor({ media }: { media: MessMediaData }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-ink-700">
         Students see this menu on your mess page, opening on the meal that is being served now. A green tick means the dish has a picture in your dish pictures list.
       </p>
       <div role="group" aria-label="Day of the week" className="flex flex-wrap gap-1.5">
@@ -116,12 +116,12 @@ export function WeeklyMenuEditor({ media }: { media: MessMediaData }) {
             onClick={() => setDay(entry.value)}
             className={
               'relative min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-xs font-semibold transition sm:text-sm ' +
-              (day === entry.value ? 'border-primary bg-primary text-primary-foreground' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50')
+              (day === entry.value ? 'border-primary bg-primary text-primary-foreground' : 'border-warmborder bg-white text-ink-700 hover:bg-canvas')
             }
           >
             {entry.label}
             {daysWithMenu.has(entry.value) ? (
-              <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-500" aria-label="menu added" />
+              <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-leaf-500" aria-label="menu added" />
             ) : null}
           </button>
         ))}

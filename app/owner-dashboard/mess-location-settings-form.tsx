@@ -42,30 +42,30 @@ export function MessLocationSettingsForm({ messId, messName, latitude, longitude
   }
 
   return (
-    <Card className="h-full border-stone-200/80 bg-white p-5 sm:p-6">
+    <Card className="h-full border-warmborder bg-white p-5 sm:p-6">
       <div className="mb-5 flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
           <MapPin className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h3 className="text-base font-bold tracking-tight text-stone-950">Mess location</h3>
-          <p className="mt-1 truncate text-xs text-stone-500">{messName}</p>
-          <p className="mt-1 text-xs leading-5 text-stone-500">Set the exact mess coordinates so students nearby can discover your listing.</p>
+          <h3 className="text-base font-bold tracking-tight text-ink-950">Mess location</h3>
+          <p className="mt-1 truncate text-xs text-ink-500">{messName}</p>
+          <p className="mt-1 text-xs leading-5 text-ink-500">Set the exact mess coordinates so students nearby can discover your listing.</p>
         </div>
       </div>
       <form className="space-y-4" onSubmit={onSubmit}>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor={'latitude-' + messId} className="mb-1.5 block text-sm font-semibold text-stone-700">Latitude</label>
+            <label htmlFor={'latitude-' + messId} className="mb-1.5 block text-sm font-semibold text-ink-700">Latitude</label>
             <Input id={'latitude-' + messId} type="number" step="any" min="-90" max="90" required value={lat} onChange={(event) => setLat(event.target.value)} placeholder="e.g. 25.5941" />
           </div>
           <div>
-            <label htmlFor={'longitude-' + messId} className="mb-1.5 block text-sm font-semibold text-stone-700">Longitude</label>
+            <label htmlFor={'longitude-' + messId} className="mb-1.5 block text-sm font-semibold text-ink-700">Longitude</label>
             <Input id={'longitude-' + messId} type="number" step="any" min="-180" max="180" required value={lng} onChange={(event) => setLng(event.target.value)} placeholder="e.g. 85.1376" />
           </div>
         </div>
-        <p className="text-xs leading-5 text-stone-500">You can copy these coordinates from Google Maps by long-pressing or right-clicking your mess location.</p>
-        {feedback ? <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700' : 'rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700'}>{feedback.message}</p> : null}
+        <p className="text-xs leading-5 text-ink-500">You can copy these coordinates from Google Maps by long-pressing or right-clicking your mess location.</p>
+        {feedback ? <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700' : 'rounded-lg bg-leaf-50 px-3 py-2.5 text-sm text-leaf-700'}>{feedback.message}</p> : null}
         <Button type="submit" className="min-h-11 w-full" disabled={saving}>
           <Save className="h-4 w-4" aria-hidden="true" />
           {saving ? 'Saving coordinates…' : 'Save mess location'}

@@ -16,14 +16,14 @@ type PictureTileProps = {
 /** One saved picture with its label and a delete button (44px tall for thumbs). */
 export function PictureTile({ url, alt, title, subtitle, deleting, onDelete }: PictureTileProps) {
   return (
-    <li className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-      <div className="relative aspect-[4/3] bg-stone-100">
+    <li className="overflow-hidden rounded-xl border border-warmborder bg-white">
+      <div className="relative aspect-[4/3] bg-[#F5F0E8]">
         <Image src={url} alt={alt} fill sizes="(max-width: 640px) 50vw, 200px" className="object-cover" />
       </div>
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-stone-900">{title}</p>
-          {subtitle ? <p className="truncate text-xs text-stone-500">{subtitle}</p> : null}
+          <p className="truncate text-sm font-semibold text-ink-900">{title}</p>
+          {subtitle ? <p className="truncate text-xs text-ink-500">{subtitle}</p> : null}
         </div>
         <Button
           type="button"

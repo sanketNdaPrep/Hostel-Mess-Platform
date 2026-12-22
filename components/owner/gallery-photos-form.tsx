@@ -12,7 +12,7 @@ import { KIND_LABELS, MAX_GALLERY_PHOTOS, type MessMediaData } from '@/component
 import { GALLERY_MAX_EDGE } from '@/lib/images/resize-plan'
 
 const FILE_CLASS =
-  'block w-full text-sm text-stone-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:text-sm file:font-semibold file:text-primary'
+  'block w-full text-sm text-ink-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:text-sm file:font-semibold file:text-primary'
 
 export function GalleryPhotosForm({ media }: { media: MessMediaData }) {
   const { busy, result, run } = usePictureTask()
@@ -48,7 +48,7 @@ export function GalleryPhotosForm({ media }: { media: MessMediaData }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600">Show students your kitchen and dining area. Up to {MAX_GALLERY_PHOTOS} photos ({media.gallery.length} added).</p>
+      <p className="text-sm text-ink-700">Show students your kitchen and dining area. Up to {MAX_GALLERY_PHOTOS} photos ({media.gallery.length} added).</p>
 
       {media.gallery.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -65,16 +65,16 @@ export function GalleryPhotosForm({ media }: { media: MessMediaData }) {
           ))}
         </ul>
       ) : (
-        <p className="rounded-lg bg-stone-50 px-3 py-3 text-sm text-stone-500">No photos yet. This is optional.</p>
+        <p className="rounded-lg bg-canvas px-3 py-3 text-sm text-ink-500">No photos yet. This is optional.</p>
       )}
 
       {full ? (
-        <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-800">You have reached {MAX_GALLERY_PHOTOS} photos. Delete one to add another.</p>
+        <p className="rounded-lg bg-turmeric-50 px-3 py-2.5 text-sm text-turmeric-800">You have reached {MAX_GALLERY_PHOTOS} photos. Delete one to add another.</p>
       ) : (
-        <form className="space-y-3 rounded-xl border border-stone-200 p-3" onSubmit={onSubmit}>
+        <form className="space-y-3 rounded-xl border border-warmborder p-3" onSubmit={onSubmit}>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor={id('kind')} className="mb-1.5 block text-sm font-semibold text-stone-700">What is it?</label>
+              <label htmlFor={id('kind')} className="mb-1.5 block text-sm font-semibold text-ink-700">What is it?</label>
               <select id={id('kind')} name="kind" defaultValue="kitchen" className={selectClass}>
                 <option value="kitchen">Kitchen</option>
                 <option value="dining">Dining area</option>
@@ -82,12 +82,12 @@ export function GalleryPhotosForm({ media }: { media: MessMediaData }) {
               </select>
             </div>
             <div>
-              <label htmlFor={id('caption')} className="mb-1.5 block text-sm font-semibold text-stone-700">Caption <span className="font-normal text-stone-400">(optional)</span></label>
+              <label htmlFor={id('caption')} className="mb-1.5 block text-sm font-semibold text-ink-700">Caption <span className="font-normal text-ink-500">(optional)</span></label>
               <Input id={id('caption')} name="caption" maxLength={120} placeholder="e.g. Fresh rotis every day" />
             </div>
           </div>
           <div>
-            <label htmlFor={id('picture')} className="mb-1.5 block text-sm font-semibold text-stone-700">Photo</label>
+            <label htmlFor={id('picture')} className="mb-1.5 block text-sm font-semibold text-ink-700">Photo</label>
             <input id={id('picture')} name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className={FILE_CLASS} />
           </div>
           <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={busy}>

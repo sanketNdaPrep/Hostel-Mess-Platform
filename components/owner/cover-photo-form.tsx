@@ -42,8 +42,8 @@ export function CoverPhotoForm({ media }: { media: MessMediaData }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-stone-600">The first picture students see on your card. A bright photo of your food or dining area works best.</p>
-      <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-dashed border-stone-300 bg-stone-50">
+      <p className="text-sm text-ink-700">The first picture students see on your card. A bright photo of your food or dining area works best.</p>
+      <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-dashed border-stone-300 bg-canvas">
         {media.coverUrl ? (
           <Image
             src={media.coverUrl}
@@ -54,9 +54,9 @@ export function CoverPhotoForm({ media }: { media: MessMediaData }) {
             className="object-cover"
           />
         ) : (
-          <div className="grid h-full place-items-center px-4 text-center text-sm text-stone-500">
+          <div className="grid h-full place-items-center px-4 text-center text-sm text-ink-500">
             <span>
-              <ImagePlus className="mx-auto mb-2 h-6 w-6 text-stone-400" aria-hidden="true" />
+              <ImagePlus className="mx-auto mb-2 h-6 w-6 text-ink-500" aria-hidden="true" />
               No cover picture yet. This is optional.
             </span>
           </div>

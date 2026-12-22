@@ -12,11 +12,11 @@ export function PricingNoteForm({ media }: { media: MessMediaData }) {
   return (
     <form className="space-y-3" onSubmit={submit}>
       <input type="hidden" name="mess_id" value={media.messId} />
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-ink-700">
         Explain in your own words how meals are counted, so students know what they pay for. Students also see each plan&rsquo;s price per meal, worked out from the plan price.
       </p>
       <div>
-        <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-stone-700">How we count meals <span className="font-normal text-stone-400">(optional)</span></label>
+        <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-700">How we count meals <span className="font-normal text-ink-500">(optional)</span></label>
         <textarea
           id={id}
           name="pricing_note"
