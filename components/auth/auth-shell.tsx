@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Utensils } from 'lucide-react'
+import { LogoMark } from '@/components/brand/logo'
 import type { ReactNode } from 'react'
 
 type AuthShellProps = {
@@ -15,7 +15,7 @@ export function AuthShell({ label, title, description, children, footer }: AuthS
     <main className="auth-page">
       <aside className="auth-aside" aria-label="HostelMess">
         <Link href="/" className="brand">
-          <span className="brand-mark" aria-hidden="true"><Utensils size={20} /></span>
+          <LogoMark size={40} />
           <span>HostelMess</span>
         </Link>
         <div className="aside-copy">
@@ -28,7 +28,7 @@ export function AuthShell({ label, title, description, children, footer }: AuthS
       <section className="auth-panel">
         <div className="auth-card">
           <div className="auth-card-head">
-            <span className="auth-monogram" aria-hidden="true"><Utensils size={24} /></span>
+            <LogoMark size={56} className="mb-3" />
             <p className="auth-kicker">{label}</p>
             <h1>{title}</h1>
             <p className="auth-description">{description}</p>

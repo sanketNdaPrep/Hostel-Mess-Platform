@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { SlidersHorizontal, Utensils } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
+import { LogoMark } from '@/components/brand/logo'
 import InstallAppButton from '@/components/InstallAppButton'
 import { StudentSignOutForm } from '@/components/auth/sign-out-form'
 import { SubmitButton } from '@/components/ui/submit-button'
@@ -9,9 +10,7 @@ export function DiscoveryHeader() {
     <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-canvas/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex min-w-0 items-center gap-3 no-underline">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white shadow-sm">
-            <Utensils className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <LogoMark size={40} />
           <span className="min-w-0">
             <span className="block truncate font-display text-lg font-extrabold tracking-tight text-stone-900">
               HostelMess

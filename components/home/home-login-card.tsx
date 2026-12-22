@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Lock, Mail, Utensils } from 'lucide-react'
+import { Lock, Mail } from 'lucide-react'
+import { LogoMark } from '@/components/brand/logo'
 import { signInAction } from '@/app/auth/actions'
 import { AuthSubmitButton } from '@/components/ui/submit-button'
 
@@ -11,9 +12,7 @@ export function HomeLoginCard() {
   return (
     <div className="w-full overflow-hidden rounded-[28px] border border-warmborder bg-white shadow-auth">
       <div className="flex flex-col items-center gap-1.5 px-6 pb-2 pt-8 text-center sm:px-8">
-        <span className="mb-1.5 grid h-12 w-12 place-items-center rounded-2xl border border-brand-200 bg-brand-50 text-brand-600">
-          <Utensils className="h-6 w-6" aria-hidden="true" />
-        </span>
+        <LogoMark size={56} className="mb-1.5" />
         <h2 className="text-2xl font-extrabold tracking-tight">Welcome back</h2>
         <p className="text-sm text-ink-500">Log in to see your meals and your end date.</p>
       </div>

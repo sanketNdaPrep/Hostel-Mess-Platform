@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Utensils } from 'lucide-react'
+import { LogoMark } from '@/components/brand/logo'
 import InstallAppButton from '@/components/InstallAppButton'
 
 /** Pages that draw their own header (and bottom navigation) hide the site-wide one. */
@@ -18,9 +18,7 @@ export function SiteHeader() {
       style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
       <Link href="/" className="inline-flex min-h-11 min-w-0 items-center gap-3 font-bold text-[var(--ink)] no-underline">
-        <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-brand-600 text-white" aria-hidden="true">
-          <Utensils className="h-[22px] w-[22px]" />
-        </span>
+        <LogoMark size={40} priority />
         <span className="truncate font-display text-xl font-extrabold tracking-tight">HostelMess</span>
       </Link>
       <InstallAppButton />

@@ -1,8 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import { SITE_NAME } from '@/lib/site'
 
 export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 }
 export const SOCIAL_IMAGE_ALT = SITE_NAME + ': meals, made easier'
+
+const LOGO_DATA_URI = 'data:image/png;base64,' + readFileSync(join(process.cwd(), 'public', 'brand', 'logo-192.png')).toString('base64')
 
 /** Link-preview card shared by Open Graph and Twitter. Built once at build time. */
 export function renderSocialImage(): ImageResponse {
@@ -21,22 +25,9 @@ export function renderSocialImage(): ImageResponse {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 18,
-              background: 'white',
-              color: '#c2410c',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 36,
-              fontWeight: 800,
-            }}
-          >
-            HM
-          </div>
+          {/* satori (ImageResponse) cannot use next/image, so a plain img with a data URI is required here. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={LOGO_DATA_URI} alt="" width={84} height={84} style={{ borderRadius: 20 }} />
           <div style={{ fontSize: 34, fontWeight: 700 }}>{SITE_NAME}</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

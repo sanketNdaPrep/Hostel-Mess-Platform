@@ -1,9 +1,9 @@
-const CACHE_NAME = 'hostel-mess-shell-v2'
+const CACHE_NAME = 'hostel-mess-shell-v3'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll([OFFLINE_URL, '/icons/icon-192.svg']))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll([OFFLINE_URL, '/icons/icon-192.png']))
   )
   self.skipWaiting()
 })
@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body || 'A meal pause cutoff is approaching.',
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.svg',
+    badge: '/icons/icon-192.png',
     tag: payload.tag || 'meal-ledger-reminder',
     data: { url: payload.url || '/student-dashboard' },
     renotify: false,
