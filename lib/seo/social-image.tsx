@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
+import { LOGO_DATA_URI } from '@/lib/seo/logo-data'
 import { SITE_NAME } from '@/lib/site'
 
 export const SOCIAL_IMAGE_SIZE = { width: 1200, height: 630 }
 export const SOCIAL_IMAGE_ALT = SITE_NAME + ': meals, made easier'
-
-const LOGO_DATA_URI = 'data:image/png;base64,' + readFileSync(join(process.cwd(), 'public', 'brand', 'logo-192.png')).toString('base64')
 
 /** Link-preview card shared by Open Graph and Twitter. Built once at build time. */
 export function renderSocialImage(): ImageResponse {

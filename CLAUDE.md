@@ -107,6 +107,7 @@ You have access to the following tools. You MUST use them:
 - Corrections and dispute resolutions are new entries that reference the adjusted entry.
 
 ### General code quality
+- **Never read files from disk at runtime** (`fs.readFileSync`, `process.cwd()` paths into `public/`). Vercel's functions do not contain `public/`, so it works locally and in the build but crashes live (this took the home page down once). Embed small assets as text (see `lib/seo/logo-data.ts`) or load them with `next/image` / a URL.
 - Prefer Server Components; use Client Components only when interactivity requires it.
 - Mutations go through Server Actions with auth checked at the start.
 - No secrets in code / Git. Keep `.env*` files out of Git.
