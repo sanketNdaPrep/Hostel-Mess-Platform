@@ -75,7 +75,7 @@ export function DiscoveryResults({
           {filteredMesses.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence initial={false} mode="popLayout">
-                {filteredMesses.map((mess) => (
+                {filteredMesses.map((mess, position) => (
                   <motion.div
                     key={mess.id}
                     className="h-full"
@@ -87,7 +87,7 @@ export function DiscoveryResults({
                       y: { duration: 0.14 },
                     }}
                   >
-                    <MessCard mess={mess} />
+                    <MessCard mess={mess} index={position % 6} />
                   </motion.div>
                 ))}
               </AnimatePresence>

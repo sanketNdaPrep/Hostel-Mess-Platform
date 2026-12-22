@@ -1,3 +1,4 @@
+import { staggerClass } from '@/lib/motion'
 import { MealStatusCell, MealStatusSwatch, MEAL_STATUS_ORDER, type MealStatus } from '@/components/ledger/meal-status'
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
@@ -28,7 +29,7 @@ export function LedgerPreview() {
             <span className="font-bold tabular-nums text-white">34 of 60</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-ink-700" aria-hidden="true">
-            <div className="h-full w-[57%] rounded-full bg-brand-400" />
+            <div className="progress-fill h-full w-[57%] rounded-full bg-brand-400" />
           </div>
           <p className="text-[13px] text-stone-300">4 paused meals added 4 days to the plan.</p>
         </div>
@@ -57,7 +58,7 @@ export function LedgerPreview() {
                   <span className="sr-only sm:not-sr-only">{row.meal}</span>
                 </span>
                 {row.days.map((status, i) => (
-                  <MealStatusCell key={DAYS[i]} status={status} />
+                  <MealStatusCell key={DAYS[i]} status={status} className={'motion-preset-fade motion-duration-300 ' + staggerClass(i)} />
                 ))}
               </div>
             ))}

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react'
-import { listItemExit } from '@/lib/motion'
+import { listItemExit, staggerClass } from '@/lib/motion'
 import { LogoMark } from '@/components/brand/logo'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Images, Settings2, Utensils, UtensilsCrossed, Users, Wallet } from 'lucide-react'
 import { OwnerSignOutForm } from '@/components/auth/sign-out-form'
@@ -431,14 +431,14 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
               <span className="hidden items-center gap-1.5 text-xs font-medium text-ink-500 sm:inline-flex"><Clock3 className="h-4 w-4" aria-hidden="true" /> Times shown in IST</span>
             </div>
             <div className="grid gap-5 xl:grid-cols-2">
-              {messes.map((mess) => (
+              {messes.map((mess, messIndex) => (
                 <motion.div
                   key={mess.id}
                   className="h-full"
                   layout={shouldReduceMotion ? false : 'position'}
                   transition={{ layout: { duration: 0.18, ease: [0.23, 1, 0.32, 1] } }}
                 >
-                <Card className="h-full overflow-hidden border-warmborder bg-white motion-preset-fade motion-duration-200">
+                <Card className={'h-full overflow-hidden border-warmborder bg-white motion-preset-fade motion-duration-300 ' + staggerClass(messIndex)}>
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-warmborder px-5 py-4 sm:px-6">
                     <div className="min-w-0"><h3 className="truncate text-lg font-bold tracking-tight text-ink-950">{mess.name}</h3>{mess.address ? <p className="mt-1 text-xs text-ink-500">{mess.address}</p> : null}</div>
                     <Badge variant={mess.status === 'approved' ? 'success' : mess.status === 'pending' ? 'outline' : 'danger'}>{LISTING_STATE_COPY[getListingState(mess.status, [])].badge}</Badge>

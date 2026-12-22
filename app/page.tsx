@@ -1,3 +1,4 @@
+import { staggerClass } from '@/lib/motion'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Check, ShieldCheck } from 'lucide-react'
@@ -89,7 +90,7 @@ export default async function Home() {
       <section className="mx-auto max-w-6xl px-4 pb-6 pt-12 sm:px-6">
         <ol className="grid gap-5 md:grid-cols-3">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="flex flex-col gap-3 rounded-3xl border border-warmborder bg-white p-6 shadow-sm">
+            <li key={step.title} className={'flex flex-col gap-3 rounded-3xl border border-warmborder bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-card-hover motion-preset-fade motion-duration-300 ' + staggerClass(index)}>
               <span className={'grid h-10 w-10 place-items-center rounded-xl font-display text-lg font-extrabold ' + step.tone}>{index + 1}</span>
               <h3 className="text-xl font-bold tracking-tight">{step.title}</h3>
               <p className="text-[15px] leading-relaxed text-ink-700">{step.body}</p>

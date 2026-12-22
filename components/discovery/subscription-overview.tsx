@@ -64,7 +64,7 @@ export function SubscriptionOverview({
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress)}
                 >
-                  <div className="h-full rounded-full bg-brand-400 transition-[width] duration-500" style={{ width: progress + '%' }} />
+                  <div className="progress-fill h-full rounded-full bg-brand-400" style={{ width: progress + '%' }} />
                 </div>
               </div>
 

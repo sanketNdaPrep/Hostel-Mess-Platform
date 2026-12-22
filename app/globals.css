@@ -38,11 +38,16 @@
   --bottom-nav-height: 4.5rem;
 }
 
+/* Progress bars grow from the left when they appear (the rule below makes this instant for reduced motion) */
+@keyframes progress-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.progress-fill { transform-origin: left center; animation: progress-fill 0.9s cubic-bezier(0.23, 1, 0.32, 1) 0.2s both; }
+
 /* Reduced motion: honour the device setting for every CSS animation and transition */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

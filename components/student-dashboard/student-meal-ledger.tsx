@@ -22,6 +22,7 @@ import { Card } from '@/components/ui/card'
 import { MEAL_STATUS, MEAL_STATUS_ORDER, MealStatusSwatch, type MealStatus } from '@/components/ledger/meal-status'
 import type { LedgerHistoryItem, HistoryTone } from '@/lib/ledger/history'
 import { cn } from '@/utils/cn'
+import { staggerClass } from '@/lib/motion'
 
 export type WeeklyMealSlot = {
   key: string
@@ -104,10 +105,10 @@ function slotVisual(slot: WeeklyMealSlot, isPast: boolean): SlotVisual {
   }
 }
 
-function StatusChip({ visual }: { visual: SlotVisual }) {
+function StatusChip({ visual, justChanged = false }: { visual: SlotVisual; justChanged?: boolean }) {
   const { icon: Icon, box } = MEAL_STATUS[visual.style]
   return (
-    <span className={cn('inline-flex min-h-6 items-center gap-1 rounded-full border-[1.5px] px-2.5 text-[11px] font-bold', box)}>
+    <span key={visual.label} className={cn('inline-flex min-h-6 items-center gap-1 rounded-full border-[1.5px] px-2.5 text-[11px] font-bold', box, justChanged && 'motion-preset-pop motion-duration-300')}>
       <Icon className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
       {visual.label}
     </span>
@@ -184,7 +185,7 @@ function MealRow({ slot, dayLabel, isPast, pendingKey, feedback, onToggle }: Mea
         <div className="min-w-0">
           <p className="text-sm font-bold text-ink-900">{slot.mealLabel}</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <StatusChip visual={visual} />
+            <StatusChip visual={visual} justChanged={feedback?.key === slot.key && !feedback.error} />
             {cutoff && open && !isPast ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500">
                 <Clock3 className="h-3 w-3" aria-hidden="true" />
@@ -385,10 +386,10 @@ export function StudentMealLedger({
           <div>
             <h3 className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-ink-500">{todayDay ? 'Rest of the week' : 'This week'}</h3>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {otherDays.map((day) => {
+              {otherDays.map((day, dayIndex) => {
                 const isPast = today ? day.date < today : false
                 return (
-                  <Card key={day.key} className={cn('overflow-hidden border-warmborder bg-white shadow-card motion-preset-fade motion-duration-200', isPast && 'opacity-75')}>
+                  <Card key={day.key} className={cn('overflow-hidden border-warmborder bg-white shadow-card transition-shadow duration-200 hover:shadow-card-hover motion-preset-fade motion-duration-300', staggerClass(dayIndex), isPast && 'opacity-75')}>
                     <div className="flex items-center justify-between border-b border-warmborder px-4 py-3 sm:px-5">
                       <h4 className="text-sm font-bold text-ink-900">{day.label}</h4>
                       {isPast ? <span className="text-[11px] font-semibold text-ink-500">Past</span> : null}

@@ -11,11 +11,13 @@ import { TrustBadge } from '@/components/discovery/trust-badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { formatInr } from '@/lib/discovery/format'
+import { staggerClass } from '@/lib/motion'
 import { canOptimizeImage } from '@/lib/discovery/images'
 import { getMessTrust } from '@/lib/discovery/trust'
 import type { DiscoveryMess } from '@/lib/discovery/types'
 
-export function MessCard({ mess }: { mess: DiscoveryMess }) {
+/** `index` only sets how long the card waits before fading in, so a row of cards arrives one by one. */
+export function MessCard({ mess, index = 0 }: { mess: DiscoveryMess; index?: number }) {
   const trust = getMessTrust({ reviewCount: mess.reviewCount, averageRating: mess.averageRating })
   const shouldReduceMotion = useReducedMotion() !== false
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -43,7 +45,7 @@ export function MessCard({ mess }: { mess: DiscoveryMess }) {
       whileTap={shouldReduceMotion ? undefined : { scale: 0.995 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
-      <Card className="group flex h-full flex-col overflow-hidden rounded-[28px] border-warmborder bg-white shadow-card transition-shadow duration-200 hover:shadow-card-hover motion-preset-fade motion-duration-200">
+      <Card className={'group flex h-full flex-col overflow-hidden rounded-[28px] border-warmborder bg-white shadow-card transition-shadow duration-200 hover:shadow-card-hover motion-preset-fade motion-duration-300 ' + staggerClass(index)}>
         <Link
           href={detailHref}
           aria-label={'View menu and details of ' + mess.name}
