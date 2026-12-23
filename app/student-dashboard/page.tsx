@@ -13,6 +13,7 @@ import {
 } from '@/lib/ledger/subscription'
 import { addDaysToIstDate, getIstDate } from '@/lib/ledger/ist'
 import { buildLedgerHistory, type LedgerHistoryItem } from '@/lib/ledger/history'
+import { fetchLedgerEvents, type LedgerEventRow } from '@/lib/ledger/fetch-events'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import type { Tables } from '@/types/database'
@@ -37,18 +38,13 @@ const REJECTED_NOTICE_DAYS = 14
 /** How many recent ledger entries the history list shows. */
 const HISTORY_ROWS = 12
 type CompletedSubscription = Pick<Tables<'subscriptions'>, 'id' | 'mess_id' | 'plan_name' | 'start_date'>
-type LedgerEvent = Pick<
-  Tables<'meal_ledger_events'>,
-  'event_no' | 'id' | 'subscription_id' | 'meal_date' | 'meal_type' |
-  'event_type' | 'related_event_id' | 'created_at'
->
+type LedgerEvent = LedgerEventRow
 type MealSetting = Pick<
   Tables<'mess_meal_settings'>,
   'meal_type' | 'available_days' | 'is_available' | 'cutoff_time'
 >
 type MessDetails = Pick<Tables<'messes'>, 'name' | 'address_line' | 'location' | 'city' | 'state'>
 type ProfileSummary = Pick<Tables<'profiles'>, 'full_name'>
-type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>
 
 function addDays(isoDate: string, amount: number): string {
   const parts = isoDate.split('-').map(Number)
@@ -79,33 +75,6 @@ function mealLabel(mealType: MealType): string {
   if (mealType === 'breakfast') return 'Breakfast'
   if (mealType === 'lunch') return 'Lunch'
   return 'Dinner'
-}
-
-async function fetchLedgerEvents(
-  supabase: ServerSupabaseClient,
-  subscriptionId: string
-): Promise<{ events: LedgerEvent[]; error: boolean }> {
-  const allEvents: LedgerEvent[] = []
-  const pageSize = 1000
-  const maximumRows = 20000
-
-  for (let offset = 0; offset < maximumRows; offset += pageSize) {
-    const { data, error } = await supabase
-      .from('meal_ledger_events')
-      .select('event_no, id, subscription_id, meal_date, meal_type, event_type, related_event_id, created_at')
-      .eq('subscription_id', subscriptionId)
-      .order('event_no', { ascending: true })
-      .range(offset, offset + pageSize - 1)
-
-    if (error) return { events: [], error: true }
-
-    const batch = (data ?? []) as LedgerEvent[]
-    allEvents.push(...batch)
-    if (batch.length < pageSize) return { events: allEvents, error: false }
-  }
-
-  // Refuse to present an incomplete ledger as a valid balance or end-date projection.
-  return { events: [], error: true }
 }
 
 function buildCurrentWeek(

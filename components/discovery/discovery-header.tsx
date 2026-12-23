@@ -21,7 +21,7 @@ export function DiscoveryHeader({ studentName }: { studentName: string | null })
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <InstallAppButton />
-          <ProfileMenu name={studentName} role="student" />
+          <ProfileMenu name={studentName} role="student" profileHref="/student-dashboard/profile" />
         </div>
       </div>
     </header>

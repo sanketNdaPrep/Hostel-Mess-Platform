@@ -1,7 +1,8 @@
 'use client'
 
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { LogOut, X } from 'lucide-react'
+import Link from 'next/link'
+import { LogOut, UserRound, X } from 'lucide-react'
 import { OwnerSignOutForm, StudentSignOutForm } from '@/components/auth/sign-out-form'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PROFILE_ROLE_LABEL, profileDisplayName, profileInitial, type ProfileRole } from '@/lib/profile/identity'
@@ -9,6 +10,8 @@ import { PROFILE_ROLE_LABEL, profileDisplayName, profileInitial, type ProfileRol
 type ProfileMenuProps = {
   name: string | null
   role: ProfileRole
+  /** Where "My profile" leads. Leave out to show only Sign out. */
+  profileHref?: string
 }
 
 /**
@@ -18,7 +21,7 @@ type ProfileMenuProps = {
  * focus stays inside while it is open, and it animates like the other dialogs.
  * The panel stays open while signing out so the spinner is visible.
  */
-export function ProfileMenu({ name, role }: ProfileMenuProps) {
+export function ProfileMenu({ name, role, profileHref }: ProfileMenuProps) {
   const displayName = profileDisplayName(name)
   const initial = profileInitial(name)
   const SignOutForm = role === 'owner' ? OwnerSignOutForm : StudentSignOutForm
@@ -60,7 +63,18 @@ export function ProfileMenu({ name, role }: ProfileMenuProps) {
               <X className="h-5 w-5" aria-hidden="true" />
             </DialogPrimitive.Close>
           </div>
-          <div className="mt-4 border-t border-warmborder pt-4">
+          <div className="mt-4 grid gap-2 border-t border-warmborder pt-4">
+            {profileHref ? (
+              <DialogPrimitive.Close asChild>
+                <Link
+                  href={profileHref}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white no-underline transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+                >
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                  My profile
+                </Link>
+              </DialogPrimitive.Close>
+            ) : null}
             <SignOutForm>
               <SubmitButton variant="outline" className="w-full justify-center gap-2" pendingText="Signing out…">
                 <LogOut className="h-4 w-4" aria-hidden="true" />
