@@ -2,10 +2,9 @@ import Link from 'next/link'
 import { SlidersHorizontal } from 'lucide-react'
 import { LogoMark } from '@/components/brand/logo'
 import InstallAppButton from '@/components/InstallAppButton'
-import { StudentSignOutForm } from '@/components/auth/sign-out-form'
-import { SubmitButton } from '@/components/ui/submit-button'
+import { ProfileMenu } from '@/components/shell/profile-menu'
 
-export function DiscoveryHeader() {
+export function DiscoveryHeader({ studentName }: { studentName: string | null }) {
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-canvas/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
@@ -22,16 +21,7 @@ export function DiscoveryHeader() {
         </Link>
         <div className="flex shrink-0 items-center gap-2">
           <InstallAppButton />
-          <StudentSignOutForm className="hidden sm:block">
-          <SubmitButton variant="outline" size="sm" pendingText="Signing out…">
-            Sign out
-          </SubmitButton>
-        </StudentSignOutForm>
-        <StudentSignOutForm className="sm:hidden">
-          <SubmitButton variant="ghost" size="sm" pendingText="Signing out…">
-            Sign out
-          </SubmitButton>
-        </StudentSignOutForm>
+          <ProfileMenu name={studentName} role="student" />
         </div>
       </div>
     </header>

@@ -11,20 +11,24 @@ import { createClient } from '@/utils/supabase/server'
 export const metadata: Metadata = { title: 'Mess details', ...PRIVATE_PAGE_METADATA }
 
 export default async function MessDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole('student')
+  const user = await requireRole('student')
   const { id } = await params
   const messId = parseMessId(id)
   if (!messId) notFound()
 
   const supabase = await createClient()
-  const result = await fetchMessDetail(supabase, messId)
+  const [result, profile] = await Promise.all([
+    fetchMessDetail(supabase, messId),
+    // Only for the profile button; a failed read just shows the neutral initial.
+    supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+  ])
   if (result.state === 'not-found') notFound()
   // A failed load throws so the segment's error boundary shows a retry instead of a wrong "not found".
   if (result.state === 'error') throw new Error('Mess details could not be loaded.')
 
   return (
     <div className="min-h-screen bg-background">
-      <DiscoveryHeader />
+      <DiscoveryHeader studentName={profile.data?.full_name ?? null} />
       <MessDetailView detail={result.detail} warnings={result.warnings} now={getIstDateTime()} />
     </div>
   )

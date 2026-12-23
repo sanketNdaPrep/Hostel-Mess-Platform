@@ -74,7 +74,7 @@ export function MessDiscovery({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
       >
-        <DiscoveryHeader />
+        <DiscoveryHeader studentName={studentName ?? null} />
 
         <div className="has-bottom-nav mx-auto max-w-7xl px-4 pt-9 sm:px-6 sm:pt-12 lg:px-8">
           <DiscoveryIntro greeting={greeting} listingCount={discovery.discoveryMesses.length} mode={discovery.discoveryMode} />

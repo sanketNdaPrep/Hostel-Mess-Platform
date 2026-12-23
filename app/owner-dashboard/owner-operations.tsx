@@ -7,7 +7,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import { listItemExit, staggerClass } from '@/lib/motion'
 import { LogoMark } from '@/components/brand/logo'
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock3, Images, Settings2, Utensils, UtensilsCrossed, Users, Wallet } from 'lucide-react'
-import { OwnerSignOutForm } from '@/components/auth/sign-out-form'
+import { ProfileMenu } from '@/components/shell/profile-menu'
 import { OwnerPushOptIn } from '@/components/owner/owner-push-opt-in'
 import { activateSubscription, markMealNotServedForDashboard, markMealServedForDashboard } from '@/app/owner-dashboard/actions'
 import { MessPaymentSettingsForm } from '@/app/owner-dashboard/payment-settings-form'
@@ -17,7 +17,6 @@ import { MobileBottomNav, type BottomNavItem } from '@/components/shell/mobile-b
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { SubmitButton } from '@/components/ui/submit-button'
 import { MessSetupPanel, type MessSetupData } from '@/components/owner/mess-setup-panel'
 import { RejectPaymentDialog } from '@/components/owner/reject-payment-dialog'
 import { MessMediaPanel, type MessMediaData } from '@/components/owner/mess-media-panel'
@@ -280,7 +279,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <InstallAppButton />
-            <OwnerSignOutForm><SubmitButton variant="outline" size="sm" pendingText="Signing out…">Sign out</SubmitButton></OwnerSignOutForm>
+            <ProfileMenu name={ownerName} role="owner" />
           </div>
         </div>
       </header>
