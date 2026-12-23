@@ -5,6 +5,7 @@ import { ArrowRight, Check, ShieldCheck } from 'lucide-react'
 import { HomeLoginCard } from '@/components/home/home-login-card'
 import { LedgerPreview } from '@/components/home/ledger-preview'
 import { getApprovedMessCount } from '@/lib/discovery/public-listings'
+import { redirectSignedInUser } from '@/utils/supabase/redirect-signed-in'
 import { SITE_DESCRIPTION, SITE_NAME, getSiteUrl } from '@/lib/site'
 
 // Rendered per request; only the listing count inside is cached (see lib/discovery/public-listings.ts).
@@ -23,6 +24,8 @@ export const metadata: Metadata = {
 }
 
 export default async function Home() {
+  // Signed-in visitors go straight to their own dashboard; only signed-out visitors see this page.
+  await redirectSignedInUser()
   const approved = await getApprovedMessCount()
   const structuredData = {
     '@context': 'https://schema.org',

@@ -63,5 +63,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/student-dashboard/:path*', '/owner-dashboard/:path*', '/admin-dashboard/:path*', '/apply-owner/:path*'],
+  // The public entry pages (/, /login, /register) also read the session to send signed-in people to their
+  // dashboard, so they must refresh the session cookie here like every other route that checks it.
+  matcher: ['/', '/login', '/register', '/student-dashboard/:path*', '/owner-dashboard/:path*', '/admin-dashboard/:path*', '/apply-owner/:path*'],
 }

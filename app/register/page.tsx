@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signUpAction } from '@/app/auth/actions'
 import { AuthSubmitButton } from '@/components/ui/submit-button'
+import { redirectSignedInUser } from '@/utils/supabase/redirect-signed-in'
 
 type SearchParams = { error?: string | string[] }
 function first(value: string | string[] | undefined): string | undefined {
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const resolvedSearchParams = await searchParams
   const error = first(resolvedSearchParams.error)
+  if (!error) await redirectSignedInUser()
   return (
     <AuthShell
       label="Get started"

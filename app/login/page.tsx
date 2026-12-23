@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signInAction } from '@/app/auth/actions'
 import { AuthSubmitButton } from '@/components/ui/submit-button'
+import { redirectSignedInUser } from '@/utils/supabase/redirect-signed-in'
 
 type SearchParams = { error?: string | string[]; notice?: string | string[] }
 function first(value: string | string[] | undefined): string | undefined {
@@ -26,6 +27,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const resolvedSearchParams = await searchParams
   const error = first(resolvedSearchParams.error)
   const notice = first(resolvedSearchParams.notice)
+  // Signed-in people never see the form. Skipped when an error is shown, so a session the dashboard
+  // just rejected (for example a revoked admin session) can never bounce back and forth.
+  if (!error) await redirectSignedInUser()
   return (
     <AuthShell
       label="Welcome back"
