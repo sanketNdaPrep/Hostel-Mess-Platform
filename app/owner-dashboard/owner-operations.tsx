@@ -279,7 +279,7 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <InstallAppButton />
-            <ProfileMenu name={ownerName} role="owner" />
+            <ProfileMenu name={ownerName} role="owner" profileHref="/owner-dashboard/profile" />
           </div>
         </div>
       </header>

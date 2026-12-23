@@ -1,20 +1,9 @@
 import { CircleDollarSign, ReceiptText, ShieldAlert, Store, UtensilsCrossed } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { StatTile } from '@/components/ui/stat-tile'
 import { formatInr } from '@/lib/discovery/format'
 import type { StudentProfileData } from '@/lib/profile/fetch-student-profile'
 import { formatMemberSince } from '@/lib/profile/student-profile'
 import { profileDisplayName, profileInitial } from '@/lib/profile/identity'
-
-function Tile({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note?: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-warmborder bg-white p-4 shadow-sm">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-700">{icon}</span>
-      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">{label}</p>
-      <p className="truncate font-display text-2xl font-extrabold tracking-tight text-ink-950">{value}</p>
-      {note ? <p className="text-xs leading-5 text-ink-500">{note}</p> : null}
-    </div>
-  )
-}
 
 /** Who you are, plus four numbers that sum up your account. */
 export function ProfileSummary({ data }: { data: StudentProfileData }) {
@@ -41,8 +30,8 @@ export function ProfileSummary({ data }: { data: StudentProfileData }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile icon={<Store className="h-5 w-5" aria-hidden="true" />} label="Messes joined" value={String(data.messesJoined)} />
-        <Tile
+        <StatTile icon={<Store className="h-5 w-5" aria-hidden="true" />} label="Messes joined" value={String(data.messesJoined)} />
+        <StatTile
           icon={<CircleDollarSign className="h-5 w-5" aria-hidden="true" />}
           label="Payments confirmed"
           value={formatInr(data.confirmedTotalMinor)}
@@ -53,13 +42,13 @@ export function ProfileSummary({ data }: { data: StudentProfileData }) {
                 (data.confirmedSkippedOtherCurrency ? ' (some are in another currency and not added)' : '')
           }
         />
-        <Tile
+        <StatTile
           icon={<UtensilsCrossed className="h-5 w-5" aria-hidden="true" />}
           label="Meals left"
           value={data.mealsLeft === null ? '—' : String(data.mealsLeft)}
           note={data.plans.length === 0 ? 'No active plan' : data.mealsLeft === null ? 'Not available right now' : 'Across your active plans'}
         />
-        <Tile
+        <StatTile
           icon={data.openDisputes > 0 ? <ShieldAlert className="h-5 w-5" aria-hidden="true" /> : <ReceiptText className="h-5 w-5" aria-hidden="true" />}
           label="Open disputes"
           value={String(data.openDisputes)}
