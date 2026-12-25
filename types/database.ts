@@ -14,6 +14,73 @@ export type Database = {
   }
   public: {
     Tables: {
+      directory_listings: {
+        Row: {
+          address: string | null
+          area: string | null
+          created_at: string
+          food_details: string | null
+          gallery_url: string | null
+          id: string
+          is_published: boolean
+          listed_rating: number | null
+          listed_review_count: number | null
+          maps_url: string | null
+          menu_details: string | null
+          name: string
+          phone: string | null
+          pricing_details: string | null
+          source_note: string
+          source_number: number
+          timings: string | null
+          updated_at: string
+          zone: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          area?: string | null
+          created_at?: string
+          food_details?: string | null
+          gallery_url?: string | null
+          id?: string
+          is_published?: boolean
+          listed_rating?: number | null
+          listed_review_count?: number | null
+          maps_url?: string | null
+          menu_details?: string | null
+          name: string
+          phone?: string | null
+          pricing_details?: string | null
+          source_note: string
+          source_number: number
+          timings?: string | null
+          updated_at?: string
+          zone: string
+        }
+        Update: {
+          address?: string | null
+          area?: string | null
+          created_at?: string
+          food_details?: string | null
+          gallery_url?: string | null
+          id?: string
+          is_published?: boolean
+          listed_rating?: number | null
+          listed_review_count?: number | null
+          maps_url?: string | null
+          menu_details?: string | null
+          name?: string
+          phone?: string | null
+          pricing_details?: string | null
+          source_note?: string
+          source_number?: number
+          timings?: string | null
+          updated_at?: string
+          zone?: string
+        }
+        Relationships: []
+      }
       disputes: {
         Row: {
           created_at: string
@@ -196,6 +263,55 @@ export type Database = {
             columns: ["subscription_id"]
             isOneToOne: false
             referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meal_reminder_deliveries: {
+        Row: {
+          attempted_at: string
+          attempts: number
+          error_message: string | null
+          id: string
+          ledger_event_id: string
+          push_subscription_id: string
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          attempts?: number
+          error_message?: string | null
+          id?: string
+          ledger_event_id: string
+          push_subscription_id: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempted_at?: string
+          attempts?: number
+          error_message?: string | null
+          id?: string
+          ledger_event_id?: string
+          push_subscription_id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_reminder_deliveries_ledger_event_id_fkey"
+            columns: ["ledger_event_id"]
+            isOneToOne: false
+            referencedRelation: "meal_ledger_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_reminder_deliveries_push_subscription_id_fkey"
+            columns: ["push_subscription_id"]
+            isOneToOne: false
+            referencedRelation: "push_subscriptions"
             referencedColumns: ["id"]
           },
         ]
@@ -635,13 +751,6 @@ export type Database = {
             referencedRelation: "messes"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "reviews_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       subscriptions: {
@@ -726,6 +835,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_pending_subscription: {
+        Args: {
+          p_plan_id: string
+          p_student_id: string
+          p_subscription_id: string
+        }
+        Returns: string
+      }
       admin_approve_owner_application: {
         Args: { p_application_id: string; p_user_id: string }
         Returns: string
@@ -742,14 +859,6 @@ export type Database = {
           student_name: string
         }[]
       }
-      admin_resolve_dispute_for_owner: {
-        Args: { p_dispute_id: string }
-        Returns: string
-      }
-      admin_resolve_dispute_for_student: {
-        Args: { p_dispute_id: string }
-        Returns: string
-      }
       admin_list_pending_owner_applications: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -762,6 +871,53 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_resolve_dispute_for_owner: {
+        Args: { p_dispute_id: string }
+        Returns: string
+      }
+      admin_resolve_dispute_for_student: {
+        Args: { p_dispute_id: string }
+        Returns: string
+      }
+      become_mess_owner: {
+        Args: { p_mess_name: string; p_phone_number: string; p_upi_id: string }
+        Returns: string
+      }
+      cancel_pending_subscription: {
+        Args: { p_subscription_id: string }
+        Returns: string
+      }
+      claim_meal_reminder_delivery: {
+        Args: { p_ledger_event_id: string; p_push_subscription_id: string }
+        Returns: string
+      }
+      create_pending_subscription: {
+        Args: { p_plan_id: string }
+        Returns: string
+      }
+      get_due_meal_reminder_recipients: {
+        Args: {
+          p_current_time: string
+          p_meal_date: string
+          p_window_minutes?: number
+        }
+        Returns: {
+          auth_key: string
+          cutoff_time: string
+          endpoint: string
+          ledger_event_id: string
+          meal_type: string
+          mess_name: string
+          p256dh: string
+          push_subscription_id: string
+          student_id: string
+        }[]
+      }
+      get_meal_reminder_vapid_private_key: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_mess_listing_gaps: { Args: { p_mess_id: string }; Returns: string[] }
       get_mess_rating_summary: {
         Args: { p_mess_ids: string[] }
         Returns: {
@@ -770,65 +926,37 @@ export type Database = {
           review_count: number
         }[]
       }
-      get_top_rated_approved_messes: {
-        Args: { p_limit?: number; p_offset?: number }
-        Returns: {
-          address_line: string | null
-          average_rating: number | null
-          city: string | null
-          cover_image_url: string | null
-          created_at: string
-          description: string | null
-          food_type: string | null
-          id: string
-          location: string | null
-          name: string
-          phone_number: string | null
-          qr_code_url: string | null
-          review_count: number
-          state: string | null
-          total_count: number
-          upi_id: string | null
-        }[]
-      }
-      become_mess_owner: {
-        Args: { p_mess_name: string; p_phone_number: string; p_upi_id: string }
-        Returns: string
-      }
-      get_mess_listing_gaps: {
-        Args: { p_mess_id: string }
-        Returns: string[] | null
-      }
-      save_push_subscription: {
-        Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_expiration_time?: string | null }
-        Returns: boolean
-      }
-      create_pending_subscription: {
-        Args: { p_plan_id: string }
-        Returns: string
-      }
-      activate_pending_subscription: {
-        Args: { p_plan_id: string; p_student_id: string; p_subscription_id: string }
-        Returns: string
-      }
       get_owner_payment_alert_recipients: {
         Args: { p_subscription_id: string }
         Returns: {
-          push_subscription_id: string
-          endpoint: string
-          p256dh: string
           auth_key: string
+          endpoint: string
           mess_name: string
+          p256dh: string
           plan_name: string
+          push_subscription_id: string
         }[]
       }
-      reject_pending_subscription: {
-        Args: { p_reason: string; p_subscription_id: string }
-        Returns: string
-      }
-      cancel_pending_subscription: {
-        Args: { p_subscription_id: string }
-        Returns: string
+      get_top_rated_approved_messes: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          address_line: string
+          average_rating: number
+          city: string
+          cover_image_url: string
+          created_at: string
+          description: string
+          food_type: string
+          id: string
+          location: string
+          name: string
+          phone_number: string
+          qr_code_url: string
+          review_count: number
+          state: string
+          total_count: number
+          upi_id: string
+        }[]
       }
       mark_meal_not_served: {
         Args: {
@@ -838,6 +966,10 @@ export type Database = {
           p_subscription_id: string
         }
         Returns: Json
+      }
+      mark_meal_reminder_delivery: {
+        Args: { p_delivery_id: string; p_error?: string; p_success: boolean }
+        Returns: boolean
       }
       mark_meal_served: {
         Args: {
@@ -867,6 +999,19 @@ export type Database = {
           upi_id: string
         }[]
       }
+      raise_not_served_dispute: {
+        Args: {
+          p_meal_date: string
+          p_meal_type: string
+          p_reason: string
+          p_subscription_id: string
+        }
+        Returns: Json
+      }
+      reject_pending_subscription: {
+        Args: { p_reason: string; p_subscription_id: string }
+        Returns: string
+      }
       save_mess_coordinates: {
         Args: { p_latitude: number; p_longitude: number; p_mess_id: string }
         Returns: boolean
@@ -880,6 +1025,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      save_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_expiration_time?: string
+          p_p256dh: string
+        }
+        Returns: boolean
+      }
       toggle_meal_pause: {
         Args: {
           p_idempotency_key?: string
@@ -888,6 +1042,10 @@ export type Database = {
           p_subscription_id: string
         }
         Returns: string
+      }
+      validate_meal_reminder_cron_secret: {
+        Args: { p_secret: string }
+        Returns: boolean
       }
     }
     Enums: {
