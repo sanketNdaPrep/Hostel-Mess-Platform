@@ -113,7 +113,7 @@ export function MessDiscovery({
                 <h2 id="discovery-heading" className="text-2xl font-bold leading-tight tracking-[-0.04em] text-stone-950 sm:text-3xl">Find your everyday table.</h2>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">Compare approved mess services, starting prices, and food preferences.</p>
               </div>
-              <span className="text-xs font-medium text-stone-400">Verified listings only</span>
+              <span className="text-xs font-medium text-stone-400">Approved listings</span>
             </div>
 
             <NearbySearchCard

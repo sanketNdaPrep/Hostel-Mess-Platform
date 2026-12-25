@@ -28,19 +28,13 @@ type PublicDirectoryProps = {
   loadError?: boolean
 }
 
-const zoneOptions = [
-  'All areas',
-  'Central & Lalpur',
-  'North Ranchi',
-  'West Ranchi',
-  'South Ranchi',
-  'East & Outer Ranchi',
-  'Ranchi-wide online',
-]
-
 export function PublicDirectory({ listings, loadError = false }: PublicDirectoryProps) {
   const [search, setSearch] = useState('')
   const [zone, setZone] = useState('All areas')
+  const zoneOptions = useMemo(
+    () => ['All areas', ...Array.from(new Set(listings.map((listing) => listing.zone))).sort()],
+    [listings]
+  )
 
   const filteredListings = useMemo(() => {
     const query = search.trim().toLowerCase()

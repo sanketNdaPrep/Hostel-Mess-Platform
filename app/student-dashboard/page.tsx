@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import Link from 'next/link'
 import { MessDiscovery, type StudentSubscriptionOverview } from '@/components/discovery/mess-discovery'
-import { PublicDirectory } from '@/components/discovery/public-directory'
 import {
   type PendingSubscriptionNotice,
   type WeeklyMealDay,
@@ -159,7 +158,7 @@ export default async function StudentDashboardPage() {
 
   const rejectedSince = addDaysToIstDate(asOfDate, -REJECTED_NOTICE_DAYS)
 
-  const [profileResult, subscriptionResult, pendingSubscriptionResult, rejectedSubscriptionResult, discoveryResult, directoryResult, completedSubscriptionResult] = await Promise.all([
+  const [profileResult, subscriptionResult, pendingSubscriptionResult, rejectedSubscriptionResult, discoveryResult, completedSubscriptionResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('subscriptions')
@@ -187,11 +186,6 @@ export default async function StudentDashboardPage() {
       .limit(1)
       .maybeSingle(),
     fetchApprovedMessesPage(supabase, 0),
-    supabase
-      .from('directory_listings')
-      .select('id, source_number, name, zone, area, address, phone, listed_rating, listed_review_count, food_details, timings, menu_details, pricing_details, maps_url, gallery_url')
-      .eq('is_published', true)
-      .order('source_number', { ascending: true }),
     supabase
       .from('subscriptions')
       .select('id, mess_id, plan_name, start_date')
@@ -363,7 +357,6 @@ export default async function StudentDashboardPage() {
       today={asOfDate}
       history={history}
     />
-    <PublicDirectory listings={directoryResult.data ?? []} loadError={Boolean(directoryResult.error)} />
     </>
   )
 }

@@ -535,12 +535,14 @@ export type Database = {
       messes: {
         Row: {
           address_line: string | null
+          admin_managed: boolean
           city: string | null
           contact_phone: string | null
           cover_image_url: string | null
           created_at: string
           delivery_radius_km: number
           description: string | null
+          directory_listing_id: string | null
           food_type: string | null
           id: string
           latitude: number | null
@@ -548,7 +550,7 @@ export type Database = {
           location_geog: unknown
           longitude: number | null
           name: string
-          owner_id: string
+          owner_id: string | null
           phone_number: string | null
           postal_code: string | null
           pricing_note: string | null
@@ -561,12 +563,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address_line?: string | null
+          admin_managed?: boolean
           city?: string | null
           contact_phone?: string | null
           cover_image_url?: string | null
           created_at?: string
           delivery_radius_km?: number
           description?: string | null
+          directory_listing_id?: string | null
           food_type?: string | null
           id?: string
           latitude?: number | null
@@ -574,7 +578,7 @@ export type Database = {
           location_geog?: unknown
           longitude?: number | null
           name: string
-          owner_id: string
+          owner_id?: string | null
           phone_number?: string | null
           postal_code?: string | null
           pricing_note?: string | null
@@ -586,12 +590,14 @@ export type Database = {
         }
         Update: {
           address_line?: string | null
+          admin_managed?: boolean
           city?: string | null
           contact_phone?: string | null
           cover_image_url?: string | null
           created_at?: string
           delivery_radius_km?: number
           description?: string | null
+          directory_listing_id?: string | null
           food_type?: string | null
           id?: string
           latitude?: number | null
@@ -599,7 +605,7 @@ export type Database = {
           location_geog?: unknown
           longitude?: number | null
           name?: string
-          owner_id?: string
+          owner_id?: string | null
           phone_number?: string | null
           postal_code?: string | null
           pricing_note?: string | null
@@ -610,6 +616,13 @@ export type Database = {
           upi_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "messes_directory_listing_id_fkey"
+            columns: ["directory_listing_id"]
+            isOneToOne: false
+            referencedRelation: "directory_listings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "messes_owner_id_fkey"
             columns: ["owner_id"]

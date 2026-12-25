@@ -188,3 +188,15 @@ RLS audit: the whole script `supabase/tests/rls_audit.sql` was run end to end as
 - Admin tool to remove inappropriate owner pictures (offered, not requested); `messes.cover_image_url` can still hold an external https URL at the database level.
 - Users who installed the app to their home screen should reinstall it once to get the new icons.
 - Planned next: a whole new look (home and login, student side, owner dashboard, colours, fonts and animations), with options shown from 21st.dev before any code changes.
+
+
+## Task 22: admin-managed approved directory messes (25 Dec 2026)
+
+- [x] Allow `messes.owner_id` to be null only when `admin_managed = true`; enforce the owner/admin-managed pairing with a database CHECK constraint.
+- [x] Link imported mess records to their source `directory_listings` row with a unique `directory_listing_id`.
+- [x] Add admin-only visibility and update access for admin-managed records without broadening owner permissions; fold access into existing mess policies.
+- [x] Import all 100 Ranchi directory providers into `public.messes` as `approved` and admin-managed. Do not invent owners, plans, payment credentials, student reviews, cover images, or coordinates.
+- [x] Preserve provider self-registration through the existing `become_mess_owner` RPC; verified in a rolled-back database test that a new provider still receives a real owner-linked pending mess.
+- [x] Student discovery now reads the approved mess records without rendering a duplicate copy of the source directory. Cards with no owner-configured plan remain non-subscribable until setup is complete.
+- [ ] Complete lint, typecheck, tests, production build, commit/push, and Vercel deployment verification.
+- [ ] Full RLS audit needs active student subscriptions in the live project; the existing audit stopped at fixture setup because there are currently no two active subscriptions with distinct owners. A targeted rolled-back test passed for admin read/update, student denial, and future provider onboarding.

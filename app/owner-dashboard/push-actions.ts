@@ -26,7 +26,7 @@ export async function saveOwnerPushSubscription(input: BrowserPushSubscriptionIn
     p_endpoint: parsed.data.endpoint,
     p_p256dh: parsed.data.keys.p256dh,
     p_auth: parsed.data.keys.auth,
-    p_expiration_time: parsed.data.expirationTime ? new Date(parsed.data.expirationTime).toISOString() : null,
+    p_expiration_time: parsed.data.expirationTime ? new Date(parsed.data.expirationTime).toISOString() : undefined,
   })
 
   if (error) return { success: false, message: 'Your alert settings could not be saved. Please try again.' }
