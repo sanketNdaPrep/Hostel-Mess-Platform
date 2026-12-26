@@ -548,6 +548,7 @@ export type Database = {
           latitude: number | null
           location: string | null
           location_geog: unknown
+          location_precision: string | null
           longitude: number | null
           name: string
           owner_id: string | null
@@ -576,6 +577,7 @@ export type Database = {
           latitude?: number | null
           location?: string | null
           location_geog?: unknown
+          location_precision?: string | null
           longitude?: number | null
           name: string
           owner_id?: string | null
@@ -603,6 +605,7 @@ export type Database = {
           latitude?: number | null
           location?: string | null
           location_geog?: unknown
+          location_precision?: string | null
           longitude?: number | null
           name?: string
           owner_id?: string | null

@@ -208,6 +208,15 @@ begin
   perform pg_temp.chk('anon cannot read mess payment/contact columns',
     pg_temp.probe($q$select 1 from unnest(array['upi_id','phone_number','contact_phone','qr_code_url']) c
       where has_column_privilege('anon', 'public.messes', c, 'select')$q$), 'rows=0');
+  perform pg_temp.chk('map pin precision: anon may read it, nobody can write it through the API',
+    pg_temp.probe($q$select 1 where not has_column_privilege('anon', 'public.messes', 'location_precision', 'select')
+      or has_column_privilege('anon', 'public.messes', 'location_precision', 'update')
+      or has_column_privilege('authenticated', 'public.messes', 'location_precision', 'update')
+      or has_column_privilege('authenticated', 'public.messes', 'location_precision', 'insert')$q$), 'rows=0');
+  perform pg_temp.chk('precision trigger function is not executable by API roles',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and p.proname='reset_location_precision'
+        and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))$q$), 'rows=0');
   perform pg_temp.chk('authenticated has no delete/truncate/references/trigger except menu and push',
     pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
       cross join unnest(array['delete','truncate','references','trigger']) p(priv)
