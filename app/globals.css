@@ -127,3 +127,6 @@ button, input, select { font: inherit; }
 }
 /* Display font for headings (Plus Jakarta Sans); the Inter faces cover the rupee sign */
 h1, h2, h3 { font-family: var(--font-jakarta), var(--font-inter), var(--font-inter-ext), system-ui, sans-serif; }
+
+/* Map zoom buttons: 44px tap targets on touch screens (Leaflet's default is 30px) */
+.leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }

@@ -1,4 +1,11 @@
 import { z } from 'zod'
+import {
+  formatListedRating,
+  parseDirectoryPhones,
+  usefulDirectoryText,
+  type DirectoryPhone,
+  type ListedRating,
+} from '@/lib/directory/listing-info'
 import type { DiscoveryPlan } from '@/lib/discovery/types'
 import type { DishLibraryEntry } from '@/lib/menu/dish-pictures'
 import type { MealTimeSetting, WeeklyMenuEntry } from '@/lib/menu/current-meal'
@@ -16,6 +23,16 @@ export function parseMessId(value: string): string | null {
 
 export type DetailPhoto = { id: string; kind: string; caption: string | null; url: string }
 
+/** Extra details of a mess that came from the Ranchi public directory (not enrolled in Meal Ledger yet). */
+export type DirectoryInfo = {
+  googleRating: ListedRating | null
+  phones: DirectoryPhone[]
+  foodDetails: string | null
+  timings: string | null
+  menuDetails: string | null
+  pricingDetails: string | null
+}
+
 export type MessDetail = {
   id: string
   name: string
@@ -32,6 +49,10 @@ export type MessDetail = {
   postalCode: string | null
   latitude: number | null
   longitude: number | null
+  /** How exact the map pin is; null with a pin means the owner placed it. */
+  locationPrecision: 'exact' | 'approximate' | null
+  /** Set only for messes imported from the public directory. */
+  directory: DirectoryInfo | null
   averageRating: number | null
   reviewCount: number
   plans: DiscoveryPlan[]
@@ -57,7 +78,7 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
   const { data: mess, error: messError } = await supabase
     .from('messes')
     .select(
-      'id, name, description, status, food_type, cover_image_url, pricing_note, delivery_radius_km, address_line, location, city, state, postal_code, latitude, longitude, upi_id, phone_number, qr_code_url'
+      'id, name, description, status, food_type, cover_image_url, pricing_note, delivery_radius_km, address_line, location, city, state, postal_code, latitude, longitude, location_precision, directory_listing_id, upi_id, phone_number, qr_code_url'
     )
     .eq('id', messId)
     .maybeSingle()
@@ -65,7 +86,7 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
   if (messError) return { state: 'error' }
   if (!mess) return { state: 'not-found' }
 
-  const [plans, settings, menu, photos, dishes, rating] = await Promise.all([
+  const [plans, settings, menu, photos, dishes, rating, directoryRow] = await Promise.all([
     supabase
       .from('mess_plans')
       .select('id, name, entitled_meals, meal_types, billing_mode, price_minor, currency_code')
@@ -86,6 +107,13 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
       .order('created_at', { ascending: true }),
     supabase.from('mess_dish_photos').select('dish_key, image_path').eq('mess_id', messId),
     supabase.rpc('get_mess_rating_summary', { p_mess_ids: [messId] }),
+    mess.directory_listing_id
+      ? supabase
+          .from('directory_listings')
+          .select('listed_rating, listed_review_count, phone, food_details, timings, menu_details, pricing_details')
+          .eq('id', mess.directory_listing_id)
+          .maybeSingle()
+      : Promise.resolve(null),
   ])
 
   const warnings: string[] = []
@@ -93,6 +121,7 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
   if (settings.error) warnings.push('meal times')
   if (menu.error || dishes.error) warnings.push('menu')
   if (photos.error) warnings.push('photos')
+  if (directoryRow?.error) warnings.push('listing details')
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const gallery: DetailPhoto[] = []
@@ -108,6 +137,17 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
   }
 
   const ratingRow = rating.data?.[0]
+  const listing = directoryRow?.data ?? null
+  const directory: DirectoryInfo | null = listing
+    ? {
+        googleRating: formatListedRating(listing.listed_rating, listing.listed_review_count),
+        phones: parseDirectoryPhones(listing.phone),
+        foodDetails: usefulDirectoryText(listing.food_details),
+        timings: usefulDirectoryText(listing.timings),
+        menuDetails: usefulDirectoryText(listing.menu_details),
+        pricingDetails: usefulDirectoryText(listing.pricing_details),
+      }
+    : null
 
   return {
     state: 'found',
@@ -128,6 +168,9 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
       postalCode: mess.postal_code,
       latitude: mess.latitude,
       longitude: mess.longitude,
+      locationPrecision:
+        mess.location_precision === 'exact' || mess.location_precision === 'approximate' ? mess.location_precision : null,
+      directory,
       averageRating: ratingRow ? Number(ratingRow.average_rating) : null,
       reviewCount: ratingRow ? Number(ratingRow.review_count) : 0,
       plans: (plans.data ?? []).map((plan) => ({

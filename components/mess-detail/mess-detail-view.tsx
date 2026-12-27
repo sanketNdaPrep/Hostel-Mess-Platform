@@ -1,14 +1,17 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, Bike, ExternalLink, Info, MapPin, Star } from 'lucide-react'
+import { ArrowLeft, Bike, ExternalLink, Info, MapPin, Navigation, Star } from 'lucide-react'
+import { DirectoryContact, DirectoryFacts, DirectoryNotice, GoogleRatingChip } from '@/components/mess-detail/directory-details'
 import { MenuSection } from '@/components/mess-detail/menu-section'
+import { MessMap } from '@/components/mess-detail/mess-map'
 import { SubscribeButton } from '@/components/mess-detail/subscribe-button'
+import { stripPlusCode } from '@/lib/directory/geocode'
 import { DietPill } from '@/components/discovery/diet-mark'
 import { TrustBadge } from '@/components/discovery/trust-badge'
 import { Card } from '@/components/ui/card'
 import { formatClockTime, formatInr } from '@/lib/discovery/format'
 import { canOptimizeImage } from '@/lib/discovery/images'
-import { buildMapsUrl } from '@/lib/discovery/maps'
+import { buildDirectionsUrl, buildMapsUrl } from '@/lib/discovery/maps'
 import type { MessDetail } from '@/lib/discovery/mess-detail'
 import { describeMealTypes, pricePerMealMinor } from '@/lib/discovery/plan-pricing'
 import { getMessTrust } from '@/lib/discovery/trust'
@@ -40,8 +43,13 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
   const foodType = toFoodType(detail.foodType)
   const trust = getMessTrust({ reviewCount: detail.reviewCount, averageRating: detail.averageRating })
   const addressParts = [detail.addressLine ?? detail.location, detail.city, detail.state, detail.postalCode]
-  const place = addressParts.filter((part): part is string => Boolean(part && part.trim())).join(', ')
+  const place = stripPlusCode(addressParts.filter((part): part is string => Boolean(part && part.trim())).join(', '))
   const mapsUrl = buildMapsUrl({ latitude: detail.latitude, longitude: detail.longitude, addressParts })
+  const directionsUrl = buildDirectionsUrl({ latitude: detail.latitude, longitude: detail.longitude, addressParts })
+  const directory = detail.directory
+  const hasPin = detail.latitude !== null && detail.longitude !== null
+  // The Google Maps photos link searches by address, never by a stored URL.
+  const photosUrl = buildMapsUrl({ latitude: null, longitude: null, addressParts: [detail.name, ...addressParts] })
   const startingPrice = detail.plans.length > 0 ? Math.min(...detail.plans.map((plan) => plan.priceMinor)) : null
   const canSubscribe = detail.status === 'approved' && detail.plans.length > 0
 
@@ -116,21 +124,30 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
                   ? detail.averageRating.toFixed(1) + ' (' + detail.reviewCount + (detail.reviewCount === 1 ? ' review)' : ' reviews)')
                   : 'No ratings yet'}
               </span>
+              {directory?.googleRating ? <GoogleRatingChip rating={directory.googleRating} /> : null}
             </div>
           </div>
-          <div className="flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.13em] text-stone-400">Starting price</p>
-              <p className="mt-1 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink-950">{startingPrice === null ? 'Price not listed' : 'From ' + formatInr(startingPrice)}</p>
+          {directory && detail.plans.length === 0 ? (
+            <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-stone-500">
+              Not on Meal Ledger yet. Contact the provider directly.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.13em] text-stone-400">Starting price</p>
+                <p className="mt-1 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink-950">
+                  {startingPrice === null ? 'Price not listed' : 'From ' + formatInr(startingPrice)}
+                </p>
+              </div>
+              {canSubscribe ? (
+                <SubscribeButton mess={checkoutMess} className="w-full sm:w-auto" />
+              ) : (
+                <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-stone-500">
+                  {detail.status === 'approved' ? 'No active plans available' : 'Not taking new subscriptions'}
+                </p>
+              )}
             </div>
-            {canSubscribe ? (
-              <SubscribeButton mess={checkoutMess} className="w-full sm:w-auto" />
-            ) : (
-              <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-stone-500">
-                {detail.status === 'approved' ? 'No active plans available' : 'Not taking new subscriptions'}
-              </p>
-            )}
-          </div>
+          )}
         </div>
       </Card>
 
@@ -140,35 +157,74 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
         </p>
       ) : null}
 
-      <Section id="about" title="About this mess">
-        <p className="whitespace-pre-line text-sm leading-6 text-stone-700">
-          {detail.description?.trim() || 'The owner has not added a description yet.'}
-        </p>
+      {directory ? <DirectoryNotice /> : null}
+
+      <Section id="about" title={directory ? 'Details from the listing' : 'About this mess'}>
+        {directory ? (
+          <DirectoryFacts directory={directory} />
+        ) : (
+          <p className="whitespace-pre-line text-sm leading-6 text-stone-700">
+            {detail.description?.trim() || 'The owner has not added a description yet.'}
+          </p>
+        )}
+      </Section>
+
+      {directory ? (
+        <Section id="contact" title="Contact">
+          <DirectoryContact directory={directory} />
+        </Section>
+      ) : null}
+
+      <Section id="location" title="Location">
         <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
           <p className="flex items-start gap-2 text-sm text-stone-700">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0 break-words">{place || 'Address not added yet'}</span>
           </p>
-          {detail.deliveryRadiusKm > 0 ? (
+          {!directory && detail.deliveryRadiusKm > 0 ? (
             <p className="flex items-start gap-2 text-sm text-stone-700">
               <Bike className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               Delivers within {detail.deliveryRadiusKm} km
             </p>
           ) : null}
-          {mapsUrl ? (
-            <a
-              href={mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary no-underline hover:underline"
-            >
-              Open in Google Maps <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
+          {hasPin ? (
+            <MessMap
+              latitude={detail.latitude as number}
+              longitude={detail.longitude as number}
+              precision={detail.locationPrecision}
+              name={detail.name}
+            />
+          ) : directory ? (
+            <p className="text-xs leading-5 text-stone-500">No map pin yet for this listing. Use the Google Maps buttons to find it.</p>
           ) : null}
+          <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-x-6">
+            {mapsUrl ? (
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary no-underline hover:underline"
+              >
+                Open in Google Maps <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            ) : null}
+            {directionsUrl ? (
+              <a
+                href={directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary no-underline hover:underline"
+              >
+                Get directions <Navigation className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            ) : null}
+          </div>
         </div>
       </Section>
 
+      {directory && detail.plans.length === 0 ? null : (
       <Section id="plans" title="Plans and price">
         {detail.plans.length === 0 ? (
           <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
@@ -202,21 +258,35 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
           </div>
         </div>
       </Section>
+      )}
 
-      <Section id="menu" title="Menu">
-        <MenuSection
-          cells={cells}
-          start={start ? { weekday: start.weekday, mealType: start.mealType, moment: start.moment } : null}
-          todayWeekday={isoWeekdayOfIstDate(now.date)}
-          mealTimes={mealTimes}
-        />
-      </Section>
+      {directory && detail.menu.length === 0 ? null : (
+        <Section id="menu" title="Menu">
+          <MenuSection
+            cells={cells}
+            start={start ? { weekday: start.weekday, mealType: start.mealType, moment: start.moment } : null}
+            todayWeekday={isoWeekdayOfIstDate(now.date)}
+            mealTimes={mealTimes}
+          />
+        </Section>
+      )}
 
       <Section id="photos" title="Kitchen and dining photos">
         {detail.gallery.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
-            The owner has not added photos yet.
-          </p>
+          <div className="space-y-2 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
+            <p>{directory ? 'No photos here yet.' : 'The owner has not added photos yet.'}</p>
+            {directory && photosUrl ? (
+              <a
+                href={photosUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary no-underline hover:underline"
+              >
+                See photos on Google Maps <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            ) : null}
+          </div>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {detail.gallery.map((photo) => (

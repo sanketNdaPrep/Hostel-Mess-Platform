@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMapsUrl } from '@/lib/discovery/maps'
+import { buildDirectionsUrl, buildMapsUrl } from '@/lib/discovery/maps'
 
 const base = 'https://www.google.com/maps/search/?api=1&query='
 
@@ -27,5 +27,20 @@ describe('buildMapsUrl', () => {
 
   it('is null with no pin and no address', () => {
     expect(buildMapsUrl({ latitude: null, longitude: null, addressParts: [' ', null] })).toBeNull()
+  })
+})
+
+describe('buildDirectionsUrl', () => {
+  const dir = 'https://www.google.com/maps/dir/?api=1&destination='
+
+  it('points at the pin, else the address, else nothing', () => {
+    expect(buildDirectionsUrl({ latitude: 23.37, longitude: 85.32, addressParts: ['Upper Bazar'] })).toBe(dir + encodeURIComponent('23.37,85.32'))
+    expect(buildDirectionsUrl({ latitude: null, longitude: null, addressParts: ['Upper Bazar', 'Ranchi'] })).toBe(dir + encodeURIComponent('Upper Bazar, Ranchi'))
+    expect(buildDirectionsUrl({ latitude: null, longitude: null, addressParts: [null] })).toBeNull()
+  })
+
+  it('never lets an address add URL parameters', () => {
+    const url = buildDirectionsUrl({ latitude: null, longitude: null, addressParts: ['x&destination=evil'] })
+    expect(new URL(url as string).searchParams.get('destination')).toBe('x&destination=evil')
   })
 })
