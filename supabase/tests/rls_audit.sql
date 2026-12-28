@@ -217,6 +217,27 @@ begin
     pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname='private' and p.proname='reset_location_precision'
         and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))$q$), 'rows=0');
+  perform pg_temp.chk('search index: RLS on, API roles cannot write, anon cannot read',
+    pg_temp.probe($q$select 1 from pg_class c where c.oid = 'public.mess_search_index'::regclass
+      and (not c.relrowsecurity
+        or has_table_privilege('anon', c.oid, 'select')
+        or has_any_column_privilege('anon', c.oid, 'select')
+        or has_table_privilege('authenticated', c.oid, 'insert')
+        or has_table_privilege('authenticated', c.oid, 'update')
+        or has_table_privilege('authenticated', c.oid, 'delete')
+        or not has_table_privilege('authenticated', c.oid, 'select'))$q$), 'rows=0');
+  perform pg_temp.chk('search index holds no phone or payment column',
+    pg_temp.probe($q$select 1 from information_schema.columns where table_schema='public' and table_name='mess_search_index'
+      and (column_name ilike '%phone%' or column_name ilike '%upi%' or column_name ilike '%qr%')$q$), 'rows=0');
+  perform pg_temp.chk('search maintenance and dish parsing functions are not executable by API roles',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and p.proname in ('refresh_mess_search','trg_refresh_mess_search','extract_dishes')
+        and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))$q$), 'rows=0');
+  perform pg_temp.chk('search functions: signed-in only, never anon',
+    pg_temp.probe($q$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname in ('search_messes','search_suggestions')
+        and (has_function_privilege('anon', p.oid, 'execute') or not has_function_privilege('authenticated', p.oid, 'execute')
+             or p.prosecdef)$q$), 'rows=0');
   perform pg_temp.chk('authenticated has no delete/truncate/references/trigger except menu and push',
     pg_temp.probe($q$select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
       cross join unnest(array['delete','truncate','references','trigger']) p(priv)
@@ -294,6 +315,9 @@ begin
                               'push_subscriptions','owner_applications','meal_reminder_deliveries'] loop
     perform pg_temp.chk('anon select ' || v_t, pg_temp.probe('select 1 from public.' || v_t), 'ERR42501');
   end loop;
+  perform pg_temp.chk('anon select mess_search_index', pg_temp.probe('select 1 from public.mess_search_index'), 'ERR42501');
+  perform pg_temp.chk('anon cannot call search_messes', pg_temp.probe($q$select * from public.search_messes('thali')$q$), 'ERR42501');
+  perform pg_temp.chk('anon cannot call search_suggestions', pg_temp.probe($q$select * from public.search_suggestions('chi')$q$), 'ERR42501');
   perform pg_temp.chk('anon reads approved mess listing', pg_temp.probe($q$select id, name from public.messes where status='approved'$q$), 'ROWS>0');
   foreach v_t in array array['upi_id','phone_number','contact_phone','qr_code_url'] loop
     perform pg_temp.chk('anon select messes.' || v_t, pg_temp.probe('select ' || v_t || ' from public.messes'), 'ERR42501');
@@ -344,6 +368,11 @@ begin
   perform pg_temp.act(v_stu_a);
 
   perform pg_temp.chk('signed-in student reads directory phone numbers', pg_temp.probe('select phone from public.directory_listings where phone is not null'), 'ROWS>0');
+  perform pg_temp.chk('student can search messes', pg_temp.probe($q$select * from public.search_messes('thali')$q$), 'ROWS>0');
+  perform pg_temp.chk('student search tolerates a typo', pg_temp.probe($q$select * from public.search_messes('chiken thali')$q$), 'ROWS>0');
+  perform pg_temp.chk('student gets suggestions', pg_temp.probe($q$select * from public.search_suggestions('chi')$q$), 'ROWS>0');
+  perform pg_temp.chk('search rejects an invalid diet filter', pg_temp.probe($q$select * from public.search_messes('thali', 'vegan')$q$), 'ANYERR');
+  perform pg_temp.chk('student cannot write the search index', pg_temp.dml($q$update public.mess_search_index set name = name$q$), 'DENY');
   perform pg_temp.chk('student cannot write directory_listings', pg_temp.dml('update public.directory_listings set name = name'), 'DENY');
   perform pg_temp.chk('student sees only own subscriptions', pg_temp.probe(format('select 1 from public.subscriptions where student_id <> %L', v_stu_a)), 'rows=0');
   perform pg_temp.chk('student sees own subscription', pg_temp.probe(format('select 1 from public.subscriptions where id = %L', v_sub_a)), 'ROWS>0');

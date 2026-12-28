@@ -490,6 +490,63 @@ export type Database = {
           },
         ]
       }
+      mess_search_index: {
+        Row: {
+          admin_managed: boolean
+          area_label: string | null
+          diet_inferred: boolean
+          dishes: string[]
+          doc: unknown
+          food_type: string | null
+          listed_rating: number | null
+          listed_review_count: number | null
+          mess_id: string
+          name: string
+          search_text: string
+          updated_at: string
+          zone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_managed?: boolean
+          area_label?: string | null
+          diet_inferred?: boolean
+          dishes?: string[]
+          doc: unknown
+          food_type?: string | null
+          listed_rating?: number | null
+          listed_review_count?: number | null
+          mess_id: string
+          name: string
+          search_text: string
+          updated_at?: string
+          zone?: string | null
+        }
+        Update: {
+          admin_managed?: boolean
+          area_label?: string | null
+          diet_inferred?: boolean
+          dishes?: string[]
+          doc?: unknown
+          food_type?: string | null
+          listed_rating?: number | null
+          listed_review_count?: number | null
+          mess_id?: string
+          name?: string
+          search_text?: string
+          updated_at?: string
+          zone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mess_search_index_mess_id_fkey"
+            columns: ["mess_id"]
+            isOneToOne: true
+            referencedRelation: "messes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mess_weekly_menu: {
         Row: {
           created_at: string
@@ -1050,6 +1107,49 @@ export type Database = {
         }
         Returns: boolean
       }
+      search_messes: {
+        Args: {
+          p_food?: string
+          p_lat?: number
+          p_limit?: number
+          p_lng?: number
+          p_max_price_minor?: number
+          p_min_rating?: number
+          p_offset?: number
+          p_query?: string
+          p_radius_km?: number
+          p_sort?: string
+          p_zone?: string
+        }
+        Returns: {
+          admin_managed: boolean
+          area_label: string
+          cover_image_url: string
+          diet_inferred: boolean
+          distance_km: number
+          food_type: string
+          listed_rating: number
+          listed_review_count: number
+          location_precision: string
+          matched_dishes: string[]
+          mess_id: string
+          name: string
+          score: number
+          starting_price_minor: number
+          total_count: number
+          zone: string
+        }[]
+      }
+      search_suggestions: {
+        Args: { p_limit?: number; p_query?: string }
+        Returns: {
+          kind: string
+          label: string
+          mess_id: string
+          score: number
+          sub: string
+        }[]
+      }
       toggle_meal_pause: {
         Args: {
           p_idempotency_key?: string
@@ -1195,3 +1295,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
