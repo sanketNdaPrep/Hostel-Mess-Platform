@@ -34,3 +34,18 @@ export function DietPill({ foodType, className }: { foodType: FoodType; classNam
     </span>
   )
 }
+
+/** Small inline diet label for list rows. A diet read from the listing text (not entered by an owner) says so in its tooltip. */
+export function DietInline({ foodType, inferred = false, className }: { foodType: FoodType; inferred?: boolean; className?: string }) {
+  if (!foodType) return null
+  return (
+    <span
+      className={cn('inline-flex items-center gap-1.5 text-xs font-semibold text-ink-700', className)}
+      title={inferred ? 'Taken from the listing text, not confirmed by the mess' : undefined}
+    >
+      {foodType === 'veg' || foodType === 'both' ? <Mark tone="veg" /> : null}
+      {foodType === 'non_veg' || foodType === 'both' ? <Mark tone="non_veg" /> : null}
+      {foodLabel(foodType)}
+    </span>
+  )
+}
