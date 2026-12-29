@@ -62,11 +62,11 @@ export default async function Home() {
             <p className="max-w-xl text-base leading-relaxed text-ink-700 sm:text-lg">
               Find a mess or tiffin near your hostel, pause a meal before the cutoff, and see your end date move on its own. No arguments about who ate what.
             </p>
-            <ul className="flex flex-wrap gap-2.5">
-              {['Pause before the cutoff', 'Owner marks served', 'Live end date'].map((chip) => (
-                <li key={chip} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-warmborder bg-white px-4 text-sm font-semibold text-ink-700 shadow-sm">
-                  <Check className="h-4 w-4 text-leaf-700" strokeWidth={2.6} aria-hidden="true" />
-                  {chip}
+            <ul className="flex flex-wrap gap-x-6 gap-y-2.5">
+              {['Pause before the cutoff', 'Owner marks served', 'Live end date'].map((point) => (
+                <li key={point} className="inline-flex items-center gap-2 text-sm font-semibold text-ink-700">
+                  <Check className="h-4 w-4 shrink-0 text-leaf-700" strokeWidth={2.6} aria-hidden="true" />
+                  {point}
                 </li>
               ))}
             </ul>
