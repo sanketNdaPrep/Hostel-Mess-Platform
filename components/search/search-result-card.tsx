@@ -90,7 +90,7 @@ export function SearchResultCard({ result, query, index }: { result: SearchResul
             {result.startingPriceMinor !== null ? (
               <span className="font-semibold tabular-nums text-ink-950">From {formatInr(result.startingPriceMinor)}</span>
             ) : (
-              <span>{result.adminManaged ? 'Listed from public sources' : 'Price not listed'}</span>
+              <span className="text-ink-500">{result.adminManaged ? 'Listed from public sources' : 'Price not listed'}</span>
             )}
           </span>
         </span>

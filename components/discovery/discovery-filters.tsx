@@ -21,13 +21,18 @@ export function DiscoveryFilters({
   maxPrice: number | null
   onMaxPriceChange: (price: number) => void
 }) {
+  const hasPrices = availableMaxPriceInr !== null && maxPrice !== null
+
   return (
     <section
       aria-label="Mess filters"
-      className="mb-7 grid gap-6 rounded-3xl border border-warmborder bg-white p-4 shadow-card sm:p-5 lg:grid-cols-[1fr_300px]"
+      className={
+        'mb-7 grid gap-6 rounded-3xl border border-warmborder bg-white p-4 shadow-card sm:p-5' +
+        (hasPrices ? ' lg:grid-cols-[1fr_300px]' : '')
+      }
     >
       <div>
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-stone-800">
+        <div className="mb-3 flex min-h-6 items-center gap-2 text-sm font-semibold text-stone-800">
           <Leaf className="h-4 w-4 text-primary" aria-hidden="true" />
           Food preference
         </div>
@@ -44,36 +49,38 @@ export function DiscoveryFilters({
             </Button>
           ))}
         </div>
+        {hasPrices ? null : (
+          <p className="mt-3 text-xs text-stone-500">A price filter will appear once messes publish their plans.</p>
+        )}
       </div>
 
-      <div>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <label htmlFor="max-price" className="flex items-center gap-2 text-sm font-semibold text-stone-800">
-            <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
-            Price range
-          </label>
-          <span className="text-xs font-semibold tabular-nums text-stone-500">
-            {availableMaxPriceInr === null || maxPrice === null
-              ? 'Not available'
-              : 'Up to ₹' + maxPrice.toLocaleString('en-IN')}
-          </span>
+      {!hasPrices || availableMaxPriceInr === null || maxPrice === null ? null : (
+        <div>
+          <div className="mb-3 flex min-h-6 items-center justify-between gap-3">
+            <label htmlFor="max-price" className="flex items-center gap-2 text-sm font-semibold text-stone-800">
+              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
+              Price range
+            </label>
+            <span className="text-xs font-semibold tabular-nums text-stone-500">
+              {'Up to ₹' + maxPrice.toLocaleString('en-IN')}
+            </span>
+          </div>
+          <input
+            id="max-price"
+            type="range"
+            min={0}
+            max={availableMaxPriceInr}
+            step={Math.max(1, Math.ceil(availableMaxPriceInr / 50))}
+            value={maxPrice}
+            onChange={(event) => onMaxPriceChange(Number(event.target.value))}
+            className="h-2 w-full cursor-pointer accent-primary"
+          />
+          <div className="mt-2 flex justify-between text-xs text-stone-500">
+            <span>₹0</span>
+            <span>Highest available plan price</span>
+          </div>
         </div>
-        <input
-          id="max-price"
-          type="range"
-          min={0}
-          max={availableMaxPriceInr ?? 0}
-          step={Math.max(1, Math.ceil((availableMaxPriceInr ?? 0) / 50))}
-          value={maxPrice ?? 0}
-          disabled={availableMaxPriceInr === null}
-          onChange={(event) => onMaxPriceChange(Number(event.target.value))}
-          className="h-2 w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
-        />
-        <div className="mt-2 flex justify-between text-[11px] text-stone-400">
-          <span>₹0</span>
-          <span>{availableMaxPriceInr === null ? 'Plan prices are not available yet.' : 'Highest available plan price'}</span>
-        </div>
-      </div>
+      )}
     </section>
   )
 }

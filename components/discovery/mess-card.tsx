@@ -106,9 +106,13 @@ export function MessCard({ mess, index = 0 }: { mess: DiscoveryMess; index?: num
 
           <div className="mt-auto border-t border-warmborder pt-4">
             <p className="text-xs text-ink-500">Starting price</p>
-            <p className="mt-0.5 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink-950">
-              {mess.startingPriceMinor === null ? 'Price not listed' : 'From ' + formatInr(mess.startingPriceMinor)}
-            </p>
+            {mess.startingPriceMinor === null ? (
+              <p className="mt-0.5 flex min-h-8 items-center text-sm font-medium text-ink-500">Not listed yet</p>
+            ) : (
+              <p className="mt-0.5 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink-950">
+                {'From ' + formatInr(mess.startingPriceMinor)}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -120,9 +124,7 @@ export function MessCard({ mess, index = 0 }: { mess: DiscoveryMess; index?: num
                 Subscribe <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             ) : (
-              <p className="flex items-center justify-center rounded-xl bg-stone-50 px-3 py-2 text-center text-xs text-stone-500">
-                No active plans
-              </p>
+              <p className="flex items-center justify-center px-1 text-center text-sm text-ink-500">No plans yet</p>
             )}
           </div>
         </div>
