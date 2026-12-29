@@ -54,7 +54,7 @@ export default async function Home() {
           <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
             <span className="inline-flex items-center gap-2 self-start rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[13px] font-semibold text-brand-700">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Student and owner both verify every meal
+              Dual-verified meal tracking
             </span>
             <h1 className="text-[2.4rem] font-extrabold leading-[1.07] tracking-[-0.03em] sm:text-5xl lg:text-[56px]">
               Every meal, counted by <span className="text-brand-600">both sides.</span>
@@ -131,7 +131,7 @@ export default async function Home() {
 const STEPS = [
   {
     title: 'Pause before the cutoff',
-    body: 'Skip a meal from your phone any time before the mess’s cutoff. The server decides the time, so nobody can argue with the clock.',
+    body: 'Skip a meal from your phone any time before the mess’s cutoff. Every action is timestamped so your schedule stays fair and transparent.',
     tone: 'bg-brand-50 text-brand-700',
   },
   {
@@ -141,7 +141,7 @@ const STEPS = [
   },
   {
     title: 'Mismatches become disputes',
-    body: 'If a paused meal is marked served, a dispute opens by itself. The fix is added to the ledger, never written over history.',
+    body: 'If a paused meal is marked served, a dispute opens automatically. Corrections are logged clearly without erasing your meal history.',
     tone: 'bg-turmeric-50 text-turmeric-800',
   },
 ] as const

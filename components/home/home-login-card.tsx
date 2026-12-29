@@ -49,8 +49,12 @@ export function HomeLoginCard() {
           <AuthSubmitButton pendingText="Logging in…">Log in</AuthSubmitButton>
         </form>
       </div>
-      <p className="border-t border-warmborder bg-canvas px-6 py-4 text-center text-[13px] text-ink-500 sm:px-8">
-        New here? Everyone starts as a student. Mess owners apply from inside the app.
+      <p className="border-t border-warmborder bg-canvas px-6 py-4 text-center text-[13px] leading-relaxed text-ink-500 sm:px-8">
+        New here?{' '}
+        <Link href="/register" className="-my-3 inline-block py-3 font-semibold text-brand-700 underline-offset-2 hover:underline">
+          Create a student account
+        </Link>{' '}
+        to get started. Own a mess? Sign up the same way, then apply from your dashboard.
       </p>
     </div>
   )

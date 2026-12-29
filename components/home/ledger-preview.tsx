@@ -21,7 +21,7 @@ export function LedgerPreview() {
         <div>
           <p className="text-[13px] text-stone-300">Projected end date</p>
           <p className="mt-1 font-display text-4xl font-extrabold leading-none tracking-tight sm:text-[44px]">Fri, 17 Jan</p>
-          <p className="mt-2 text-[13px] text-stone-300">Worked out from the ledger every time you open the page. Never typed in by anyone.</p>
+          <p className="mt-2 text-[13px] text-stone-300">Automatically calculated from your meals and paused days.</p>
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex justify-between text-[13px] text-stone-300">
