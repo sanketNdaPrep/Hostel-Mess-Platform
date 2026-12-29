@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, MapPin, Star } from 'lucide-react'
 import { MessCheckoutDialog } from '@/components/discovery/mess-checkout-dialog'
 import { DietPill } from '@/components/discovery/diet-mark'
+import { MessMonogram } from '@/components/discovery/mess-monogram'
 import { TrustBadge } from '@/components/discovery/trust-badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -65,12 +66,7 @@ export function MessCard({ mess, index = 0 }: { mess: DiscoveryMess; index?: num
               <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-ink-950/25 to-transparent" />
             </>
           ) : (
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-9 right-3 select-none font-display text-[150px] font-extrabold leading-none text-stone-800"
-            >
-              {mess.name.trim().charAt(0).toUpperCase()}
-            </span>
+<MessMonogram name={mess.name} className="absolute left-4 top-14 h-12 w-12 text-2xl" />
           )}
           <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
             <DietPill foodType={mess.foodType} />

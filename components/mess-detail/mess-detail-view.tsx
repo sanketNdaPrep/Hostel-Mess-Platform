@@ -7,6 +7,7 @@ import { MessMap } from '@/components/mess-detail/mess-map'
 import { SubscribeButton } from '@/components/mess-detail/subscribe-button'
 import { stripPlusCode } from '@/lib/directory/geocode'
 import { DietPill } from '@/components/discovery/diet-mark'
+import { MessMonogram } from '@/components/discovery/mess-monogram'
 import { TrustBadge } from '@/components/discovery/trust-badge'
 import { Card } from '@/components/ui/card'
 import { formatClockTime, formatInr } from '@/lib/discovery/format'
@@ -101,11 +102,8 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
               className="object-cover"
             />
           ) : (
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-10 right-4 select-none font-display text-[200px] font-extrabold leading-none text-stone-800"
-            >
-              {detail.name.trim().charAt(0).toUpperCase()}
+            <span className="absolute inset-0 grid place-items-center">
+              <MessMonogram name={detail.name} className="h-20 w-20 text-4xl" />
             </span>
           )}
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink-950/50 to-transparent" />

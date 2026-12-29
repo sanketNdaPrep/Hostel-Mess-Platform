@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { foodBadgeVariant, foodLabel, formatDate, formatInr } from '@/lib/discovery/format'
+import { foodBadgeVariant, foodLabel, formatDate, formatInr, messInitial } from '@/lib/discovery/format'
 
 describe('formatInr', () => {
   it('converts paise to whole rupees with the Indian grouping', () => {
@@ -33,5 +33,22 @@ describe('food helpers', () => {
     expect(foodBadgeVariant('non_veg')).toBe('danger')
     expect(foodBadgeVariant('both')).toBe('muted')
     expect(foodBadgeVariant(null)).toBe('muted')
+  })
+})
+
+describe('messInitial', () => {
+  it('uses the first letter of the name in capitals', () => {
+    expect(messInitial('binita mess')).toBe('B')
+    expect(messInitial('  Rahul Tiffin ')).toBe('R')
+  })
+
+  it('skips leading symbols and keeps non-English letters', () => {
+    expect(messInitial('"Maa" Bhojnalaya')).toBe('M')
+    expect(messInitial('अन्नपूर्णा')).toBe('अ')
+  })
+
+  it('falls back to a question mark when there is nothing to show', () => {
+    expect(messInitial('   ')).toBe('?')
+    expect(messInitial('---')).toBe('?')
   })
 })

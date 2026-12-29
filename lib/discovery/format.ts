@@ -43,3 +43,11 @@ export function formatClockTime(value: string | null): string | null {
   const hour12 = hours % 12 === 0 ? 12 : hours % 12
   return hour12 + ':' + String(minutes).padStart(2, '0') + ' ' + suffix
 }
+
+/** First letter (or digit) of a mess name for the picture-less header tile; '?' when the name has none. */
+const INITIAL_PATTERN = new RegExp('[\\p{L}\\p{N}]', 'u')
+
+export function messInitial(name: string): string {
+  const match = name.trim().match(INITIAL_PATTERN)
+  return match ? match[0].toUpperCase() : '?'
+}

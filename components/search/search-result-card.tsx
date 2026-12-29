@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, Navigation, Star } from 'lucide-react'
 import { DietInline } from '@/components/discovery/diet-mark'
+import { MessMonogram } from '@/components/discovery/mess-monogram'
 import { HighlightedText } from '@/components/search/highlighted-text'
 import { DIRECTORY_SNAPSHOT_LABEL } from '@/lib/directory/listing-info'
 import { formatInr } from '@/lib/discovery/format'
@@ -30,8 +31,8 @@ export function SearchResultCard({ result, query, index }: { result: SearchResul
               className="object-cover"
             />
           ) : (
-            <span aria-hidden="true" className="absolute inset-0 grid place-items-center font-display text-4xl font-extrabold text-stone-600">
-              {result.name.trim().charAt(0).toUpperCase()}
+            <span className="absolute inset-0 grid place-items-center">
+              <MessMonogram name={result.name} className="h-12 w-12 text-2xl" />
             </span>
           )}
         </span>
