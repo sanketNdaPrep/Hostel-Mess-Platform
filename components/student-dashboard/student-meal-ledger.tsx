@@ -297,13 +297,13 @@ export function StudentMealLedger({
       ) : null}
 
       {underReview > 0 ? (
-        <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3.5 motion-preset-fade motion-duration-200">
-          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden="true" />
+        <div role="status" className="mb-4 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3.5 motion-preset-fade motion-duration-200">
           <div>
-            <p className="text-sm font-bold text-brand-700">
+            <p className="flex items-center gap-2 text-sm font-bold text-brand-700">
+              <TriangleAlert className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
               {underReview === 1 ? '1 meal is under review' : underReview + ' meals are under review'}
             </p>
-            <p className="mt-0.5 text-xs leading-5 text-ink-700">
+            <p className="mt-1 text-xs leading-5 text-ink-700">
               These meals were marked served after you paused them, or were not served. Nothing is edited; a reviewer adds a correction entry to your history.
             </p>
           </div>
@@ -339,26 +339,28 @@ export function StudentMealLedger({
       ) : null}
 
       {!hasSubscription ? (
-        <Card className="flex flex-col items-center px-6 py-10 text-center motion-preset-fade motion-duration-200">
-          <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F0E8] text-ink-700">
+        <Card className="flex items-center gap-4 px-4 py-4 sm:px-5 motion-preset-fade motion-duration-200">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F5F0E8] text-ink-700">
             <Utensils className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h3 className="font-bold text-ink-900">{pendingSubscription ? 'Your meals are not active yet' : 'Your meal ledger starts with a subscription'}</h3>
-          <p className="mt-2 max-w-md text-sm leading-6 text-ink-500">
-            {pendingSubscription
-              ? 'The weekly meal schedule will appear here as soon as the mess owner verifies your payment.'
-              : 'Once you subscribe to a mess, scheduled breakfast, lunch, and dinner slots will appear here.'}
-          </p>
+          <div className="min-w-0">
+            <h3 className="font-bold text-ink-900">{pendingSubscription ? 'Your meals are not active yet' : 'Your meal ledger starts with a subscription'}</h3>
+            <p className="mt-1 text-sm leading-5 text-ink-500">
+              {pendingSubscription
+                ? 'Your weekly schedule appears once the mess owner verifies your payment.'
+                : 'After you subscribe, your breakfast, lunch and dinner slots appear here.'}
+            </p>
+          </div>
         </Card>
       ) : !hasConfiguredMeals ? (
-        <Card className="px-6 py-10 text-center motion-preset-fade motion-duration-200">
+        <Card className="px-5 py-6 text-center motion-preset-fade motion-duration-200">
           <h3 className="font-bold text-ink-900">No meal types configured</h3>
           <p className="mt-2 text-sm leading-6 text-ink-500">
             Your subscription does not currently include a recognised meal type.
           </p>
         </Card>
       ) : !hasSlots ? (
-        <Card className="px-6 py-10 text-center motion-preset-fade motion-duration-200">
+        <Card className="px-5 py-6 text-center motion-preset-fade motion-duration-200">
           <h3 className="font-bold text-ink-900">No meal slots this week</h3>
           <p className="mt-2 text-sm leading-6 text-ink-500">
             The mess has not generated meal schedule records for this week yet. Pause controls appear once a slot is scheduled.

@@ -328,7 +328,7 @@ export default async function StudentDashboardPage() {
       notices={
         <>
           {rejectedNotice ? <RejectedPaymentNotice notice={rejectedNotice} /> : null}
-          <PushNotificationOptIn />
+          {activeSubscription ? <PushNotificationOptIn /> : null}
           <CompletedSubscriptionReviews subscriptions={reviewableSubscriptions} />
         </>
       }
