@@ -270,7 +270,7 @@ export function MessSetupPanel({ setup }: { setup: MessSetupData }) {
             const done = setup.gaps !== null && !gaps.includes(key)
             return (
               <li key={key} className="flex items-center gap-2 text-sm text-ink-700">
-                {done ? <CheckCircle2 className="h-4 w-4 shrink-0 text-leaf-700" aria-label="Done" /> : <Circle className="h-4 w-4 shrink-0 text-stone-300" aria-label="To do" />}
+                {done ? <CheckCircle2 className="h-4 w-4 shrink-0 text-leaf-700" aria-label="Done" /> : <Circle className="h-4 w-4 shrink-0 text-ink-500" aria-label="To do" />}
                 <span className={done ? 'text-ink-500' : 'font-medium text-ink-900'}>{LISTING_GAP_LABELS[key]}</span>
               </li>
             )

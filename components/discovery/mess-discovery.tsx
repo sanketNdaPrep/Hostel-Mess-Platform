@@ -108,14 +108,14 @@ export function MessDiscovery({
           <section id="discover" data-nav-section aria-labelledby="discovery-heading">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="max-w-2xl">
-                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.19em] text-primary">
+                <div className="mb-3 flex items-center gap-2 text-sm font-bold text-primary">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                   Discover services
                 </div>
-                <h2 id="discovery-heading" className="text-2xl font-bold leading-tight tracking-[-0.04em] text-stone-950 sm:text-3xl">Find your everyday table.</h2>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">Compare approved mess services, starting prices, and food preferences.</p>
+                <h2 id="discovery-heading" className="text-2xl font-bold leading-tight tracking-[-0.04em] text-ink-950 sm:text-3xl">Find your everyday table.</h2>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-ink-700">Compare approved mess services, starting prices, and food preferences.</p>
               </div>
-              <span className="text-xs font-medium text-stone-400">Approved listings</span>
+              <span className="text-xs font-medium text-ink-500">Approved listings</span>
             </div>
 
             <div className="mb-6">

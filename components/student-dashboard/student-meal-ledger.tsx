@@ -108,7 +108,7 @@ function slotVisual(slot: WeeklyMealSlot, isPast: boolean): SlotVisual {
 function StatusChip({ visual, justChanged = false }: { visual: SlotVisual; justChanged?: boolean }) {
   const { icon: Icon, box } = MEAL_STATUS[visual.style]
   return (
-    <span key={visual.label} className={cn('inline-flex min-h-6 items-center gap-1 rounded-full border-[1.5px] px-2.5 text-[11px] font-bold', box, justChanged && 'motion-preset-pop motion-duration-300')}>
+    <span key={visual.label} className={cn('inline-flex min-h-6 items-center gap-1 rounded-full border-[1.5px] px-2.5 text-xs font-bold', box, justChanged && 'motion-preset-pop motion-duration-300')}>
       <Icon className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
       {visual.label}
     </span>
@@ -187,7 +187,7 @@ function MealRow({ slot, dayLabel, isPast, pendingKey, feedback, onToggle }: Mea
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <StatusChip visual={visual} justChanged={feedback?.key === slot.key && !feedback.error} />
             {cutoff && open && !isPast ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-500">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-500">
                 <Clock3 className="h-3 w-3" aria-hidden="true" />
                 Pause until {cutoff} IST
               </span>
@@ -198,7 +198,7 @@ function MealRow({ slot, dayLabel, isPast, pendingKey, feedback, onToggle }: Mea
               {feedback.message}
             </p>
           ) : null}
-          {!slot.canToggle && open ? <p className="mt-1 text-[11px] text-ink-500">Past service dates cannot be changed.</p> : null}
+          {!slot.canToggle && open ? <p className="mt-1 text-xs text-ink-500">Past service dates cannot be changed.</p> : null}
         </div>
       </div>
 
@@ -314,7 +314,7 @@ export function StudentMealLedger({
         <Card className="mb-4 border-turmeric-200 bg-turmeric-50/70 p-4 shadow-none motion-preset-fade motion-duration-200 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-turmeric-800">Payment reported</p>
+              <p className="text-xs font-bold text-turmeric-800">Payment reported</p>
               <h3 className="mt-1 text-base font-bold tracking-tight text-ink-950">{pendingSubscription.planName}</h3>
               <p className="mt-1 text-sm font-medium text-ink-700">{pendingSubscription.messName}</p>
               <p className="mt-2 text-sm leading-5 text-ink-700">
@@ -372,10 +372,10 @@ export function StudentMealLedger({
             <Card className="overflow-hidden border-brand-200 bg-white shadow-card motion-preset-fade motion-duration-200" aria-label={'Today, ' + todayDay.label}>
               <div className="flex items-center justify-between gap-3 border-b border-warmborder bg-brand-50 px-4 py-3 sm:px-5">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 items-center rounded-full bg-brand-600 px-2.5 text-[11px] font-extrabold uppercase tracking-wider text-white">Today</span>
+                  <span className="inline-flex h-6 items-center rounded-full bg-brand-600 px-2.5 text-xs font-extrabold uppercase tracking-wider text-white">Today</span>
                   <h3 className="text-sm font-bold text-ink-900">{todayDay.label}</h3>
                 </div>
-                <span className="text-[11px] font-semibold text-ink-500">{todayDay.slots.length} {todayDay.slots.length === 1 ? 'meal' : 'meals'}</span>
+                <span className="text-xs font-semibold text-ink-500">{todayDay.slots.length} {todayDay.slots.length === 1 ? 'meal' : 'meals'}</span>
               </div>
               <div className="divide-y divide-warmborder">
                 {todayDay.slots.map((slot) => (
@@ -386,7 +386,7 @@ export function StudentMealLedger({
           ) : null}
 
           <div>
-            <h3 className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-ink-500">{todayDay ? 'Rest of the week' : 'This week'}</h3>
+            <h3 className="mb-3 text-sm font-bold text-ink-500">{todayDay ? 'Rest of the week' : 'This week'}</h3>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {otherDays.map((day, dayIndex) => {
                 const isPast = today ? day.date < today : false
@@ -394,7 +394,7 @@ export function StudentMealLedger({
                   <Card key={day.key} className={cn('overflow-hidden border-warmborder bg-white shadow-card transition-shadow duration-200 hover:shadow-card-hover motion-preset-fade motion-duration-300', staggerClass(dayIndex), isPast && 'opacity-75')}>
                     <div className="flex items-center justify-between border-b border-warmborder px-4 py-3 sm:px-5">
                       <h4 className="text-sm font-bold text-ink-900">{day.label}</h4>
-                      {isPast ? <span className="text-[11px] font-semibold text-ink-500">Past</span> : null}
+                      {isPast ? <span className="text-xs font-semibold text-ink-500">Past</span> : null}
                     </div>
                     {day.slots.length === 0 ? (
                       <p className="px-4 py-4 text-xs text-ink-500 sm:px-5">No selected meals</p>
@@ -423,7 +423,7 @@ export function StudentMealLedger({
         <div id="history" data-nav-section className="mt-8">
           <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">
+              <div className="mb-1 flex items-center gap-2 text-xs font-bold text-primary">
                 <History className="h-4 w-4" aria-hidden="true" />
                 Ledger history
               </div>
@@ -443,12 +443,12 @@ export function StudentMealLedger({
                   <li key={item.id} className="flex flex-col gap-1.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={cn('inline-flex min-h-6 items-center rounded-full border-[1.5px] px-2.5 text-[11px] font-bold', HISTORY_TONE[item.tone])}>{item.tag}</span>
+                        <span className={cn('inline-flex min-h-6 items-center rounded-full border-[1.5px] px-2.5 text-xs font-bold', HISTORY_TONE[item.tone])}>{item.tag}</span>
                         <span className="text-sm font-bold text-ink-900">{capitalise(item.mealType)} · {formatShortDate(item.mealDate)}</span>
                       </div>
                       <p className="mt-1 text-xs leading-5 text-ink-500">{item.detail}</p>
                     </div>
-                    <time dateTime={item.createdAt} className="shrink-0 text-[11px] font-semibold text-ink-500">{formatStamp(item.createdAt)} IST</time>
+                    <time dateTime={item.createdAt} className="shrink-0 text-xs font-semibold text-ink-500">{formatStamp(item.createdAt)} IST</time>
                   </li>
                 ))}
               </ol>

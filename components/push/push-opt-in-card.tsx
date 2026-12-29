@@ -136,14 +136,14 @@ export function PushOptInCard({ actions, copy }: { actions: PushOptInActions; co
   return (
     <Card className="mb-6 flex flex-col gap-4 border-stone-200/80 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="min-w-0">
-        <p className="flex items-center gap-2 font-semibold text-stone-900">
+        <p className="flex items-center gap-2 font-semibold text-ink-900">
           <StatusIcon className="h-4 w-4 shrink-0 text-leaf-800" aria-hidden="true" />
           {copy.title}
         </p>
-        <p className="mt-1 text-sm leading-5 text-stone-500">{copy.description}</p>
+        <p className="mt-1 text-sm leading-5 text-ink-500">{copy.description}</p>
         {message ? <p role="status" className="mt-2 text-xs leading-5 text-leaf-800">{message}</p> : null}
         {supported === false ? <p className="mt-2 text-xs text-turmeric-700">This browser does not support web push notifications.</p> : null}
-        {supported && Notification.permission === 'granted' ? <p className="mt-2 inline-flex items-center gap-1 text-xs text-stone-500"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Permission granted for this site</p> : null}
+        {supported && Notification.permission === 'granted' ? <p className="mt-2 inline-flex items-center gap-1 text-xs text-ink-500"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Permission granted for this site</p> : null}
       </div>
       <Button type="button" variant={enabled ? 'ghost' : 'outline'} className="min-h-11 w-full shrink-0 sm:w-auto" disabled={!supported || busy} onClick={enabled ? disableNotifications : enableNotifications}>
         {enabled ? <><BellOff className="h-4 w-4" /> {busy ? 'Updating…' : 'Turn off'}</> : <><Bell className="h-4 w-4" /> {busy ? 'Enabling…' : copy.enableLabel}</>}

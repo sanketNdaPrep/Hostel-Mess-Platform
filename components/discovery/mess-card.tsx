@@ -72,7 +72,7 @@ export function MessCard({ mess, index = 0 }: { mess: DiscoveryMess; index?: num
             <DietPill foodType={mess.foodType} />
             <TrustBadge trust={trust} />
           </div>
-          <p className="absolute inset-x-4 bottom-4 line-clamp-1 font-display text-[22px] font-extrabold leading-tight tracking-tight text-white">
+          <p className="absolute inset-x-4 bottom-4 line-clamp-1 font-display text-xl font-extrabold leading-tight tracking-tight text-white">
             {mess.name}
           </p>
         </Link>
@@ -82,7 +82,7 @@ export function MessCard({ mess, index = 0 }: { mess: DiscoveryMess; index?: num
             <h2 className="sr-only">
               <Link href={detailHref}>{mess.name}</Link>
             </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-ink-700">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-700">
               <span className="flex min-w-0 items-center gap-1.5">
                 <MapPin className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <span className="line-clamp-1">{place || 'Location not added yet'}</span>
@@ -95,7 +95,7 @@ export function MessCard({ mess, index = 0 }: { mess: DiscoveryMess; index?: num
                 {ratingText}
               </span>
             </div>
-            <p className="line-clamp-2 min-h-10 text-sm leading-5 text-stone-600">
+            <p className="line-clamp-2 min-h-10 text-sm leading-5 text-ink-700">
               {mess.description || 'Meal details and menu information will be added by the mess owner.'}
             </p>
           </div>

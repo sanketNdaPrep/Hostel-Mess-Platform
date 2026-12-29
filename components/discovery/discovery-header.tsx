@@ -11,10 +11,10 @@ export function DiscoveryHeader({ studentName }: { studentName: string | null })
         <Link href="/student-dashboard" className="flex min-w-0 items-center gap-3 no-underline">
           <LogoMark size={40} />
           <span className="min-w-0">
-            <span className="block truncate font-display text-lg font-extrabold tracking-tight text-stone-900">
+            <span className="block truncate font-display text-lg font-extrabold tracking-tight text-ink-900">
               HostelMess
             </span>
-            <span className="block text-[11px] font-medium text-stone-500">
+            <span className="block text-xs font-medium text-ink-500">
               Student workspace
             </span>
           </span>
@@ -40,18 +40,18 @@ export function DiscoveryIntro({
   return (
     <section className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-2xl">
-        <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.19em] text-primary">
+        <div className="mb-3 flex items-center gap-2 text-sm font-bold text-primary">
           <span className="h-1.5 w-1.5 rounded-full bg-primary" />
           Student discovery
         </div>
-        <h1 className="text-3xl font-extrabold leading-tight tracking-[-0.03em] text-stone-950 sm:text-4xl lg:text-5xl">
+        <h1 className="text-3xl font-extrabold leading-tight tracking-[-0.03em] text-ink-950 sm:text-4xl lg:text-5xl">
           {greeting ? 'Welcome back, ' + greeting + '.' : 'Your meals, in one place.'}
         </h1>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 sm:text-base">
+        <p className="mt-3 max-w-xl text-sm leading-6 text-ink-700 sm:text-base">
           Manage your subscription, review this week’s meals, and discover approved mess services.
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-warmborder bg-white px-4 py-3 text-xs font-semibold text-stone-600 shadow-sm">
+      <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-warmborder bg-white px-4 py-3 text-xs font-semibold text-ink-700 shadow-sm">
         <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" />
         {listingCount} {listingCount === 1 ? (mode === 'nearby' ? 'nearby listing' : 'approved listing') : (mode === 'nearby' ? 'nearby listings' : 'approved listings')}
       </div>

@@ -300,7 +300,7 @@ export function SearchBox({
               return (
                 <li key={option.id} role="presentation">
                   {showHeader ? (
-                    <p className="px-3 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">{header}</p>
+                    <p className="px-3 pb-1 pt-3 text-xs font-bold text-ink-500">{header}</p>
                   ) : null}
                   <div className={cn('flex items-center rounded-xl', active && 'bg-canvas')}>
                     <div

@@ -33,14 +33,14 @@ export function HomeLoginCard() {
         </nav>
         <form action={signInAction} className="form-stack">
           <div className="grid gap-1.5">
-            <label htmlFor="home-email" className="text-[13px] font-semibold text-ink-700">Email</label>
+            <label htmlFor="home-email" className="text-sm font-semibold text-ink-700">Email</label>
             <div className="relative">
               <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-ink-500" aria-hidden="true" />
               <input id="home-email" name="email" type="email" autoComplete="email" placeholder="you@college.edu" required className={FIELD} />
             </div>
           </div>
           <div className="grid gap-1.5">
-            <label htmlFor="home-password" className="text-[13px] font-semibold text-ink-700">Password</label>
+            <label htmlFor="home-password" className="text-sm font-semibold text-ink-700">Password</label>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-ink-500" aria-hidden="true" />
               <input id="home-password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required className={FIELD} />
@@ -49,7 +49,7 @@ export function HomeLoginCard() {
           <AuthSubmitButton pendingText="Logging in…">Log in</AuthSubmitButton>
         </form>
       </div>
-      <p className="border-t border-warmborder bg-canvas px-6 py-4 text-center text-[13px] leading-relaxed text-ink-500 sm:px-8">
+      <p className="border-t border-warmborder bg-canvas px-6 py-4 text-center text-sm leading-relaxed text-ink-500 sm:px-8">
         New here?{' '}
         <Link href="/register" className="-my-3 inline-block py-3 font-semibold text-brand-700 underline-offset-2 hover:underline">
           Create a student account

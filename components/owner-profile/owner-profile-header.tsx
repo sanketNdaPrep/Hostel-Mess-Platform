@@ -12,7 +12,7 @@ export function OwnerProfileHeader({ ownerName }: { ownerName: string | null }) 
           <LogoMark size={40} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold tracking-tight text-ink-900">HostelMess</span>
-            <span className="block text-[11px] font-medium text-ink-500">Owner operations</span>
+            <span className="block text-xs font-medium text-ink-500">Owner operations</span>
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-2">

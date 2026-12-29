@@ -52,11 +52,11 @@ export default async function Home() {
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-4 pb-14 pt-6 sm:px-6 sm:pt-10 lg:gap-14 lg:pb-20 lg:pt-14">
           <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
-            <span className="inline-flex items-center gap-2 self-start rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-[13px] font-semibold text-brand-700">
+            <span className="inline-flex items-center gap-2 self-start rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm font-semibold text-brand-700">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               Dual-verified meal tracking
             </span>
-            <h1 className="text-[2.4rem] font-extrabold leading-[1.07] tracking-[-0.03em] sm:text-5xl lg:text-[56px]">
+            <h1 className="text-4xl font-extrabold leading-[1.07] tracking-[-0.03em] sm:text-5xl">
               Every meal, counted by <span className="text-brand-600">both sides.</span>
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-ink-700 sm:text-lg">
@@ -83,7 +83,7 @@ export default async function Home() {
 
       <section id="how" className="mx-auto max-w-6xl px-4 pb-6 pt-14 sm:px-6 lg:pt-[72px]">
         <div className="mb-8 max-w-2xl">
-          <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-brand-600">The Meal Ledger</p>
+          <p className="text-sm font-bold text-brand-600">The Meal Ledger</p>
           <h2 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
             Your week at a glance, and an end date you can trust.
           </h2>
@@ -97,7 +97,7 @@ export default async function Home() {
             <li key={step.title} className={'flex flex-col gap-3 rounded-3xl border border-warmborder bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-card-hover motion-preset-fade motion-duration-300 ' + staggerClass(index)}>
               <span className={'grid h-10 w-10 place-items-center rounded-xl font-display text-lg font-extrabold ' + step.tone}>{index + 1}</span>
               <h3 className="text-xl font-bold tracking-tight">{step.title}</h3>
-              <p className="text-[15px] leading-relaxed text-ink-700">{step.body}</p>
+              <p className="text-base leading-relaxed text-ink-700">{step.body}</p>
             </li>
           ))}
         </ol>
@@ -106,8 +106,8 @@ export default async function Home() {
       <section id="owners" className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-7 rounded-[32px] bg-ink-900 p-7 text-white shadow-[0_24px_48px_-16px_rgba(28,25,23,.35)] sm:p-12">
           <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-2.5">
-            <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-[34px]">Run a mess or tiffin service?</h2>
-            <p className="max-w-xl text-base leading-relaxed text-stone-300">
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight">Run a mess or tiffin service?</h2>
+            <p className="max-w-xl text-base leading-relaxed text-white/70">
               Add your address, plan and meal times. Once the checklist is complete your listing goes live on its own. Mark meals served in one tap and settle disputes with a record instead of a phone call.
             </p>
           </div>
@@ -121,7 +121,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-warmborder px-4 py-7 text-center text-[13px] text-ink-500">
+      <footer className="border-t border-warmborder px-4 py-7 text-center text-sm text-ink-500">
         HostelMess never handles your money. You pay the mess owner directly by UPI.
       </footer>
     </main>

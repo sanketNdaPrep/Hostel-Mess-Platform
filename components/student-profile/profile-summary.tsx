@@ -21,10 +21,10 @@ export function ProfileSummary({ data }: { data: StudentProfileData }) {
           <h2 id="profile-heading" className="truncate font-display text-2xl font-extrabold tracking-tight">
             {profileDisplayName(data.fullName)}
           </h2>
-          {data.email ? <p className="mt-0.5 truncate text-sm text-stone-300">{data.email}</p> : null}
+          {data.email ? <p className="mt-0.5 truncate text-sm text-white/70">{data.email}</p> : null}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white">Student</span>
-            {memberSince ? <span className="text-xs text-stone-300">Member since {memberSince}</span> : null}
+            {memberSince ? <span className="text-xs text-white/70">Member since {memberSince}</span> : null}
           </div>
         </div>
       </div>

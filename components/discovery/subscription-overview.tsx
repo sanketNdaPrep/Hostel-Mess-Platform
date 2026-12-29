@@ -36,7 +36,7 @@ export function SubscriptionOverview({
             <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand-600/25 blur-3xl" />
             <div className="relative">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-400">Your end date</p>
+                <p className="text-xs font-bold text-brand-400">Your end date</p>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-leaf-700/25 px-3 py-1 text-xs font-bold text-leaf-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-leaf-200" aria-hidden="true" />
                   Active
@@ -71,15 +71,15 @@ export function SubscriptionOverview({
               <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="rounded-2xl bg-white/10 px-3 py-3">
                   <dd className="font-display text-2xl font-extrabold tabular-nums">{subscription.summary.remainingMeals === null ? '—' : subscription.summary.remainingMeals}</dd>
-                  <dt className="mt-0.5 text-[11px] font-semibold text-white/65">Remaining</dt>
+                  <dt className="mt-0.5 text-xs font-semibold text-white/70">Remaining</dt>
                 </div>
                 <div className="rounded-2xl bg-white/10 px-3 py-3">
                   <dd className="font-display text-2xl font-extrabold tabular-nums">{consumed}</dd>
-                  <dt className="mt-0.5 text-[11px] font-semibold text-white/65">Served</dt>
+                  <dt className="mt-0.5 text-xs font-semibold text-white/70">Served</dt>
                 </div>
                 <div className="rounded-2xl bg-white/10 px-3 py-3">
                   <dd className="font-display text-2xl font-extrabold tabular-nums">{subscription.summary.pausedMeals}</dd>
-                  <dt className="mt-0.5 text-[11px] font-semibold text-white/65">Paused</dt>
+                  <dt className="mt-0.5 text-xs font-semibold text-white/70">Paused</dt>
                 </div>
               </dl>
             </div>
@@ -87,22 +87,22 @@ export function SubscriptionOverview({
 
           <Card className="flex flex-col overflow-hidden border-warmborder bg-white shadow-card motion-preset-fade motion-duration-200">
             <div className="border-b border-warmborder px-5 py-4 sm:px-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Current subscription</p>
+              <p className="text-xs font-bold text-primary">Current subscription</p>
               <h2 className="mt-1 text-xl font-extrabold tracking-tight text-ink-950">{subscription.planName}</h2>
               <p className="mt-1 text-sm font-semibold text-ink-700">{subscription.messName}</p>
               {subscription.messLocation ? <p className="mt-1 text-xs text-ink-500">{subscription.messLocation}</p> : null}
             </div>
             <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-4 px-5 py-4 sm:px-6">
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">Started</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">Started</dt>
                 <dd className="mt-1 text-sm font-bold text-ink-900">{formatDate(subscription.startDate)}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">Meals bought</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">Meals bought</dt>
                 <dd className="mt-1 text-sm font-bold text-ink-900">{subscription.entitledMeals === null ? 'Not set' : subscription.entitledMeals + ' meals'}</dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">Plan price</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">Plan price</dt>
                 <dd className="mt-1 text-sm font-bold text-ink-900">{priceLabel(subscription.priceMinor, subscription.currencyCode)}</dd>
               </div>
             </dl>
@@ -121,7 +121,7 @@ export function SubscriptionOverview({
       ) : (
         <Card className="flex flex-col justify-between gap-5 border-warmborder bg-white p-5 shadow-card motion-preset-fade motion-duration-200 sm:flex-row sm:items-center sm:p-6 lg:col-span-2">
           <div className="max-w-xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Your subscription</p>
+            <p className="text-xs font-bold text-primary">Your subscription</p>
             <h2 className="mt-1 text-xl font-extrabold tracking-tight text-ink-950">{subscriptionLoadError ? 'Subscription details unavailable' : 'No active subscription yet'}</h2>
             <p className="mt-2 text-sm leading-6 text-ink-500">
               {subscriptionLoadError

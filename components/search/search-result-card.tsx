@@ -51,7 +51,7 @@ export function SearchResultCard({ result, query, index }: { result: SearchResul
           </span>
 
           {place.length > 0 ? (
-            <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-700">
+            <span className="flex min-w-0 items-center gap-1.5 text-sm text-ink-700">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden="true" />
               <span className="line-clamp-1">
                 <HighlightedText text={place.join(' · ')} query={query} />

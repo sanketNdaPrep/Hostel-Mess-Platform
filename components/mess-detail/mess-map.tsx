@@ -111,23 +111,23 @@ export function MessMap({ latitude, longitude, precision, name }: MessMapProps) 
       <div className="relative isolate z-0 h-64 overflow-hidden rounded-xl border border-stone-200 bg-stone-100 sm:h-72">
         <div ref={mapElementRef} role="region" aria-label={'Map showing the location of ' + name} className="h-full w-full" />
         {status === 'loading' ? (
-          <div role="status" className="absolute inset-0 flex animate-pulse items-center justify-center bg-stone-100 text-sm text-stone-500">
+          <div role="status" className="absolute inset-0 flex animate-pulse items-center justify-center bg-stone-100 text-sm text-ink-500">
             Loading map…
           </div>
         ) : null}
         {status === 'error' ? (
-          <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-stone-50 px-6 text-center text-sm text-stone-600">
-            <MapPinOff className="h-6 w-6 text-stone-400" aria-hidden="true" />
+          <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-stone-50 px-6 text-center text-sm text-ink-700">
+            <MapPinOff className="h-6 w-6 text-ink-500" aria-hidden="true" />
             The map could not load. Use the Google Maps buttons below.
           </div>
         ) : null}
       </div>
       {tilesFailed && status === 'ready' ? (
-        <p role="status" className="text-xs text-amber-800">
+        <p role="status" className="text-xs text-turmeric-800">
           Some map tiles did not load. Check your connection or use the Google Maps buttons below.
         </p>
       ) : null}
-      <p className="text-xs leading-5 text-stone-500">
+      <p className="text-xs leading-5 text-ink-500">
         {precision === 'approximate'
           ? 'Approximate area, placed from the written address. The exact entrance may differ, so check the address too.'
           : 'Pin placed from the listed address.'}

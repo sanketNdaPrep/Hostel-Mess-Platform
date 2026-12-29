@@ -7,7 +7,7 @@ export function MessMonogram({ name, className }: { name: string; className?: st
     <span
       aria-hidden="true"
       className={cn(
-        'grid select-none place-items-center rounded-2xl bg-white/10 font-display font-extrabold text-white/75',
+        'grid select-none place-items-center rounded-2xl bg-white/10 font-display font-extrabold text-white/70',
         className
       )}
     >

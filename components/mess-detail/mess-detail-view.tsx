@@ -26,7 +26,7 @@ const KIND_LABELS: Record<string, string> = { kitchen: 'Kitchen', dining: 'Dinin
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={id + '-title'} className="space-y-4 motion-preset-fade motion-duration-300">
-      <h2 id={id + '-title'} className="text-lg font-bold tracking-tight text-stone-900">
+      <h2 id={id + '-title'} className="text-lg font-bold tracking-tight text-ink-900">
         {title}
       </h2>
       {children}
@@ -85,7 +85,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
-      <Link href="/student-dashboard#discover" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-stone-600 no-underline hover:text-stone-900">
+      <Link href="/student-dashboard#discover" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-700 no-underline hover:text-ink-900">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to all messes
       </Link>
 
@@ -116,7 +116,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
                 <DietPill foodType={foodType} className="shadow-none" />
               </span>
               <TrustBadge trust={trust} />
-              <span className="flex items-center gap-1.5 text-sm font-medium text-stone-600">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-ink-700">
                 <Star className="h-4 w-4 fill-turmeric-700 text-turmeric-700" aria-hidden="true" />
                 {detail.reviewCount > 0 && detail.averageRating !== null
                   ? detail.averageRating.toFixed(1) + ' (' + detail.reviewCount + (detail.reviewCount === 1 ? ' review)' : ' reviews)')
@@ -126,13 +126,13 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
             </div>
           </div>
           {directory && detail.plans.length === 0 ? (
-            <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-stone-500">
+            <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-ink-500">
               Not on Meal Ledger yet. Contact the provider directly.
             </p>
           ) : (
             <div className="flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.13em] text-stone-400">Starting price</p>
+                <p className="text-xs font-medium text-ink-500">Starting price</p>
                 <p className="mt-1 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink-950">
                   {startingPrice === null ? 'Price not listed' : 'From ' + formatInr(startingPrice)}
                 </p>
@@ -140,7 +140,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
               {canSubscribe ? (
                 <SubscribeButton mess={checkoutMess} className="w-full sm:w-auto" />
               ) : (
-                <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-stone-500">
+                <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-ink-500">
                   {detail.status === 'approved' ? 'No active plans available' : 'Not taking new subscriptions'}
                 </p>
               )}
@@ -150,7 +150,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
       </Card>
 
       {warnings.length > 0 ? (
-        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-turmeric-800">
           Some details ({warnings.join(', ')}) could not be loaded. Refresh the page to try again.
         </p>
       ) : null}
@@ -161,7 +161,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
         {directory ? (
           <DirectoryFacts directory={directory} />
         ) : (
-          <p className="whitespace-pre-line text-sm leading-6 text-stone-700">
+          <p className="whitespace-pre-line text-sm leading-6 text-ink-700">
             {detail.description?.trim() || 'The owner has not added a description yet.'}
           </p>
         )}
@@ -175,12 +175,12 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
 
       <Section id="location" title="Location">
         <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
-          <p className="flex items-start gap-2 text-sm text-stone-700">
+          <p className="flex items-start gap-2 text-sm text-ink-700">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0 break-words">{place || 'Address not added yet'}</span>
           </p>
           {!directory && detail.deliveryRadiusKm > 0 ? (
-            <p className="flex items-start gap-2 text-sm text-stone-700">
+            <p className="flex items-start gap-2 text-sm text-ink-700">
               <Bike className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               Delivers within {detail.deliveryRadiusKm} km
             </p>
@@ -193,7 +193,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
               name={detail.name}
             />
           ) : directory ? (
-            <p className="text-xs leading-5 text-stone-500">No map pin yet for this listing. Use the Google Maps buttons to find it.</p>
+            <p className="text-xs leading-5 text-ink-500">No map pin yet for this listing. Use the Google Maps buttons to find it.</p>
           ) : null}
           <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-x-6">
             {mapsUrl ? (
@@ -225,7 +225,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
       {directory && detail.plans.length === 0 ? null : (
       <Section id="plans" title="Plans and price">
         {detail.plans.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
+          <p className="rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-ink-500">
             No active plans yet.
           </p>
         ) : (
@@ -234,21 +234,21 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
               const perMeal = pricePerMealMinor(plan.priceMinor, plan.entitledMeals)
               return (
                 <li key={plan.id} className="space-y-2 rounded-3xl border border-warmborder bg-white p-5 shadow-card">
-                  <p className="font-semibold text-stone-900">{plan.name}</p>
+                  <p className="font-semibold text-ink-900">{plan.name}</p>
                   <p className="font-display text-3xl font-extrabold tracking-tight tabular-nums text-ink-950">{formatInr(plan.priceMinor)}</p>
-                  <p className="text-sm text-stone-600">
+                  <p className="text-sm text-ink-700">
                     {plan.entitledMeals} meals · {describeMealTypes(plan.mealTypes)}
                   </p>
-                  {perMeal !== null ? <p className="text-sm font-medium text-emerald-800">About {formatInr(perMeal)} per meal</p> : null}
+                  {perMeal !== null ? <p className="text-sm font-medium text-leaf-800">About {formatInr(perMeal)} per meal</p> : null}
                 </li>
               )
             })}
           </ul>
         )}
         <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" aria-hidden="true" />
-          <div className="space-y-1 text-sm leading-6 text-stone-700">
-            <p className="font-semibold text-stone-900">How meals are counted</p>
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-leaf-800" aria-hidden="true" />
+          <div className="space-y-1 text-sm leading-6 text-ink-700">
+            <p className="font-semibold text-ink-900">How meals are counted</p>
             <p className="whitespace-pre-line">
               {detail.pricingNote?.trim() ||
                 'Each plan includes a fixed number of meals. A meal you pause before the cutoff is added back, so your end date moves later instead of the meal being lost.'}
@@ -271,7 +271,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
 
       <Section id="photos" title="Kitchen and dining photos">
         {detail.gallery.length === 0 ? (
-          <div className="space-y-2 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-stone-500">
+          <div className="space-y-2 rounded-lg border border-dashed border-stone-300 bg-stone-50 px-4 py-6 text-center text-sm text-ink-500">
             <p>{directory ? 'No photos here yet.' : 'The owner has not added photos yet.'}</p>
             {directory && photosUrl ? (
               <a
@@ -299,8 +299,8 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
                     className="object-cover"
                   />
                 </div>
-                <p className="px-3 py-2 text-xs text-stone-600">
-                  <span className="font-semibold text-stone-800">{KIND_LABELS[photo.kind] ?? 'Mess'}</span>
+                <p className="px-3 py-2 text-xs text-ink-700">
+                  <span className="font-semibold text-ink-900">{KIND_LABELS[photo.kind] ?? 'Mess'}</span>
                   {photo.caption ? ' · ' + photo.caption : ''}
                 </p>
               </li>
