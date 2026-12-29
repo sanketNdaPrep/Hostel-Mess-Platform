@@ -1074,6 +1074,190 @@ begin
     end;
   end if;
 
+  -- ------------------------------------------------ My tiffin: private self-tracked meals
+  declare
+    tr_a uuid; tr_a2 uuid; tr_b uuid; tr_today date; tr_i int; tr_away uuid;
+    tr_events bigint; tr_ledger bigint; tr_slots jsonb;
+  begin
+    perform pg_temp.su();
+    select count(*) into tr_events from public.meal_ledger_events;
+    select count(*) into tr_ledger from public.meal_ledger;
+    tr_today := private.tracker_today();
+    tr_slots := '[{"weekday":1,"meal_type":"lunch"},{"weekday":1,"meal_type":"dinner"},{"weekday":2,"meal_type":"lunch"}]'::jsonb;
+
+    -- structure
+    perform pg_temp.chk('tracker tables all have RLS on',
+      pg_temp.val($q$(select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relname in ('personal_trackers','personal_tracker_slots','personal_tracker_away')
+          and c.relrowsecurity)$q$), '3');
+    perform pg_temp.chk('tracker tables have no policy open to anon',
+      pg_temp.val($q$(select count(*) from pg_policies where schemaname = 'public'
+        and tablename like 'personal_tracker%' and ('anon' = any(roles) or 'public' = any(roles)))$q$), '0');
+
+    -- signed out
+    perform pg_temp.anon();
+    perform pg_temp.chk('anon select personal_trackers', pg_temp.probe('select 1 from public.personal_trackers'), 'ERR42501');
+    perform pg_temp.chk('anon select personal_tracker_slots', pg_temp.probe('select 1 from public.personal_tracker_slots'), 'ERR42501');
+    perform pg_temp.chk('anon select personal_tracker_away', pg_temp.probe('select 1 from public.personal_tracker_away'), 'ERR42501');
+    perform pg_temp.chk('anon cannot create a tracker',
+      pg_temp.probe($q$select public.create_personal_tracker(null, 'Audit', 'mess_dine_in', current_date, 'meals', 10, true, null, '[{"weekday":1,"meal_type":"lunch"}]'::jsonb)$q$), 'ANYERR');
+    perform pg_temp.su();
+
+    -- student A creates trackers
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('student creates a custom tracker',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit Tiffin', 'tiffin_delivery', %L, 'meals', 60, true, 350000, %L::jsonb)$q$, tr_today - 10, tr_slots)), 'rows=1');
+    perform pg_temp.chk('student links a tracker to a visible mess',
+      pg_temp.probe(format($q$select public.create_personal_tracker(%L, 'Audit Mess Meals', 'mess_dine_in', %L, 'days', 30, false, null, %L::jsonb)$q$, v_mess_a, tr_today, tr_slots)), 'rows=1');
+    perform pg_temp.chk('tracker needs at least one meal',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit', 'mess_dine_in', %L, 'meals', 10, true, null, '[]'::jsonb)$q$, tr_today)), 'ANYERR');
+    perform pg_temp.chk('tracker rejects an unknown meal type',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit', 'mess_dine_in', %L, 'meals', 10, true, null, '[{"weekday":1,"meal_type":"snack"}]'::jsonb)$q$, tr_today)), 'ANYERR');
+    perform pg_temp.chk('tracker rejects a mess the student cannot see',
+      pg_temp.probe(format($q$select public.create_personal_tracker(%L, 'Audit', 'mess_dine_in', %L, 'meals', 10, true, null, %L::jsonb)$q$, gen_random_uuid(), tr_today, tr_slots)), 'ANYERR');
+    perform pg_temp.chk('tracker rejects a plan size that does not match its unit',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit', 'mess_dine_in', %L, 'days', 500, true, null, %L::jsonb)$q$, tr_today, tr_slots)), 'ANYERR');
+    perform pg_temp.chk('tracker rejects a start date two years back',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit', 'mess_dine_in', %L, 'meals', 10, true, null, %L::jsonb)$q$, tr_today - 730, tr_slots)), 'ANYERR');
+    perform pg_temp.chk('tracker rejects a negative price',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit', 'mess_dine_in', %L, 'meals', 10, true, -5, %L::jsonb)$q$, tr_today, tr_slots)), 'ANYERR');
+    perform pg_temp.chk('student reads own trackers', pg_temp.probe('select 1 from public.personal_trackers'), 'ROWS>0');
+    perform pg_temp.chk('student reads own slots', pg_temp.probe('select 1 from public.personal_tracker_slots'), 'ROWS>0');
+    perform pg_temp.su();
+    select t.id into tr_a from public.personal_trackers t where t.student_id = v_stu_a and t.mess_name = 'Audit Tiffin';
+    select t.id into tr_a2 from public.personal_trackers t where t.student_id = v_stu_a and t.mess_name = 'Audit Mess Meals';
+    perform pg_temp.chk('tracker stores one slot per weekday and meal',
+      pg_temp.val(format('(select count(*) from public.personal_tracker_slots where tracker_id = %L)', tr_a)), '3');
+
+    -- limit of 5 active trackers
+    perform pg_temp.act(v_stu_a);
+    for tr_i in 1..3 loop
+      perform pg_temp.chk('student can add tracker #' || (tr_i + 2),
+        pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit Extra %s', 'mess_dine_in', %L, 'meals', 10, true, null, %L::jsonb)$q$, tr_i, tr_today, tr_slots)), 'rows=1');
+    end loop;
+    perform pg_temp.chk('a 6th active tracker is refused',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit Sixth', 'mess_dine_in', %L, 'meals', 10, true, null, %L::jsonb)$q$, tr_today, tr_slots)), 'ANYERR');
+    perform pg_temp.su();
+
+    -- away entries and the reason rule
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('one meal today needs no reason',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'lunch')$q$, tr_a, v_stu_a, tr_today, tr_today)), 'rows=1');
+    perform pg_temp.chk('a forgotten past meal can be marked without a reason',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'dinner')$q$, tr_a, v_stu_a, tr_today - 3, tr_today - 3)), 'rows=1');
+    perform pg_temp.chk('a future meal without a reason is refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'lunch')$q$, tr_a, v_stu_a, tr_today + 2, tr_today + 2)), 'ERR 23514');
+    perform pg_temp.chk('a blank reason does not count',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', '   ')$q$, tr_a, v_stu_a, tr_today + 2, tr_today + 2)), 'ERR 23514');
+    perform pg_temp.chk('a two-letter reason is too short',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', 'ab')$q$, tr_a, v_stu_a, tr_today + 2, tr_today + 2)), 'ERR 23514');
+    perform pg_temp.chk('a future meal with a reason is accepted',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', '  Going home  ')$q$, tr_a, v_stu_a, tr_today + 2, tr_today + 2)), 'rows=1');
+    perform pg_temp.su();
+    perform pg_temp.chk('the reason is trimmed before it is stored',
+      pg_temp.val(format($q$(select reason from public.personal_tracker_away where tracker_id = %L and reason is not null limit 1)$q$, tr_a)), 'Going home');
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('several days in the past without a reason are refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'lunch')$q$, tr_a, v_stu_a, tr_today - 6, tr_today - 5)), 'ERR 23514');
+    perform pg_temp.chk('several days with a reason are accepted',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', 'Exam leave')$q$, tr_a, v_stu_a, tr_today - 6, tr_today - 5)), 'rows=1');
+    perform pg_temp.chk('all meals on a day without a reason are refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date) values (%L, %L, %L, %L)$q$, tr_a, v_stu_a, tr_today - 2, tr_today - 2)), 'ERR 23514');
+    perform pg_temp.chk('all meals on a day with a reason are accepted',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, reason) values (%L, %L, %L, %L, 'Fever')$q$, tr_a, v_stu_a, tr_today - 2, tr_today - 2)), 'rows=1');
+    perform pg_temp.chk('an end date before the start date is refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', 'Oops')$q$, tr_a, v_stu_a, tr_today - 1, tr_today - 4)), 'ERR 23514');
+    perform pg_temp.chk('away days cannot start before the tracker start date',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', 'Too early')$q$, tr_a, v_stu_a, tr_today - 20, tr_today - 20)), 'ERR 23514');
+    perform pg_temp.chk('a date more than 400 days ahead is refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', 'Far away')$q$, tr_a, v_stu_a, tr_today + 500, tr_today + 500)), 'ERR 23514');
+    perform pg_temp.chk('a reason over 200 characters is refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'lunch', %L)$q$, tr_a, v_stu_a, tr_today + 3, tr_today + 3, repeat('x', 201))), 'ANYERR');
+    perform pg_temp.chk('an unknown meal type is refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type, reason) values (%L, %L, %L, %L, 'snack', 'Test')$q$, tr_a, v_stu_a, tr_today + 3, tr_today + 3)), 'ANYERR');
+    perform pg_temp.chk('editing a single meal into a bulk entry needs a reason too',
+      pg_temp.probe(format($q$update public.personal_tracker_away set to_date = %L where tracker_id = %L and from_date = %L and meal_type = 'dinner'$q$, tr_today, tr_a, tr_today - 3)), 'ERR 23514');
+    perform pg_temp.chk('the student can edit the reason of an entry',
+      pg_temp.probe(format($q$update public.personal_tracker_away set reason = 'Home visit' where tracker_id = %L and reason = 'Going home'$q$, tr_a)), 'rows=1');
+    perform pg_temp.chk('student cannot change who owns a tracker',
+      pg_temp.probe(format($q$update public.personal_trackers set student_id = %L where id = %L$q$, v_stu_b, tr_a)), 'ERR42501');
+    perform pg_temp.chk('student cannot re-point a tracker to another mess',
+      pg_temp.probe(format($q$update public.personal_trackers set mess_id = %L where id = %L$q$, v_mess_a, tr_a)), 'ERR42501');
+    perform pg_temp.chk('student can rename and edit own tracker',
+      pg_temp.probe(format($q$update public.personal_trackers set mess_name = 'Audit Tiffin 2', price_paid_minor = 400000 where id = %L$q$, tr_a)), 'rows=1');
+    perform pg_temp.chk('student can undo an away entry',
+      pg_temp.probe(format($q$delete from public.personal_tracker_away where tracker_id = %L and reason = 'Fever'$q$, tr_a)), 'rows=1');
+    perform pg_temp.su();
+
+    -- the 200-entry cap
+    insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type)
+    select tr_a2, v_stu_a, tr_today, tr_today, 'lunch' from generate_series(1, 200);
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('the 201st away entry is refused',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'lunch')$q$, tr_a2, v_stu_a, tr_today, tr_today)), 'ERR 23514');
+    perform pg_temp.su();
+
+    -- student B cannot see or touch A's tracker
+    perform pg_temp.act(v_stu_b);
+    perform pg_temp.chk('student B cannot read A trackers', pg_temp.probe(format('select 1 from public.personal_trackers where id = %L', tr_a)), 'DENY');
+    perform pg_temp.chk('student B cannot read A slots', pg_temp.probe(format('select 1 from public.personal_tracker_slots where tracker_id = %L', tr_a)), 'DENY');
+    perform pg_temp.chk('student B cannot read A away entries', pg_temp.probe(format('select 1 from public.personal_tracker_away where tracker_id = %L', tr_a)), 'DENY');
+    perform pg_temp.chk('student B cannot update A tracker', pg_temp.probe(format($q$update public.personal_trackers set mess_name = 'Hacked' where id = %L$q$, tr_a)), 'DENY');
+    perform pg_temp.chk('student B cannot delete A tracker', pg_temp.probe(format('delete from public.personal_trackers where id = %L', tr_a)), 'DENY');
+    perform pg_temp.chk('student B cannot update A away entry', pg_temp.probe(format($q$update public.personal_tracker_away set reason = 'Hacked' where tracker_id = %L$q$, tr_a)), 'DENY');
+    perform pg_temp.chk('student B cannot delete A away entry', pg_temp.probe(format('delete from public.personal_tracker_away where tracker_id = %L', tr_a)), 'DENY');
+    perform pg_temp.chk('student B cannot add an away entry to A tracker (as A)',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'lunch')$q$, tr_a, v_stu_a, tr_today, tr_today)), 'ANYERR');
+    perform pg_temp.chk('student B cannot add an away entry to A tracker (as B)',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'lunch')$q$, tr_a, v_stu_b, tr_today, tr_today)), 'ANYERR');
+    perform pg_temp.chk('student B cannot add a slot to A tracker',
+      pg_temp.probe(format($q$insert into public.personal_tracker_slots (tracker_id, student_id, weekday, meal_type) values (%L, %L, 5, 'breakfast')$q$, tr_a, v_stu_b)), 'ANYERR');
+    perform pg_temp.chk('student B can create a tracker of their own',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit B Tiffin', 'mess_dine_in', %L, 'meals', 30, true, null, %L::jsonb)$q$, tr_today, tr_slots)), 'rows=1');
+    perform pg_temp.chk('student B sees only their own tracker',
+      pg_temp.val($q$(select count(*) from public.personal_trackers)$q$), '1');
+    perform pg_temp.su();
+
+    -- owners and admins cannot see or create trackers
+    perform pg_temp.act(v_own_a);
+    perform pg_temp.chk('owner cannot read trackers', pg_temp.probe('select 1 from public.personal_trackers'), 'DENY');
+    perform pg_temp.chk('owner cannot read away entries', pg_temp.probe('select 1 from public.personal_tracker_away'), 'DENY');
+    perform pg_temp.chk('owner cannot create a tracker',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Owner try', 'mess_dine_in', %L, 'meals', 10, true, null, %L::jsonb)$q$, tr_today, tr_slots)), 'ANYERR');
+    perform pg_temp.chk('owner cannot insert a tracker row',
+      pg_temp.probe(format($q$insert into public.personal_trackers (student_id, mess_name, start_date, plan_quantity) values (%L, 'Owner try', %L, 10)$q$, v_own_a, tr_today)), 'ERR42501');
+    perform pg_temp.su();
+    if v_admin is not null then
+      update public.profiles set role = 'admin' where id = v_admin;
+      perform pg_temp.act(v_admin);
+      perform pg_temp.chk('admin cannot read trackers', pg_temp.probe('select 1 from public.personal_trackers'), 'DENY');
+      perform pg_temp.chk('admin cannot read away entries', pg_temp.probe('select 1 from public.personal_tracker_away'), 'DENY');
+      perform pg_temp.su();
+    end if;
+
+    -- ended trackers are frozen; deleting a tracker removes its rows
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('student can end a tracker',
+      pg_temp.probe(format($q$update public.personal_trackers set status = 'ended' where id = %L$q$, tr_a)), 'rows=1');
+    perform pg_temp.chk('an ended tracker takes no new away entries',
+      pg_temp.probe(format($q$insert into public.personal_tracker_away (tracker_id, student_id, from_date, to_date, meal_type) values (%L, %L, %L, %L, 'lunch')$q$, tr_a, v_stu_a, tr_today, tr_today)), 'ERR 23514');
+    perform pg_temp.chk('an ended tracker frees a place under the limit',
+      pg_temp.probe(format($q$select public.create_personal_tracker(null, 'Audit Sixth', 'mess_dine_in', %L, 'meals', 10, true, null, %L::jsonb)$q$, tr_today, tr_slots)), 'rows=1');
+    perform pg_temp.chk('student can delete a tracker',
+      pg_temp.probe(format('delete from public.personal_trackers where id = %L', tr_a)), 'rows=1');
+    perform pg_temp.su();
+    perform pg_temp.chk('deleting a tracker removes its slots',
+      pg_temp.val(format('(select count(*) from public.personal_tracker_slots where tracker_id = %L)', tr_a)), '0');
+    perform pg_temp.chk('deleting a tracker removes its away entries',
+      pg_temp.val(format('(select count(*) from public.personal_tracker_away where tracker_id = %L)', tr_a)), '0');
+
+    -- the verified ledger is untouched
+    perform pg_temp.chk('trackers never write to meal_ledger_events',
+      pg_temp.val('(select count(*) from public.meal_ledger_events)'), tr_events::text);
+    perform pg_temp.chk('trackers never write to meal_ledger',
+      pg_temp.val('(select count(*) from public.meal_ledger)'), tr_ledger::text);
+  end;
+
   perform pg_temp.su();
   raise exception E'RLS_AUDIT total=% failed=%\n%',
     coalesce(nullif(current_setting('audit.total', true), ''), '0'),

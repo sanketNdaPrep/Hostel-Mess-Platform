@@ -731,6 +731,135 @@ export type Database = {
           },
         ]
       }
+      personal_tracker_away: {
+        Row: {
+          created_at: string
+          from_date: string
+          id: string
+          meal_type: string | null
+          reason: string | null
+          student_id: string
+          to_date: string
+          tracker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_date: string
+          id?: string
+          meal_type?: string | null
+          reason?: string | null
+          student_id: string
+          to_date: string
+          tracker_id: string
+        }
+        Update: {
+          created_at?: string
+          from_date?: string
+          id?: string
+          meal_type?: string | null
+          reason?: string | null
+          student_id?: string
+          to_date?: string
+          tracker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_tracker_away_tracker_fk"
+            columns: ["tracker_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "personal_trackers"
+            referencedColumns: ["id", "student_id"]
+          },
+        ]
+      }
+      personal_tracker_slots: {
+        Row: {
+          meal_type: string
+          student_id: string
+          tracker_id: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          meal_type: string
+          student_id: string
+          tracker_id: string
+          weekday: number
+        }
+        Update: {
+          meal_type?: string
+          student_id?: string
+          tracker_id?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_tracker_slots_tracker_fk"
+            columns: ["tracker_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "personal_trackers"
+            referencedColumns: ["id", "student_id"]
+          },
+        ]
+      }
+      personal_trackers: {
+        Row: {
+          created_at: string
+          id: string
+          mess_id: string | null
+          mess_name: string
+          plan_quantity: number
+          plan_unit: string
+          price_paid_minor: number | null
+          service_type: string
+          skips_extend_plan: boolean
+          start_date: string
+          status: string
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          mess_id?: string | null
+          mess_name: string
+          plan_quantity: number
+          plan_unit?: string
+          price_paid_minor?: number | null
+          service_type?: string
+          skips_extend_plan?: boolean
+          start_date: string
+          status?: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mess_id?: string | null
+          mess_name?: string
+          plan_quantity?: number
+          plan_unit?: string
+          price_paid_minor?: number | null
+          service_type?: string
+          skips_extend_plan?: boolean
+          start_date?: string
+          status?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_trackers_mess_id_fkey"
+            columns: ["mess_id"]
+            isOneToOne: false
+            referencedRelation: "messes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -966,6 +1095,20 @@ export type Database = {
       }
       create_pending_subscription: {
         Args: { p_plan_id: string }
+        Returns: string
+      }
+      create_personal_tracker: {
+        Args: {
+          p_mess_id: string
+          p_mess_name: string
+          p_plan_quantity: number
+          p_plan_unit: string
+          p_price_paid_minor: number
+          p_service_type: string
+          p_skips_extend_plan: boolean
+          p_slots: Json
+          p_start_date: string
+        }
         Returns: string
       }
       get_due_meal_reminder_recipients: {
