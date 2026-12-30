@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { DiscoveryHeader } from '@/components/discovery/discovery-header'
+import { TrackMessLink } from '@/components/my-tiffin/track-mess-link'
 import { ProfileSummary } from '@/components/student-profile/profile-summary'
 import { PlansSection } from '@/components/student-profile/plans-section'
 import { DisputeList, PaymentHistory } from '@/components/student-profile/history-sections'
@@ -46,6 +47,15 @@ export default async function StudentProfilePage() {
 
         <ProfileSummary data={data} />
         <PlansSection plans={data.plans} />
+        <section id="my-tiffin" aria-labelledby="my-tiffin-heading" className="flex flex-col gap-3 rounded-3xl border border-warmborder bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 id="my-tiffin-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">My tiffin</h2>
+            <p className="mt-1 text-sm leading-6 text-ink-700">
+              Eat at a mess that is not on HostelMess? Add it yourself and track your meals, your days away and your end date. Tracked by you, not verified by the mess.
+            </p>
+          </div>
+          <TrackMessLink variant="default" label="Add my custom mess" className="w-full shrink-0 sm:w-auto" />
+        </section>
         <PaymentHistory payments={data.payments} />
         <DisputeList disputes={data.disputes} />
       </main>

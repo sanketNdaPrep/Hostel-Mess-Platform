@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, SearchX, TriangleAlert } from 'lucide-react'
+import { CustomMessCard } from '@/components/my-tiffin/track-mess-link'
 import { SearchResultCard } from '@/components/search/search-result-card'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -62,6 +63,7 @@ export function SearchResultsView({
             Show all messes
           </Link>
         </div>
+        <CustomMessCard className="mx-auto mt-8 max-w-xl text-left" />
       </div>
     )
   }
@@ -89,6 +91,7 @@ export function SearchResultsView({
           <PageLink href={state.page < range.pages ? buildSearchHref({ ...state, page: state.page + 1 }) : null} direction="next" />
         </nav>
       ) : null}
+      <CustomMessCard />
     </div>
   )
 }

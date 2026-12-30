@@ -4,6 +4,7 @@ import { ArrowLeft, Bike, ExternalLink, Info, MapPin, Navigation, Star } from 'l
 import { DirectoryContact, DirectoryFacts, DirectoryNotice, GoogleRatingChip } from '@/components/mess-detail/directory-details'
 import { MenuSection } from '@/components/mess-detail/menu-section'
 import { MessMap } from '@/components/mess-detail/mess-map'
+import { TrackMessLink } from '@/components/my-tiffin/track-mess-link'
 import { SubscribeButton } from '@/components/mess-detail/subscribe-button'
 import { stripPlusCode } from '@/lib/directory/geocode'
 import { DietPill } from '@/components/discovery/diet-mark'
@@ -126,9 +127,15 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
             </div>
           </div>
           {directory && detail.plans.length === 0 ? (
-            <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-ink-500">
-              Not on Meal Ledger yet. Contact the provider directly.
-            </p>
+            <div className="flex flex-col gap-3 border-t border-stone-100 pt-4">
+              <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-ink-500">
+                Not on Meal Ledger yet. Contact the provider directly.
+              </p>
+              <TrackMessLink messId={detail.id} variant="default" className="w-full sm:w-auto sm:self-start" />
+              <p className="text-xs leading-5 text-ink-500">
+                Already eat here? Track your own meals. It is a private calculator, tracked by you and not verified by the mess.
+              </p>
+            </div>
           ) : (
             <div className="flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -137,13 +144,21 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
                   {startingPrice === null ? 'Price not listed' : 'From ' + formatInr(startingPrice)}
                 </p>
               </div>
-              {canSubscribe ? (
-                <SubscribeButton mess={checkoutMess} className="w-full sm:w-auto" />
-              ) : (
-                <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-ink-500">
-                  {detail.status === 'approved' ? 'No active plans available' : 'Not taking new subscriptions'}
-                </p>
-              )}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                {canSubscribe ? (
+                  <>
+                    <SubscribeButton mess={checkoutMess} className="w-full sm:w-auto" />
+                    <TrackMessLink messId={detail.id} className="w-full sm:w-auto" label="Track it myself" />
+                  </>
+                ) : (
+                  <>
+                    <p className="rounded-lg bg-stone-50 px-3 py-2 text-center text-xs text-ink-500">
+                      {detail.status === 'approved' ? 'No active plans available' : 'Not taking new subscriptions'}
+                    </p>
+                    <TrackMessLink messId={detail.id} className="w-full sm:w-auto" />
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>

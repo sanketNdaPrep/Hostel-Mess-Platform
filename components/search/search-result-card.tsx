@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { MapPin, Navigation, Star } from 'lucide-react'
 import { DietInline } from '@/components/discovery/diet-mark'
 import { MessMonogram } from '@/components/discovery/mess-monogram'
+import { TrackMessLink } from '@/components/my-tiffin/track-mess-link'
 import { HighlightedText } from '@/components/search/highlighted-text'
 import { DIRECTORY_SNAPSHOT_LABEL } from '@/lib/directory/listing-info'
 import { formatInr } from '@/lib/discovery/format'
@@ -10,15 +11,16 @@ import { canOptimizeImage } from '@/lib/discovery/images'
 import { formatDistance, type SearchResult } from '@/lib/discovery/search/results'
 import { staggerClass } from '@/lib/motion'
 
-/** One result row. The whole card opens the mess page; there is nothing else to tap inside it. */
+/** One result row. The card body opens the mess page; the footer button starts tracking this mess. */
 export function SearchResultCard({ result, query, index }: { result: SearchResult; query: string; index: number }) {
   const place = [result.areaLabel, result.zone].filter((part, position, all): part is string => Boolean(part) && all.indexOf(part) === position)
 
   return (
     <li className={'motion-preset-fade motion-duration-300 ' + staggerClass(index)}>
+      <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-warmborder bg-white shadow-card transition-shadow duration-200 hover:shadow-card-hover">
       <Link
         href={'/student-dashboard/mess/' + result.id}
-        className="group flex h-full min-h-11 gap-3.5 rounded-2xl border border-warmborder bg-white p-3 no-underline shadow-card transition-shadow duration-200 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:gap-4 sm:p-4"
+        className="group flex min-h-11 flex-1 gap-3.5 p-3 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:gap-4 sm:p-4"
       >
         <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-900 sm:h-24 sm:w-24">
           {result.coverImageUrl ? (
@@ -96,6 +98,15 @@ export function SearchResultCard({ result, query, index }: { result: SearchResul
           </span>
         </span>
       </Link>
+      <div className="border-t border-warmborder px-3 py-1 sm:px-4">
+        <TrackMessLink
+          messId={result.id}
+          variant="secondary"
+          label="Track this mess"
+          className="h-11 w-full justify-center bg-transparent text-brand-700 hover:bg-brand-50 sm:h-11"
+        />
+      </div>
+      </div>
     </li>
   )
 }

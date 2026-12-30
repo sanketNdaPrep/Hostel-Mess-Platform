@@ -10,6 +10,7 @@ import { DiscoveryResults } from '@/components/discovery/discovery-results'
 import { NearbySearchCard } from '@/components/discovery/nearby-search-card'
 import { PendingPaymentCard, SubscriptionOverview } from '@/components/discovery/subscription-overview'
 import { useMessDiscovery } from '@/components/discovery/use-mess-discovery'
+import { CustomMessCard } from '@/components/my-tiffin/track-mess-link'
 import { SearchBox } from '@/components/search/search-box'
 import { MobileBottomNav, type BottomNavItem } from '@/components/shell/mobile-bottom-nav'
 import { StudentMealLedger, type PendingSubscriptionNotice, type WeeklyMealDay } from '@/components/student-dashboard/student-meal-ledger'
@@ -121,6 +122,8 @@ export function MessDiscovery({
             <div className="mb-6">
               <SearchBox base={emptySearchState()} size="hero" />
             </div>
+
+            <CustomMessCard className="mb-6" />
 
             <NearbySearchCard
               locationMessage={discovery.locationMessage}
