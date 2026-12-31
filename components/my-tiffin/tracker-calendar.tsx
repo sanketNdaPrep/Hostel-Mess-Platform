@@ -91,7 +91,7 @@ export function TrackerCalendar({
                 aria-label={describeDay(day)}
                 className={cn(
                   'flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  inMonth ? 'text-ink-950' : 'text-ink-400',
+                  inMonth ? 'text-ink-950' : 'text-ink-500',
                   isSelected ? 'border-ink-900 bg-canvas' : day.isToday ? 'border-brand-600 bg-brand-50' : 'border-transparent hover:bg-canvas',
                 )}
               >

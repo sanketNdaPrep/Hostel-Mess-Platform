@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { ArrowLeft, CalendarDays, CircleDollarSign, Info, Store, UtensilsCrossed } from 'lucide-react'
+import { ShareTracker } from '@/components/my-tiffin/share-tracker'
 import { TrackerAwayManager, type AwayListItem } from '@/components/my-tiffin/tracker-away-manager'
 import { TrackerWeek } from '@/components/my-tiffin/tracker-week'
 import { StatTile } from '@/components/ui/stat-tile'
 import { formatDate, formatInr } from '@/lib/discovery/format'
 import { buildTrackerCalendar } from '@/lib/tracker/calendar'
+import { buildShareText, whatsappShareUrl } from '@/lib/tracker/share-text'
 import type { MealType } from '@/lib/tracker/types'
 import type { TrackerOverview } from '@/lib/tracker/fetch'
 import {
@@ -46,6 +48,7 @@ export function TrackerDetailView({
   const awayEntries: AwayListItem[] = input.away
     .flatMap((entry) => (entry.id ? [{ id: entry.id, fromDate: entry.fromDate, toDate: entry.toDate, mealType: entry.mealType, reason: entry.reason }] : []))
     .sort((a, b) => (a.fromDate < b.fromDate ? -1 : a.fromDate > b.fromDate ? 1 : 0))
+  const shareText = buildShareText(tracker, today)
   const trackerMeals = MEAL_ORDER.filter((meal) => input.slots.some((slot) => slot.mealType === meal))
 
   return (
@@ -194,6 +197,8 @@ export function TrackerDetailView({
           The calendar is not available for this tracker.
         </p>
       )}
+
+      <ShareTracker text={shareText} whatsappUrl={whatsappShareUrl(shareText)} />
 
     </main>
   )
