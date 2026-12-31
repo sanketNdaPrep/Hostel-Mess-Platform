@@ -53,6 +53,7 @@ export function HomeLoginCard() {
                 leadingIcon={<Lock className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-ink-500" aria-hidden="true" />}
               />
             </div>
+            <Link href="/forgot-password" className="forgot-link">Forgot password?</Link>
           </div>
           <AuthSubmitButton pendingText="Logging in…">Log in</AuthSubmitButton>
         </form>

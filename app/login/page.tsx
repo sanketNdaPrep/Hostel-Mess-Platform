@@ -42,6 +42,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       {notice === 'check_email' ? (
         <p className="auth-notice" role="status">Check your inbox and confirm your email address. The secure link will return you to the platform.</p>
       ) : null}
+      {notice === 'password_changed' ? (
+        <p className="auth-notice" role="status">Your password was changed. Log in with the new password.</p>
+      ) : null}
       {notice === 'signed_out' ? <p className="auth-notice" role="status">You have been securely signed out.</p> : null}
       <form action={signInAction} className="form-stack">
         <div className="form-field">
@@ -51,6 +54,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="form-field">
           <label htmlFor="password">Password</label>
           <PasswordInput id="password" name="password" autoComplete="current-password" placeholder="Enter your password" required />
+          <Link href="/forgot-password" className="forgot-link">Forgot password?</Link>
         </div>
         <AuthSubmitButton pendingText="Logging in…">Log in</AuthSubmitButton>
       </form>

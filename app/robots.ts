@@ -16,6 +16,8 @@ export default function robots(): MetadataRoute.Robots {
           '/owner-pending',
           '/access-denied',
           '/auth/',
+          '/forgot-password',
+          '/reset-password',
         ],
       },
     ],
