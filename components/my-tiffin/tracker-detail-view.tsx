@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { ArrowLeft, CalendarDays, CircleDollarSign, Info, Store, UtensilsCrossed } from 'lucide-react'
-import { CalendarLegend, MEAL_LABEL } from '@/components/my-tiffin/tracker-status'
-import { TrackerCalendar } from '@/components/my-tiffin/tracker-calendar'
+import { TrackerAwayManager, type AwayListItem } from '@/components/my-tiffin/tracker-away-manager'
 import { TrackerWeek } from '@/components/my-tiffin/tracker-week'
 import { StatTile } from '@/components/ui/stat-tile'
 import { formatDate, formatInr } from '@/lib/discovery/format'
 import { buildTrackerCalendar } from '@/lib/tracker/calendar'
+import type { MealType } from '@/lib/tracker/types'
 import type { TrackerOverview } from '@/lib/tracker/fetch'
 import {
   monthGridRange,
@@ -18,12 +18,10 @@ import {
   weekRange,
 } from '@/lib/tracker/view'
 
+const MEAL_ORDER: readonly MealType[] = ['breakfast', 'lunch', 'dinner']
+
 function detailHref(id: string, month: string): string {
   return '/student-dashboard/my-tiffin/' + id + '?month=' + month
-}
-
-function awayDates(from: string, to: string): string {
-  return from === to ? formatDate(from) : formatDate(from) + ' to ' + formatDate(to)
 }
 
 /** The tracker page: numbers, this week, a month calendar and the list of days away. `today` is the server's IST date. */
@@ -45,7 +43,10 @@ export function TrackerDetailView({
   const week = weekRange(today)
   const weekDays = buildTrackerCalendar(input, week.from, week.to)
   const percent = progressPercent(summary.eatenMeals, summary.mealsBought)
-  const awayEntries = input.away.slice().sort((a, b) => (a.fromDate < b.fromDate ? -1 : a.fromDate > b.fromDate ? 1 : 0))
+  const awayEntries: AwayListItem[] = input.away
+    .flatMap((entry) => (entry.id ? [{ id: entry.id, fromDate: entry.fromDate, toDate: entry.toDate, mealType: entry.mealType, reason: entry.reason }] : []))
+    .sort((a, b) => (a.fromDate < b.fromDate ? -1 : a.fromDate > b.fromDate ? 1 : 0))
+  const trackerMeals = MEAL_ORDER.filter((meal) => input.slots.some((slot) => slot.mealType === meal))
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
@@ -170,20 +171,23 @@ export function TrackerDetailView({
             <TrackerWeek days={weekDays} />
           </section>
 
-          <section aria-labelledby="calendar-heading" className="space-y-3">
-            <h2 id="calendar-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Calendar</h2>
-            <CalendarLegend />
-            <TrackerCalendar
-              key={month}
-              days={monthDays}
-              month={month}
-              monthTitle={monthLabel(month)}
-              previousHref={detailHref(tracker.id, shiftMonth(month, -1))}
-              nextHref={detailHref(tracker.id, shiftMonth(month, 1))}
-              todayHref={month === todayMonth ? null : detailHref(tracker.id, todayMonth)}
-              initialSelected={monthDays.some((day) => day.date === today) ? today : null}
-            />
-          </section>
+          <TrackerAwayManager
+            trackerId={tracker.id}
+            trackerStartDate={input.plan.startDate}
+            today={today}
+            meals={trackerMeals}
+            active={status === 'active'}
+            away={awayEntries}
+            calendar={{
+              days: monthDays,
+              month,
+              monthTitle: monthLabel(month),
+              previousHref: detailHref(tracker.id, shiftMonth(month, -1)),
+              nextHref: detailHref(tracker.id, shiftMonth(month, 1)),
+              todayHref: month === todayMonth ? null : detailHref(tracker.id, todayMonth),
+              initialSelected: monthDays.some((day) => day.date === today) ? today : null,
+            }}
+          />
         </>
       ) : (
         <p role="status" className="rounded-xl border border-warmborder bg-white px-4 py-3 text-sm text-ink-700">
@@ -191,26 +195,6 @@ export function TrackerDetailView({
         </p>
       )}
 
-      <section aria-labelledby="away-heading" className="space-y-3">
-        <h2 id="away-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Days you were away</h2>
-        {awayEntries.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-warmborder bg-white px-4 py-5 text-sm leading-6 text-ink-700">
-            Nothing marked yet. Marking the days and meals you are away, with a reason, arrives in the next update.
-          </p>
-        ) : (
-          <ul className="divide-y divide-warmborder overflow-hidden rounded-2xl border border-warmborder bg-white">
-            {awayEntries.map((entry, index) => (
-              <li key={entry.fromDate + entry.toDate + (entry.mealType ?? 'all') + index} className="space-y-0.5 px-4 py-3">
-                <p className="text-sm font-bold text-ink-950">{awayDates(entry.fromDate, entry.toDate)}</p>
-                <p className="text-sm text-ink-700">
-                  {entry.mealType ? MEAL_LABEL[entry.mealType] : 'All meals'}
-                  {entry.reason ? ' · ' + entry.reason : ''}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </main>
   )
 }

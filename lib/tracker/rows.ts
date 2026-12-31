@@ -6,7 +6,7 @@ export type TrackerRow = Pick<
   'id' | 'mess_id' | 'mess_name' | 'service_type' | 'start_date' | 'plan_unit' | 'plan_quantity' | 'skips_extend_plan' | 'price_paid_minor' | 'status'
 >
 export type TrackerSlotRow = Pick<Tables<'personal_tracker_slots'>, 'tracker_id' | 'weekday' | 'meal_type'>
-export type TrackerAwayRow = Pick<Tables<'personal_tracker_away'>, 'tracker_id' | 'from_date' | 'to_date' | 'meal_type' | 'reason'>
+export type TrackerAwayRow = Pick<Tables<'personal_tracker_away'>, 'id' | 'tracker_id' | 'from_date' | 'to_date' | 'meal_type' | 'reason'>
 
 export function isMealType(value: string): value is MealType {
   return value === 'breakfast' || value === 'lunch' || value === 'dinner'
@@ -34,7 +34,7 @@ export function buildTrackerInput(
   for (const row of awayRows) {
     if (row.tracker_id !== tracker.id) continue
     if (row.meal_type !== null && !isMealType(row.meal_type)) continue
-    away.push({ fromDate: row.from_date, toDate: row.to_date, mealType: row.meal_type, reason: row.reason })
+    away.push({ id: row.id, fromDate: row.from_date, toDate: row.to_date, mealType: row.meal_type, reason: row.reason })
   }
 
   return {

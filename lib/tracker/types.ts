@@ -27,6 +27,8 @@ export interface TrackerSlot {
 
 /** One "I'll be away" entry. `mealType` null means every meal on those days. */
 export interface TrackerAway {
+  /** The database row id (present for saved entries, absent in tests and drafts). Never used by the maths. */
+  id?: string
   fromDate: string
   toDate: string
   mealType: MealType | null

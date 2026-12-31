@@ -5,9 +5,13 @@ import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { MEAL_LABEL, MealStatePill, TRACKER_STATE } from '@/components/my-tiffin/tracker-status'
 import { formatDate } from '@/lib/discovery/format'
+import { Button } from '@/components/ui/button'
 import { DAY_CHOICES } from '@/lib/tracker/create-form'
-import type { CalendarDay } from '@/lib/tracker/types'
+import type { CalendarDay, CalendarMealState, MealType } from '@/lib/tracker/types'
 import { cn } from '@/utils/cn'
+
+/** Meals that can still be marked away: inside the plan and not already away. */
+const MARKABLE: CalendarMealState[] = ['eaten', 'today', 'upcoming']
 
 function describeDay(day: CalendarDay): string {
   if (day.meals.length === 0) return formatDate(day.date) + ': no meals'
@@ -26,6 +30,7 @@ export function TrackerCalendar({
   nextHref,
   todayHref,
   initialSelected,
+  onMarkAway,
 }: {
   days: CalendarDay[]
   month: string
@@ -34,6 +39,8 @@ export function TrackerCalendar({
   nextHref: string
   todayHref: string | null
   initialSelected: string | null
+  /** When given, the day panel offers buttons to mark a meal (or the whole day) as away. */
+  onMarkAway?: (date: string, meal: MealType | null) => void
 }) {
   const [selected, setSelected] = useState<string | null>(initialSelected)
   const selectedDay = days.find((day) => day.date === selected) ?? null
@@ -118,10 +125,26 @@ export function TrackerCalendar({
                     {meal.state === 'away' ? (
                       <span className="text-sm text-ink-700">{meal.reason ? 'Reason: ' + meal.reason : 'No reason given'}</span>
                     ) : null}
+                    {onMarkAway && MARKABLE.indexOf(meal.state) !== -1 ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="px-2 text-brand-700 hover:text-brand-800"
+                        aria-label={(meal.state === 'eaten' ? 'I did not eat ' : 'Mark away: ') + MEAL_LABEL[meal.mealType]}
+                        onClick={() => onMarkAway(selectedDay.date, meal.mealType)}
+                      >
+                        {meal.state === 'eaten' ? 'I didn’t eat this' : 'Mark away'}
+                      </Button>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             )}
+            {onMarkAway && selectedDay.meals.filter((meal) => MARKABLE.indexOf(meal.state) !== -1).length > 1 ? (
+              <Button variant="outline" size="sm" onClick={() => onMarkAway(selectedDay.date, null)}>
+                Mark the whole day away
+              </Button>
+            ) : null}
           </div>
         ) : (
           <p className="text-sm text-ink-500">Tap a day to see its meals and any reason you gave.</p>

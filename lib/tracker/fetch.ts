@@ -55,7 +55,7 @@ export async function fetchActiveTrackers(
   const ids = rows.map((row) => row.id)
   const [slotsResult, awayResult] = await Promise.all([
     supabase.from('personal_tracker_slots').select('tracker_id, weekday, meal_type').in('tracker_id', ids),
-    supabase.from('personal_tracker_away').select('tracker_id, from_date, to_date, meal_type, reason').in('tracker_id', ids),
+    supabase.from('personal_tracker_away').select('id, tracker_id, from_date, to_date, meal_type, reason').in('tracker_id', ids),
   ])
   // Numbers built from partial data would be wrong, so any failed side read fails the list.
   if (slotsResult.error || awayResult.error) return { trackers: [], error: true }
@@ -87,7 +87,7 @@ export async function fetchTrackerDetail(
     supabase.from('personal_tracker_slots').select('tracker_id, weekday, meal_type').eq('tracker_id', trackerId),
     supabase
       .from('personal_tracker_away')
-      .select('tracker_id, from_date, to_date, meal_type, reason')
+      .select('id, tracker_id, from_date, to_date, meal_type, reason')
       .eq('tracker_id', trackerId)
       .order('from_date', { ascending: true }),
   ])
