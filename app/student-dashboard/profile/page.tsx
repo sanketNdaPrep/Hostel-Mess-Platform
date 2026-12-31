@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { DiscoveryHeader } from '@/components/discovery/discovery-header'
-import { TrackMessLink } from '@/components/my-tiffin/track-mess-link'
+import { MyTiffinSection } from '@/components/my-tiffin/my-tiffin-section'
 import { ProfileSummary } from '@/components/student-profile/profile-summary'
 import { PlansSection } from '@/components/student-profile/plans-section'
 import { DisputeList, PaymentHistory } from '@/components/student-profile/history-sections'
 import { getIstDate } from '@/lib/ledger/ist'
 import { fetchStudentProfile } from '@/lib/profile/fetch-student-profile'
+import { fetchActiveTrackers } from '@/lib/tracker/fetch'
 import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import { requireRole } from '@/utils/supabase/require-role'
 import { createClient } from '@/utils/supabase/server'
@@ -22,7 +23,11 @@ export default async function StudentProfilePage() {
   const email = typeof claimedEmail === 'string' && claimedEmail.length > 0 ? claimedEmail : null
 
   // A failed subscription read throws to this route's error boundary; smaller failures come back as warnings.
-  const data = await fetchStudentProfile(supabase, user.id, email, getIstDate())
+  const today = getIstDate()
+  const [data, trackerResult] = await Promise.all([
+    fetchStudentProfile(supabase, user.id, email, today),
+    fetchActiveTrackers(supabase, today),
+  ])
 
   return (
     <div className="min-h-screen bg-background">
@@ -47,15 +52,7 @@ export default async function StudentProfilePage() {
 
         <ProfileSummary data={data} />
         <PlansSection plans={data.plans} />
-        <section id="my-tiffin" aria-labelledby="my-tiffin-heading" className="flex flex-col gap-3 rounded-3xl border border-warmborder bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2 id="my-tiffin-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">My tiffin</h2>
-            <p className="mt-1 text-sm leading-6 text-ink-700">
-              Eat at a mess that is not on HostelMess? Add it yourself and track your meals, your days away and your end date. Tracked by you, not verified by the mess.
-            </p>
-          </div>
-          <TrackMessLink variant="default" label="Add my custom mess" className="w-full shrink-0 sm:w-auto" />
-        </section>
+        <MyTiffinSection trackers={trackerResult.trackers} loadError={trackerResult.error} />
         <PaymentHistory payments={data.payments} />
         <DisputeList disputes={data.disputes} />
       </main>

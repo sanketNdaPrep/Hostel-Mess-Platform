@@ -21,6 +21,8 @@ import { fetchApprovedMessesPage } from '@/lib/discovery/messes'
 import { CompletedSubscriptionReviews, type ReviewableSubscription } from '@/components/student-dashboard/completed-subscription-reviews'
 import { RejectedPaymentNotice, type RejectedSubscriptionNotice } from '@/components/student-dashboard/rejected-payment-notice'
 import { PushNotificationOptIn } from '@/components/student-dashboard/push-notification-opt-in'
+import { MyTiffinSection } from '@/components/my-tiffin/my-tiffin-section'
+import { fetchActiveTrackers } from '@/lib/tracker/fetch'
 
 type ActiveSubscription = Pick<
   Tables<'subscriptions'>,
@@ -158,7 +160,7 @@ export default async function StudentDashboardPage() {
 
   const rejectedSince = addDaysToIstDate(asOfDate, -REJECTED_NOTICE_DAYS)
 
-  const [profileResult, subscriptionResult, pendingSubscriptionResult, rejectedSubscriptionResult, discoveryResult, completedSubscriptionResult] = await Promise.all([
+  const [profileResult, subscriptionResult, pendingSubscriptionResult, rejectedSubscriptionResult, discoveryResult, completedSubscriptionResult, trackerResult] = await Promise.all([
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase
       .from('subscriptions')
@@ -193,6 +195,8 @@ export default async function StudentDashboardPage() {
       .eq('status', 'completed')
       .order('created_at', { ascending: false })
       .limit(20),
+    // The student's own self-tracked meals (never the verified ledger).
+    fetchActiveTrackers(supabase, asOfDate),
   ])
 
   const profile = profileResult.data as ProfileSummary | null
@@ -332,6 +336,7 @@ export default async function StudentDashboardPage() {
           <CompletedSubscriptionReviews subscriptions={reviewableSubscriptions} />
         </>
       }
+      myTiffin={<MyTiffinSection trackers={trackerResult.trackers} loadError={trackerResult.error} hideWhenEmpty />}
       footer={
         <div className="flex flex-col gap-3 rounded-3xl border border-leaf-200 bg-leaf-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>

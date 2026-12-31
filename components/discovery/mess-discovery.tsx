@@ -33,6 +33,8 @@ type MessDiscoveryProps = {
   notices?: ReactNode
   /** Content shown after the listings (owner invitation). */
   footer?: ReactNode
+  /** The student's own "My tiffin" trackers, shown between the meal ledger and Discover. */
+  myTiffin?: ReactNode
   messes: DiscoveryMess[]
   studentName?: string | null
   subscription?: StudentSubscriptionOverview | null
@@ -52,6 +54,7 @@ type MessDiscoveryProps = {
 export function MessDiscovery({
   notices = null,
   footer = null,
+  myTiffin = null,
   messes,
   maxPriceInr,
   initialHasMore = false,
@@ -105,6 +108,8 @@ export function MessDiscovery({
             />
           )}
           </div>
+
+          {myTiffin}
 
           <section id="discover" data-nav-section aria-labelledby="discovery-heading">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
