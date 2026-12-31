@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Lock, Mail } from 'lucide-react'
 import { LogoMark } from '@/components/brand/logo'
 import { signInAction } from '@/app/auth/actions'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthSubmitButton } from '@/components/ui/submit-button'
 
 const FIELD =
@@ -42,8 +43,15 @@ export function HomeLoginCard() {
           <div className="grid gap-1.5">
             <label htmlFor="home-password" className="text-sm font-semibold text-ink-700">Password</label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-ink-500" aria-hidden="true" />
-              <input id="home-password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required className={FIELD} />
+              <PasswordInput
+                id="home-password"
+                name="password"
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                required
+                inputClassName={FIELD}
+                leadingIcon={<Lock className="pointer-events-none absolute left-3.5 top-3.5 h-[18px] w-[18px] text-ink-500" aria-hidden="true" />}
+              />
             </div>
           </div>
           <AuthSubmitButton pendingText="Logging in…">Log in</AuthSubmitButton>

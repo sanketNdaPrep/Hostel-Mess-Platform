@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signInAction } from '@/app/auth/actions'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthSubmitButton } from '@/components/ui/submit-button'
 import { redirectSignedInUser } from '@/utils/supabase/redirect-signed-in'
 
@@ -49,7 +50,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         <div className="form-field">
           <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
+          <PasswordInput id="password" name="password" autoComplete="current-password" placeholder="Enter your password" required />
         </div>
         <AuthSubmitButton pendingText="Logging in…">Log in</AuthSubmitButton>
       </form>

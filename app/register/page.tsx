@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { signUpAction } from '@/app/auth/actions'
+import { PasswordInput } from '@/components/ui/password-input'
 import { AuthSubmitButton } from '@/components/ui/submit-button'
 import { redirectSignedInUser } from '@/utils/supabase/redirect-signed-in'
 
@@ -46,7 +47,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         </div>
         <div className="form-field">
           <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete="new-password" placeholder="At least 8 characters" minLength={8} required />
+          <PasswordInput id="password" name="password" autoComplete="new-password" placeholder="At least 8 characters" minLength={8} required />
         </div>
         <div className="form-field">
           <label htmlFor="account_type">I am registering as</label>
