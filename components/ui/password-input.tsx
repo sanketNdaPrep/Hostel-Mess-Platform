@@ -15,6 +15,8 @@ type PasswordInputProps = {
   inputClassName?: string
   /** Optional icon drawn on the left inside the field (the home card uses a lock). */
   leadingIcon?: React.ReactNode
+  /** Called with the current text on every keystroke (for strength hints). */
+  onValueChange?: (value: string) => void
 }
 
 /**
@@ -22,7 +24,7 @@ type PasswordInputProps = {
  * The password is hidden again whenever the form is sent, so it never stays visible on the next screen.
  * Used by every sign-in, sign-up, reset and change-password form.
  */
-export function PasswordInput({ id, name, autoComplete, placeholder, minLength, required, inputClassName, leadingIcon }: PasswordInputProps) {
+export function PasswordInput({ id, name, autoComplete, placeholder, minLength, required, inputClassName, leadingIcon, onValueChange }: PasswordInputProps) {
   const [visible, setVisible] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const buttonId = useId()
@@ -48,6 +50,7 @@ export function PasswordInput({ id, name, autoComplete, placeholder, minLength, 
         placeholder={placeholder}
         minLength={minLength}
         required={required}
+        onChange={onValueChange ? (event) => onValueChange(event.target.value) : undefined}
         // Stop the browser from correcting or capitalising a visible password.
         autoCapitalize="none"
         autoCorrect="off"

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { ChangePasswordCard } from '@/components/account/change-password-card'
 import { DiscoveryHeader } from '@/components/discovery/discovery-header'
 import { MyTiffinSection } from '@/components/my-tiffin/my-tiffin-section'
 import { ProfileSummary } from '@/components/student-profile/profile-summary'
@@ -55,6 +56,7 @@ export default async function StudentProfilePage() {
         <MyTiffinSection trackers={trackerResult.trackers} loadError={trackerResult.error} />
         <PaymentHistory payments={data.payments} />
         <DisputeList disputes={data.disputes} />
+        <ChangePasswordCard />
       </main>
     </div>
   )

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { OwnerIdentity } from '@/components/owner-profile/owner-identity'
 import { OwnerProfileHeader } from '@/components/owner-profile/owner-profile-header'
+import { ChangePasswordCard } from '@/components/account/change-password-card'
 import { MessProfileSection } from '@/components/owner-profile/mess-profile-section'
 import { fetchOwnerProfile } from '@/lib/profile/fetch-owner-profile'
 import { PRIVATE_PAGE_METADATA } from '@/lib/site'
@@ -58,6 +59,8 @@ export default async function OwnerProfilePage() {
         ) : (
           data.messes.map((mess) => <MessProfileSection key={mess.id} mess={mess} />)
         )}
+
+        <ChangePasswordCard />
       </main>
     </div>
   )
