@@ -43,4 +43,10 @@ describe('buildLedgerHistory', () => {
     buildLedgerHistory(events, 10)
     expect(events.map((e) => e.event_no)).toEqual([2, 1])
   })
+
+  it('words the automatic "counted as eaten" entry', () => {
+    const items = buildLedgerHistory([event(2, 'AUTO_SETTLED_CONSUMED')], 10)
+    expect(items[0]?.tag).toBe('Counted as eaten')
+    expect(items[0]?.tone).toBe('neutral')
+  })
 })

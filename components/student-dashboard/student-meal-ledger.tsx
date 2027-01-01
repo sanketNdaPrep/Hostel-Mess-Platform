@@ -21,6 +21,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { MEAL_STATUS, MEAL_STATUS_ORDER, MealStatusSwatch, type MealStatus } from '@/components/ledger/meal-status'
 import type { LedgerHistoryItem, HistoryTone } from '@/lib/ledger/history'
+import type { ReportableMeal } from '@/lib/ledger/not-served'
+import { ReportNotServed } from '@/components/student-dashboard/report-not-served'
 import { cn } from '@/utils/cn'
 import { staggerClass } from '@/lib/motion'
 
@@ -72,6 +74,8 @@ type StudentMealLedgerProps = {
   today?: string | null
   /** Recent entries from the append-only ledger, newest first. */
   history?: LedgerHistoryItem[]
+  /** Finished meals from the last three days that can be reported as not served (or show their outcome). */
+  reportableMeals?: ReportableMeal[]
 }
 
 const MEAL_ICON: Record<WeeklyMealSlot['mealType'], LucideIcon> = {
@@ -228,6 +232,7 @@ export function StudentMealLedger({
   loadError = false,
   today = null,
   history = [],
+  reportableMeals = [],
 }: StudentMealLedgerProps) {
   const router = useRouter()
   const [pendingKey, setPendingKey] = useState<string | null>(null)
@@ -304,7 +309,7 @@ export function StudentMealLedger({
               {underReview === 1 ? '1 meal is under review' : underReview + ' meals are under review'}
             </p>
             <p className="mt-1 text-xs leading-5 text-ink-700">
-              These meals were marked served after you paused them, or were not served. Nothing is edited; a reviewer adds a correction entry to your history.
+              These meals were marked served after you paused them, or you reported that they were not served. Nothing is edited; a reviewer adds a correction entry to your history.
             </p>
           </div>
         </div>
@@ -418,6 +423,8 @@ export function StudentMealLedger({
           </p>
         </div>
       )}
+
+      {hasSubscription ? <ReportNotServed meals={reportableMeals} today={today} /> : null}
 
       {hasSubscription ? (
         <div id="history" data-nav-section className="mt-8">

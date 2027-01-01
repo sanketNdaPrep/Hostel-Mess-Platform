@@ -7,6 +7,7 @@ import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
 import { browserPushSubscriptionSchema, pushEndpointSchema } from '@/lib/push/subscription-schema'
 import type { Database } from '@/types/database'
+import { messageForNotServedError, normalizeNotServedReason } from '@/lib/ledger/not-served'
 
 const mealPauseRequestSchema = z.object({
   subscriptionId: z.string().uuid(),
@@ -340,4 +341,58 @@ export async function removePushSubscription(endpoint: string): Promise<PushSubs
   if (error) return { success: false, message: 'Your notification subscription could not be removed.' }
   revalidatePath('/student-dashboard')
   return { success: true }
+}
+
+const notServedRequestSchema = z.object({
+  subscriptionId: z.string().uuid(),
+  mealDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+    const parsed = new Date(value + 'T00:00:00.000Z')
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+  }),
+  mealType: z.enum(['breakfast', 'lunch', 'dinner']),
+})
+
+type RaiseNotServedArgs = Database['public']['Functions']['raise_not_served_dispute']['Args']
+type RaiseNotServedRpc = (
+  functionName: 'raise_not_served_dispute',
+  args: RaiseNotServedArgs
+) => Promise<{ data: unknown; error: { message: string } | null }>
+
+export type NotServedActionResult =
+  | { success: true; alreadyOpen: boolean }
+  | { success: false; message: string }
+
+/**
+ * Student says "I wasn't served" for a meal inside the 48-hour window. The database function is the authority:
+ * it rechecks the student, the subscription, that the meal was scheduled, not paused and is over, the window,
+ * and that the slot is not already settled, then opens a dispute and appends DISPUTE_OPENED. It never edits history.
+ * Expected problems come back as data so the student stays on the page.
+ */
+export async function raiseNotServedDisputeForDashboard(formData: FormData): Promise<NotServedActionResult> {
+  await requireRole('student')
+
+  const parsed = notServedRequestSchema.safeParse({
+    subscriptionId: readFormString(formData, 'subscription_id'),
+    mealDate: readFormString(formData, 'meal_date'),
+    mealType: readFormString(formData, 'meal_type'),
+  })
+  if (!parsed.success) return { success: false, message: 'That meal could not be identified. Refresh the page and try again.' }
+
+  const reason = normalizeNotServedReason(readFormString(formData, 'reason'))
+  if (!reason.valid) return { success: false, message: reason.message }
+
+  const supabase = await createClient()
+  const raiseRpc = supabase.rpc.bind(supabase) as unknown as RaiseNotServedRpc
+  const { data, error } = await raiseRpc('raise_not_served_dispute', {
+    p_subscription_id: parsed.data.subscriptionId,
+    p_meal_date: parsed.data.mealDate,
+    p_meal_type: parsed.data.mealType,
+    p_reason: reason.reason,
+  })
+  if (error) return { success: false, message: messageForNotServedError(error.message) }
+
+  const alreadyOpen =
+    typeof data === 'object' && data !== null && 'already_open' in data && (data as { already_open: unknown }).already_open === true
+  revalidatePath('/student-dashboard')
+  return { success: true, alreadyOpen }
 }

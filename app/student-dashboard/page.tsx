@@ -11,8 +11,9 @@ import {
   calculateSubscriptionLedgerSummary,
   type MealType,
 } from '@/lib/ledger/subscription'
-import { addDaysToIstDate, getIstDate } from '@/lib/ledger/ist'
+import { addDaysToIstDate, getIstDate, getIstDateTime } from '@/lib/ledger/ist'
 import { buildLedgerHistory, type LedgerHistoryItem } from '@/lib/ledger/history'
+import { buildReportableMeals, type ReportableMeal } from '@/lib/ledger/not-served'
 import { fetchLedgerEvents, type LedgerEventRow } from '@/lib/ledger/fetch-events'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
@@ -43,7 +44,7 @@ type CompletedSubscription = Pick<Tables<'subscriptions'>, 'id' | 'mess_id' | 'p
 type LedgerEvent = LedgerEventRow
 type MealSetting = Pick<
   Tables<'mess_meal_settings'>,
-  'meal_type' | 'available_days' | 'is_available' | 'cutoff_time'
+  'meal_type' | 'available_days' | 'is_available' | 'cutoff_time' | 'service_end_time'
 >
 type MessDetails = Pick<Tables<'messes'>, 'name' | 'address_line' | 'location' | 'city' | 'state'>
 type ProfileSummary = Pick<Tables<'profiles'>, 'full_name'>
@@ -264,6 +265,7 @@ export default async function StudentDashboardPage() {
   let subscriptionOverview: StudentSubscriptionOverview | null = null
   let weekDays: WeeklyMealDay[] = []
   let history: LedgerHistoryItem[] = []
+  let reportableMeals: ReportableMeal[] = []
   let ledgerLoadError = false
 
   if (activeSubscription) {
@@ -276,7 +278,7 @@ export default async function StudentDashboardPage() {
       fetchLedgerEvents(supabase, activeSubscription.id),
       supabase
         .from('mess_meal_settings')
-        .select('meal_type, available_days, is_available, cutoff_time')
+        .select('meal_type, available_days, is_available, cutoff_time, service_end_time')
         .eq('mess_id', activeSubscription.mess_id),
     ])
 
@@ -324,6 +326,15 @@ export default async function StudentDashboardPage() {
 
     weekDays = buildCurrentWeek(activeSubscription.id, mealTypes, settings, events, asOfDate)
     history = ledgerLoadError ? [] : buildLedgerHistory(events, HISTORY_ROWS)
+    reportableMeals = ledgerLoadError
+      ? []
+      : buildReportableMeals({
+          subscriptionId: activeSubscription.id,
+          mealTypes,
+          settings,
+          events,
+          now: getIstDateTime(),
+        })
   }
 
   return (
@@ -361,6 +372,7 @@ export default async function StudentDashboardPage() {
       ledgerLoadError={ledgerLoadError}
       today={asOfDate}
       history={history}
+      reportableMeals={reportableMeals}
     />
     </>
   )

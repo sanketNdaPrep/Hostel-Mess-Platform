@@ -54,8 +54,13 @@ const WORDING: Record<string, EventWording> = {
   },
   DISPUTE_OPENED: {
     tag: 'Dispute opened',
-    detail: 'The meal was marked served after you paused it, so it is under review.',
+    detail: 'A dispute was opened on this meal (you reported it, or it was marked served after you paused it), so it is under review.',
     tone: 'disputed',
+  },
+  AUTO_SETTLED_CONSUMED: {
+    tag: 'Counted as eaten',
+    detail: 'Nobody reported a problem within 48 hours after the meal day, so this meal was counted as eaten.',
+    tone: 'neutral',
   },
   DISPUTE_ADJUSTMENT: {
     tag: 'Dispute resolved',

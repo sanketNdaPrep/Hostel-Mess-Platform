@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { MotionConfig, motion } from 'motion/react'
 import { CalendarDays, History, LayoutDashboard, Search } from 'lucide-react'
 import type { LedgerHistoryItem } from '@/lib/ledger/history'
+import type { ReportableMeal } from '@/lib/ledger/not-served'
 import { DiscoveryFilters } from '@/components/discovery/discovery-filters'
 import { DiscoveryHeader, DiscoveryIntro } from '@/components/discovery/discovery-header'
 import { DiscoveryResults } from '@/components/discovery/discovery-results'
@@ -45,6 +46,7 @@ type MessDiscoveryProps = {
   /** Today's date in IST, from the server. */
   today?: string | null
   history?: LedgerHistoryItem[]
+  reportableMeals?: ReportableMeal[]
   maxPriceInr: number | null
   initialHasMore?: boolean
   loadError?: boolean
@@ -66,6 +68,7 @@ export function MessDiscovery({
   ledgerLoadError = false,
   today = null,
   history = [],
+  reportableMeals = [],
   loadError = false,
   planWarning = false,
 }: MessDiscoveryProps) {
@@ -105,6 +108,7 @@ export function MessDiscovery({
               loadError={ledgerLoadError}
               today={today}
               history={history}
+              reportableMeals={reportableMeals}
             />
           )}
           </div>
