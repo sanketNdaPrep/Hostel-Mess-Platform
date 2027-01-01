@@ -4,7 +4,11 @@ import { ArrowLeft } from 'lucide-react'
 import { OwnerIdentity } from '@/components/owner-profile/owner-identity'
 import { OwnerProfileHeader } from '@/components/owner-profile/owner-profile-header'
 import { ChangePasswordCard } from '@/components/account/change-password-card'
+import { SectionNav } from '@/components/account/section-nav'
+import { OwnerDetailsSection } from '@/components/owner-profile/owner-details-section'
+import { OwnerNotificationsSection } from '@/components/owner-profile/owner-notifications-section'
 import { MessProfileSection } from '@/components/owner-profile/mess-profile-section'
+import { fetchProfileDetails } from '@/lib/profile/fetch-details'
 import { fetchOwnerProfile } from '@/lib/profile/fetch-owner-profile'
 import { PRIVATE_PAGE_METADATA } from '@/lib/site'
 import { requireRole } from '@/utils/supabase/require-role'
@@ -20,7 +24,10 @@ export default async function OwnerProfilePage() {
   const email = typeof claimedEmail === 'string' && claimedEmail.length > 0 ? claimedEmail : null
 
   // A failed mess read throws to this route's error boundary; smaller failures come back as warnings.
-  const data = await fetchOwnerProfile(supabase, user.id, email)
+  const [data, detailsResult] = await Promise.all([
+    fetchOwnerProfile(supabase, user.id, email),
+    fetchProfileDetails(supabase, user.id),
+  ])
 
   return (
     <div className="min-h-screen bg-background">
@@ -44,22 +51,34 @@ export default async function OwnerProfilePage() {
         ) : null}
 
         <OwnerIdentity data={data} />
+        <SectionNav
+          links={[
+            { href: '#details', label: 'Details' },
+            { href: '#mess', label: 'My mess' },
+            { href: '#notifications', label: 'Notifications' },
+            { href: '#security', label: 'Security' },
+          ]}
+        />
+        <OwnerDetailsSection fullName={data.fullName} email={data.email} details={detailsResult.details} loadError={detailsResult.error} />
 
-        {data.messes.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-warmborder bg-white p-6 text-center">
-            <p className="font-semibold text-ink-950">No mess to show yet</p>
-            <p className="mt-1 text-sm text-ink-500">Your mess and student numbers appear here once it is set up.</p>
-            <Link
-              href="/owner-dashboard"
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white no-underline hover:brightness-95"
-            >
-              Go to the dashboard
-            </Link>
-          </div>
-        ) : (
-          data.messes.map((mess) => <MessProfileSection key={mess.id} mess={mess} />)
-        )}
+        <div id="mess" className="grid scroll-mt-4 gap-8">
+          {data.messes.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-warmborder bg-white p-6 text-center">
+              <p className="font-semibold text-ink-950">No mess to show yet</p>
+              <p className="mt-1 text-sm text-ink-500">Your mess and student numbers appear here once it is set up.</p>
+              <Link
+                href="/owner-dashboard"
+                className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white no-underline hover:brightness-95"
+              >
+                Go to the dashboard
+              </Link>
+            </div>
+          ) : (
+            data.messes.map((mess) => <MessProfileSection key={mess.id} mess={mess} />)
+          )}
+        </div>
 
+        <OwnerNotificationsSection />
         <ChangePasswordCard />
       </main>
     </div>
