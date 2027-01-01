@@ -1258,6 +1258,96 @@ begin
       pg_temp.val('(select count(*) from public.meal_ledger)'), tr_ledger::text);
   end;
 
+  -- ------------------------------------------------ Profile details: private optional personal info
+  declare
+    pd_a_before bigint;
+  begin
+    perform pg_temp.su();
+    -- structure
+    perform pg_temp.chk('profile_details has RLS on',
+      pg_temp.val($q$(select relrowsecurity from pg_class where oid = 'public.profile_details'::regclass)$q$), 'true');
+    perform pg_temp.chk('profile_details has no policy open to anon or public',
+      pg_temp.val($q$(select count(*) from pg_policies where schemaname = 'public' and tablename = 'profile_details'
+        and ('anon' = any(roles) or 'public' = any(roles)))$q$), '0');
+    perform pg_temp.chk('profile_details has exactly three policies (select, insert, update)',
+      pg_temp.val($q$(select count(*) from pg_policies where schemaname = 'public' and tablename = 'profile_details')$q$), '3');
+    perform pg_temp.chk('profile_details has no delete policy',
+      pg_temp.val($q$(select count(*) from pg_policies where schemaname = 'public' and tablename = 'profile_details' and cmd in ('DELETE', 'ALL'))$q$), '0');
+    select count(*) into pd_a_before from public.profile_details where user_id in (v_stu_a, v_stu_b, v_own_a);
+
+    -- signed-out visitors
+    perform pg_temp.anon();
+    perform pg_temp.chk('signed-out visitor cannot read profile details', pg_temp.probe('select 1 from public.profile_details'), 'ERR42501');
+    perform pg_temp.chk('signed-out visitor cannot insert profile details',
+      pg_temp.probe(format($q$insert into public.profile_details (user_id, city) values (%L, 'Ranchi')$q$, v_stu_a)), 'ERR42501');
+    perform pg_temp.su();
+
+    -- student A writes their own row and the rules hold
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('student can add their own details',
+      pg_temp.probe(format($q$insert into public.profile_details (user_id, phone, bio, hostel_name, city, area, food_preference)
+        values (%L, '9876543210', 'BSc student', 'Block C Hostel', 'Ranchi', 'Morabadi', 'veg')$q$, v_stu_a)), 'rows=1');
+    perform pg_temp.chk('student can read their own details',
+      pg_temp.val($q$(select count(*) from public.profile_details)$q$), '1');
+    perform pg_temp.chk('student can update their own details',
+      pg_temp.probe($q$update public.profile_details set city = 'Jamshedpur' where user_id = (select auth.uid())$q$), 'rows=1');
+    perform pg_temp.chk('a phone with letters is refused',
+      pg_temp.probe($q$update public.profile_details set phone = '98765abc10' where user_id = (select auth.uid())$q$), 'ERR 23514');
+    perform pg_temp.chk('a phone that is too short is refused',
+      pg_temp.probe($q$update public.profile_details set phone = '12345' where user_id = (select auth.uid())$q$), 'ERR 23514');
+    perform pg_temp.chk('an international phone with a plus is accepted',
+      pg_temp.probe($q$update public.profile_details set phone = '+919876543210' where user_id = (select auth.uid())$q$), 'rows=1');
+    perform pg_temp.chk('an empty bio is refused (blank boxes are stored as null)',
+      pg_temp.probe($q$update public.profile_details set bio = '' where user_id = (select auth.uid())$q$), 'ERR 23514');
+    perform pg_temp.chk('a padded city is refused',
+      pg_temp.probe($q$update public.profile_details set city = ' Ranchi ' where user_id = (select auth.uid())$q$), 'ERR 23514');
+    perform pg_temp.chk('a bio over 300 characters is refused',
+      pg_temp.probe($q$update public.profile_details set bio = repeat('a', 301) where user_id = (select auth.uid())$q$), 'ERR 23514');
+    perform pg_temp.chk('an unknown food preference is refused',
+      pg_temp.probe($q$update public.profile_details set food_preference = 'vegan_only' where user_id = (select auth.uid())$q$), 'ERR 23514');
+    perform pg_temp.chk('a box can be cleared back to null',
+      pg_temp.probe($q$update public.profile_details set bio = null where user_id = (select auth.uid())$q$), 'rows=1');
+    perform pg_temp.chk('the owner of the row cannot be changed',
+      pg_temp.probe(format($q$update public.profile_details set user_id = %L where user_id = %L$q$, v_stu_b, v_stu_a)), 'ERR42501');
+    perform pg_temp.chk('student cannot delete their details row (the account owns it)',
+      pg_temp.probe($q$delete from public.profile_details where user_id = (select auth.uid())$q$), 'DENY');
+    perform pg_temp.chk('student cannot add details for another account',
+      pg_temp.probe(format($q$insert into public.profile_details (user_id, city) values (%L, 'Ranchi')$q$, v_stu_b)), 'ERR42501');
+    perform pg_temp.su();
+
+    -- student B cannot see or touch A's row
+    perform pg_temp.act(v_stu_b);
+    perform pg_temp.chk('student B cannot read A details', pg_temp.probe(format('select 1 from public.profile_details where user_id = %L', v_stu_a)), 'DENY');
+    perform pg_temp.chk('student B cannot update A details',
+      pg_temp.probe(format($q$update public.profile_details set city = 'Hacked' where user_id = %L$q$, v_stu_a)), 'DENY');
+    perform pg_temp.chk('student B cannot delete A details', pg_temp.probe(format('delete from public.profile_details where user_id = %L', v_stu_a)), 'DENY');
+    perform pg_temp.chk('student B sees no details rows of their own yet',
+      pg_temp.val($q$(select count(*) from public.profile_details)$q$), '0');
+    perform pg_temp.su();
+
+    -- an owner whose student is subscribed still cannot read the phone
+    perform pg_temp.act(v_own_a);
+    perform pg_temp.chk('owner cannot read any student details',
+      pg_temp.val(format($q$(select count(*) from public.profile_details where user_id = %L)$q$, v_stu_a)), '0');
+    perform pg_temp.chk('owner can keep their own details',
+      pg_temp.probe(format($q$insert into public.profile_details (user_id, city, bio) values (%L, 'Ranchi', 'Running a mess since 2019')$q$, v_own_a)), 'rows=1');
+    perform pg_temp.chk('owner reads only their own row',
+      pg_temp.val($q$(select count(*) from public.profile_details)$q$), '1');
+    perform pg_temp.su();
+
+    -- admins have no special access
+    if v_admin is not null then
+      perform pg_temp.act(v_admin);
+      perform pg_temp.chk('admin cannot read anyone else details',
+        pg_temp.val(format($q$(select count(*) from public.profile_details where user_id in (%L, %L))$q$, v_stu_a, v_own_a)), '0');
+      perform pg_temp.su();
+    end if;
+
+    -- the row follows the account
+    perform pg_temp.chk('details rows exist only for the accounts that wrote them',
+      pg_temp.val($q$(select count(*) from public.profile_details)$q$)::text, (pd_a_before + 2)::text);
+  end;
+
   perform pg_temp.su();
   raise exception E'RLS_AUDIT total=% failed=%\n%',
     coalesce(nullif(current_setting('audit.total', true), ''), '0'),

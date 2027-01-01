@@ -860,6 +860,51 @@ export type Database = {
           },
         ]
       }
+      profile_details: {
+        Row: {
+          area: string | null
+          bio: string | null
+          city: string | null
+          created_at: string
+          food_preference: string | null
+          hostel_name: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          area?: string | null
+          bio?: string | null
+          city?: string | null
+          created_at?: string
+          food_preference?: string | null
+          hostel_name?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          area?: string | null
+          bio?: string | null
+          city?: string | null
+          created_at?: string
+          food_preference?: string | null
+          hostel_name?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_details_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
