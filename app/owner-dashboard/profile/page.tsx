@@ -50,7 +50,7 @@ export default async function OwnerProfilePage() {
           </div>
         ) : null}
 
-        <OwnerIdentity data={data} />
+        <OwnerIdentity data={data} userId={user.id} avatarUrl={detailsResult.avatarUrl} />
         <SectionNav
           links={[
             { href: '#details', label: 'Details' },

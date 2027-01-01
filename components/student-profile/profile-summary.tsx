@@ -3,20 +3,17 @@ import { StatTile } from '@/components/ui/stat-tile'
 import { formatInr } from '@/lib/discovery/format'
 import type { StudentProfileData } from '@/lib/profile/fetch-student-profile'
 import { formatMemberSince } from '@/lib/profile/student-profile'
-import { profileDisplayName, profileInitial } from '@/lib/profile/identity'
+import { profileDisplayName } from '@/lib/profile/identity'
+import { Avatar } from '@/components/account/avatar'
+import { AvatarControls } from '@/components/account/avatar-controls'
 
 /** Who you are, plus four numbers that sum up your account. */
-export function ProfileSummary({ data }: { data: StudentProfileData }) {
+export function ProfileSummary({ data, userId, avatarUrl }: { data: StudentProfileData; userId: string; avatarUrl: string | null }) {
   const memberSince = formatMemberSince(data.memberSince)
   return (
     <section aria-labelledby="profile-heading" className="grid gap-4">
       <div className="flex flex-wrap items-center gap-4 rounded-[28px] bg-ink-900 p-5 text-white shadow-[0_24px_48px_-16px_rgba(28,25,23,.35)] sm:p-7">
-        <span
-          aria-hidden="true"
-          className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-brand-400 font-display text-3xl font-extrabold text-ink-950"
-        >
-          {profileInitial(data.fullName)}
-        </span>
+        <Avatar name={data.fullName} url={avatarUrl} />
         <div className="min-w-0 flex-1">
           <h2 id="profile-heading" className="truncate font-display text-2xl font-extrabold tracking-tight">
             {profileDisplayName(data.fullName)}
@@ -26,6 +23,7 @@ export function ProfileSummary({ data }: { data: StudentProfileData }) {
             <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white">Student</span>
             {memberSince ? <span className="text-xs text-white/70">Member since {memberSince}</span> : null}
           </div>
+          <AvatarControls userId={userId} hasPicture={avatarUrl !== null} />
         </div>
       </div>
 

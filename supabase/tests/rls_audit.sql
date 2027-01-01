@@ -1274,6 +1274,16 @@ begin
     perform pg_temp.chk('profile_details has no delete policy',
       pg_temp.val($q$(select count(*) from pg_policies where schemaname = 'public' and tablename = 'profile_details' and cmd in ('DELETE', 'ALL'))$q$), '0');
     select count(*) into pd_a_before from public.profile_details where user_id in (v_stu_a, v_stu_b, v_own_a);
+    perform pg_temp.chk('profile-pictures bucket exists and is private',
+      pg_temp.val($q$(select public from storage.buckets where id = 'profile-pictures')$q$), 'false');
+    perform pg_temp.chk('profile-pictures bucket allows only webp and jpeg up to 1 MB',
+      pg_temp.val($q$(select file_size_limit::text || ':' || array_to_string(allowed_mime_types, ',') from storage.buckets where id = 'profile-pictures')$q$),
+      '1048576:image/webp,image/jpeg');
+    perform pg_temp.chk('profile-pictures has exactly three storage policies (insert, select, delete)',
+      pg_temp.val($q$(select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'profile_pictures_%')$q$), '3');
+    perform pg_temp.chk('profile-pictures storage policies are for signed-in people only',
+      pg_temp.val($q$(select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'profile_pictures_%'
+        and roles <> array['authenticated']::name[])$q$), '0');
 
     -- signed-out visitors
     perform pg_temp.anon();
@@ -1291,6 +1301,20 @@ begin
       pg_temp.val($q$(select count(*) from public.profile_details)$q$), '1');
     perform pg_temp.chk('student can update their own details',
       pg_temp.probe($q$update public.profile_details set city = 'Jamshedpur' where user_id = (select auth.uid())$q$), 'rows=1');
+    perform pg_temp.chk('a picture path in the own folder is accepted',
+      pg_temp.probe(format($q$update public.profile_details set avatar_path = %L where user_id = (select auth.uid())$q$,
+        v_stu_a::text || '/avatar-11111111-2222-3333-4444-555555555555.webp')), 'rows=1');
+    perform pg_temp.chk('a picture path in someone else folder is refused',
+      pg_temp.probe(format($q$update public.profile_details set avatar_path = %L where user_id = (select auth.uid())$q$,
+        v_stu_b::text || '/avatar-11111111-2222-3333-4444-555555555555.webp')), 'ERR 23514');
+    perform pg_temp.chk('a picture path with a wrong shape is refused',
+      pg_temp.probe(format($q$update public.profile_details set avatar_path = %L where user_id = (select auth.uid())$q$,
+        v_stu_a::text || '/../' || v_stu_b::text || '/avatar-11111111-2222-3333-4444-555555555555.webp')), 'ERR 23514');
+    perform pg_temp.chk('a picture path with a wrong extension is refused',
+      pg_temp.probe(format($q$update public.profile_details set avatar_path = %L where user_id = (select auth.uid())$q$,
+        v_stu_a::text || '/avatar-11111111-2222-3333-4444-555555555555.svg')), 'ERR 23514');
+    perform pg_temp.chk('the picture can be removed again',
+      pg_temp.probe($q$update public.profile_details set avatar_path = null where user_id = (select auth.uid())$q$), 'rows=1');
     perform pg_temp.chk('a phone with letters is refused',
       pg_temp.probe($q$update public.profile_details set phone = '98765abc10' where user_id = (select auth.uid())$q$), 'ERR 23514');
     perform pg_temp.chk('a phone that is too short is refused',
@@ -1342,6 +1366,51 @@ begin
         pg_temp.val(format($q$(select count(*) from public.profile_details where user_id in (%L, %L))$q$, v_stu_a, v_own_a)), '0');
       perform pg_temp.su();
     end if;
+
+    -- profile-pictures storage: own folder only
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('student can upload a picture to their own folder',
+      pg_temp.probe(format($q$insert into storage.objects (bucket_id, name, owner_id) values ('profile-pictures', %L, %L)$q$,
+        v_stu_a::text || '/avatar-11111111-2222-3333-4444-555555555555.webp', v_stu_a::text)), 'rows=1');
+    perform pg_temp.chk('student can read their own picture',
+      pg_temp.val($q$(select count(*) from storage.objects where bucket_id = 'profile-pictures')$q$), '1');
+    perform pg_temp.chk('student cannot upload into someone else folder',
+      pg_temp.probe(format($q$insert into storage.objects (bucket_id, name, owner_id) values ('profile-pictures', %L, %L)$q$,
+        v_stu_b::text || '/avatar-aaaaaaaa-2222-3333-4444-555555555555.webp', v_stu_a::text)), 'ERR 42501');
+    perform pg_temp.chk('student cannot upload outside any account folder',
+      pg_temp.probe(format($q$insert into storage.objects (bucket_id, name, owner_id) values ('profile-pictures', %L, %L)$q$,
+        'avatar-bbbbbbbb-2222-3333-4444-555555555555.webp', v_stu_a::text)), 'ERR 42501');
+    perform pg_temp.su();
+
+    perform pg_temp.act(v_stu_b);
+    perform pg_temp.chk('student B cannot see student A picture',
+      pg_temp.val($q$(select count(*) from storage.objects where bucket_id = 'profile-pictures')$q$), '0');
+    perform pg_temp.chk('student B cannot delete student A picture',
+      pg_temp.probe(format($q$delete from storage.objects where bucket_id = 'profile-pictures' and name like %L$q$, v_stu_a::text || '/%')), 'DENY');
+    perform pg_temp.su();
+
+    perform pg_temp.act(v_own_a);
+    perform pg_temp.chk('owner cannot see a student picture',
+      pg_temp.val($q$(select count(*) from storage.objects where bucket_id = 'profile-pictures')$q$), '0');
+    perform pg_temp.su();
+
+    if v_admin is not null then
+      perform pg_temp.act(v_admin);
+      perform pg_temp.chk('admin cannot see a student picture',
+        pg_temp.val($q$(select count(*) from storage.objects where bucket_id = 'profile-pictures')$q$), '0');
+      perform pg_temp.su();
+    end if;
+
+    perform pg_temp.anon();
+    perform pg_temp.chk('signed-out visitor cannot see any profile picture',
+      pg_temp.val($q$(select count(*) from storage.objects where bucket_id = 'profile-pictures')$q$), '0');
+    perform pg_temp.chk('signed-out visitor cannot upload a profile picture',
+      pg_temp.probe(format($q$insert into storage.objects (bucket_id, name) values ('profile-pictures', %L)$q$,
+        v_stu_a::text || '/avatar-cccccccc-2222-3333-4444-555555555555.webp')), 'ERR 42501');
+    perform pg_temp.su();
+
+    -- Supabase blocks direct SQL deletes on storage.objects for every role (storage.protect_delete, 42501);
+    -- real deletes go through the Storage API, which applies profile_pictures_own_delete (counted above).
 
     -- the row follows the account
     perform pg_temp.chk('details rows exist only for the accounts that wrote them',

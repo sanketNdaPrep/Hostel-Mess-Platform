@@ -56,7 +56,7 @@ export default async function StudentProfilePage() {
           </div>
         ) : null}
 
-        <ProfileSummary data={data} />
+        <ProfileSummary data={data} userId={user.id} avatarUrl={detailsResult.avatarUrl} />
         <ProfileNav />
         <DetailsSection fullName={data.fullName} email={data.email} details={detailsResult.details} loadError={detailsResult.error} />
         <PlansSection plans={data.plans} />
