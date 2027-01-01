@@ -80,7 +80,7 @@ function PlanCard({ plan }: { plan: ProfilePlan }) {
 /** The plans the student can use right now, each with meals used, meals left and the calculated end date. */
 export function PlansSection({ plans }: { plans: ProfilePlan[] }) {
   return (
-    <section aria-labelledby="plans-heading" className="grid gap-3">
+    <section id="plans" aria-labelledby="plans-heading" className="grid scroll-mt-4 gap-3">
       <h2 id="plans-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Your plans</h2>
       {plans.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-warmborder bg-white p-6 text-center">

@@ -153,3 +153,16 @@ export function detailsCompleteness(details: ProfileDetails): { filled: number; 
   const values = [details.phone, details.bio, details.hostelName, details.city, details.area, details.foodPreference]
   return { filled: values.filter((value) => value !== null).length, total: values.length }
 }
+
+export const FULL_NAME_LIMITS = { min: 2, max: 100 } as const
+
+export type ParsedName = { ok: true; value: string } | { ok: false; message: string }
+
+/** The display name on the account: spaces collapsed, 2 to 100 characters. Mirrors the signup rule. */
+export function parseFullName(raw: string): ParsedName {
+  const value = cleanLine(raw)
+  const length = Array.from(value).length
+  if (length < FULL_NAME_LIMITS.min) return { ok: false, message: 'Enter your name (at least 2 characters).' }
+  if (length > FULL_NAME_LIMITS.max) return { ok: false, message: 'Your name must be at most 100 characters.' }
+  return { ok: true, value }
+}

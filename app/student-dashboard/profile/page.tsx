@@ -4,10 +4,14 @@ import { ArrowLeft } from 'lucide-react'
 import { ChangePasswordCard } from '@/components/account/change-password-card'
 import { DiscoveryHeader } from '@/components/discovery/discovery-header'
 import { MyTiffinSection } from '@/components/my-tiffin/my-tiffin-section'
+import { DetailsSection } from '@/components/student-profile/details-section'
+import { NotificationsSection } from '@/components/student-profile/notifications-section'
+import { ProfileNav } from '@/components/student-profile/profile-nav'
 import { ProfileSummary } from '@/components/student-profile/profile-summary'
 import { PlansSection } from '@/components/student-profile/plans-section'
 import { DisputeList, PaymentHistory } from '@/components/student-profile/history-sections'
 import { getIstDate } from '@/lib/ledger/ist'
+import { fetchProfileDetails } from '@/lib/profile/fetch-details'
 import { fetchStudentProfile } from '@/lib/profile/fetch-student-profile'
 import { fetchActiveTrackers } from '@/lib/tracker/fetch'
 import { PRIVATE_PAGE_METADATA } from '@/lib/site'
@@ -25,9 +29,10 @@ export default async function StudentProfilePage() {
 
   // A failed subscription read throws to this route's error boundary; smaller failures come back as warnings.
   const today = getIstDate()
-  const [data, trackerResult] = await Promise.all([
+  const [data, trackerResult, detailsResult] = await Promise.all([
     fetchStudentProfile(supabase, user.id, email, today),
     fetchActiveTrackers(supabase, today),
+    fetchProfileDetails(supabase, user.id),
   ])
 
   return (
@@ -52,10 +57,13 @@ export default async function StudentProfilePage() {
         ) : null}
 
         <ProfileSummary data={data} />
+        <ProfileNav />
+        <DetailsSection fullName={data.fullName} email={data.email} details={detailsResult.details} loadError={detailsResult.error} />
         <PlansSection plans={data.plans} />
         <MyTiffinSection trackers={trackerResult.trackers} loadError={trackerResult.error} />
         <PaymentHistory payments={data.payments} />
         <DisputeList disputes={data.disputes} />
+        <NotificationsSection />
         <ChangePasswordCard />
       </main>
     </div>

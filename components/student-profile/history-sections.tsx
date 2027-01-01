@@ -6,7 +6,7 @@ import { StatusChip } from '@/components/student-profile/status-chip'
 /** Every plan request the student has made, newest first, with its price and what happened to it. */
 export function PaymentHistory({ payments }: { payments: ProfilePayment[] }) {
   return (
-    <section aria-labelledby="payments-heading" className="grid gap-3">
+    <section id="payments" aria-labelledby="payments-heading" className="grid scroll-mt-4 gap-3">
       <div>
         <h2 id="payments-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Payment requests</h2>
         <p className="mt-1 text-sm text-ink-500">HostelMess never handles your money. You pay the mess owner directly by UPI; amounts here are the plan prices.</p>
@@ -46,7 +46,7 @@ export function PaymentHistory({ payments }: { payments: ProfilePayment[] }) {
 /** Disputes about this student's meals. A resolution only ever adds a correction to the ledger. */
 export function DisputeList({ disputes }: { disputes: ProfileDispute[] }) {
   return (
-    <section aria-labelledby="disputes-heading" className="grid gap-3">
+    <section id="disputes" aria-labelledby="disputes-heading" className="grid scroll-mt-4 gap-3">
       <h2 id="disputes-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Disputes</h2>
       {disputes.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-warmborder bg-white p-6 text-center text-sm text-ink-500">

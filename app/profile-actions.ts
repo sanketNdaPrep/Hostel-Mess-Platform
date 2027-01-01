@@ -1,17 +1,17 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { parseProfileDetails, type DetailsField } from '@/lib/profile/details'
+import { parseFullName, parseProfileDetails, type DetailsField } from '@/lib/profile/details'
 import { createClient } from '@/utils/supabase/server'
 
 export type SaveDetailsResult =
   | { ok: true }
-  | { ok: false; message: string; field?: DetailsField }
+  | { ok: false; message: string; field?: DetailsField | 'full_name' }
 
 const FORM_KEYS = ['phone', 'bio', 'hostel_name', 'city', 'area', 'food_preference'] as const
 
 /**
- * Saves the signed-in person's optional details (students and mess owners alike). It only ever touches the
+ * Saves the signed-in person's name (when the form sends one) and optional details (students and mess owners alike). It only ever touches the
  * caller's own row: the id comes from the verified session, never from the form, and RLS plus the column
  * grants on `profile_details` are the final check. Nothing here reads or changes any other profile data.
  */
@@ -29,6 +29,16 @@ export async function saveProfileDetailsAction(formData: FormData): Promise<Save
   const parsed = parseProfileDetails(raw)
   if (!parsed.ok) return { ok: false, message: parsed.message, field: parsed.field }
 
+  // The name lives on `profiles` (the only column a person may edit there). It is optional in the form data so
+  // other forms can reuse this action, but when it is sent it must be valid.
+  const nameRaw = formData.get('full_name')
+  let fullName: string | null = null
+  if (typeof nameRaw === 'string') {
+    const name = parseFullName(nameRaw)
+    if (!name.ok) return { ok: false, message: name.message, field: 'full_name' }
+    fullName = name.value
+  }
+
   const row = {
     phone: parsed.values.phone,
     bio: parsed.values.bio,
@@ -36,6 +46,11 @@ export async function saveProfileDetailsAction(formData: FormData): Promise<Save
     city: parsed.values.city,
     area: parsed.values.area,
     food_preference: parsed.values.foodPreference,
+  }
+
+  if (fullName !== null) {
+    const { error: nameError } = await supabase.from('profiles').update({ full_name: fullName }).eq('id', userId)
+    if (nameError) return { ok: false, message: 'We could not save your name. Please try again.' }
   }
 
   // Update first, insert when there is no row yet. (An upsert would try to rewrite user_id, which is not granted.)
@@ -50,7 +65,7 @@ export async function saveProfileDetailsAction(formData: FormData): Promise<Save
     if (insertError) return { ok: false, message: 'We could not save your details. Please try again.' }
   }
 
-  revalidatePath('/student-dashboard/profile')
-  revalidatePath('/owner-dashboard/profile')
+  revalidatePath('/student-dashboard', 'layout')
+  revalidatePath('/owner-dashboard', 'layout')
   return { ok: true }
 }

@@ -48,7 +48,7 @@ export function ChangePasswordCard() {
   }
 
   return (
-    <section aria-labelledby="security-heading" id="security" className="grid gap-3">
+    <section aria-labelledby="security-heading" id="security" className="grid scroll-mt-4 gap-3">
       <div>
         <h2 id="security-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Security</h2>
         <p className="mt-1 text-sm text-ink-500">Change the password you use to log in.</p>

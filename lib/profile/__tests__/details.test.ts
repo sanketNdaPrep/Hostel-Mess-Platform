@@ -4,6 +4,7 @@ import {
   EMPTY_PROFILE_DETAILS,
   formatPhone,
   normalizePhone,
+  parseFullName,
   parseProfileDetails,
 } from '@/lib/profile/details'
 
@@ -83,5 +84,17 @@ describe('detailsCompleteness', () => {
   it('counts the filled boxes', () => {
     expect(detailsCompleteness(EMPTY_PROFILE_DETAILS)).toEqual({ filled: 0, total: 6 })
     expect(detailsCompleteness({ ...EMPTY_PROFILE_DETAILS, city: 'Ranchi', phone: '9876543210' })).toEqual({ filled: 2, total: 6 })
+  })
+})
+
+describe('parseFullName', () => {
+  it('collapses spaces and trims', () => {
+    expect(parseFullName('  Sanket   Kumar ')).toEqual({ ok: true, value: 'Sanket Kumar' })
+  })
+  it('needs 2 to 100 characters', () => {
+    expect(parseFullName(' A ').ok).toBe(false)
+    expect(parseFullName('').ok).toBe(false)
+    expect(parseFullName('x'.repeat(101)).ok).toBe(false)
+    expect(parseFullName('x'.repeat(100)).ok).toBe(true)
   })
 })
