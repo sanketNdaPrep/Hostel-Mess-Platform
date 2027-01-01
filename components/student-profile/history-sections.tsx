@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { formatDate, formatInr } from '@/lib/discovery/format'
 import type { ProfileDispute, ProfilePayment } from '@/lib/profile/fetch-student-profile'
 import { disputeStatusLabel, formatIstDate, mealTypesLabel, subscriptionStatusLabel } from '@/lib/profile/student-profile'
@@ -47,10 +48,18 @@ export function PaymentHistory({ payments }: { payments: ProfilePayment[] }) {
 export function DisputeList({ disputes }: { disputes: ProfileDispute[] }) {
   return (
     <section id="disputes" aria-labelledby="disputes-heading" className="grid scroll-mt-4 gap-3">
-      <h2 id="disputes-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Disputes</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="disputes-heading" className="font-display text-xl font-extrabold tracking-tight text-ink-950">Disputes</h2>
+        <Link
+          href="/student-dashboard/disputes"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          See status and decisions
+        </Link>
+      </div>
       {disputes.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-warmborder bg-white p-6 text-center text-sm text-ink-500">
-          No disputes. If a meal you paused is marked served, one opens by itself and appears here.
+          No disputes. If a meal never reached you, report it from your dashboard within 48 hours. If a meal you paused is marked served, a dispute opens by itself and appears here.
         </div>
       ) : (
         <ul className="grid gap-3">

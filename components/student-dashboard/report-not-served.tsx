@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CircleCheck, Flag, LoaderCircle, TriangleAlert } from 'lucide-react'
 import { raiseNotServedDisputeForDashboard } from '@/app/student-dashboard/actions'
@@ -104,6 +105,12 @@ export function ReportNotServed({ meals, today }: { meals: ReportableMeal[]; tod
         <p className="mt-1 text-sm text-ink-500">
           You can report a finished meal for up to 48 hours after its day ends. If it is upheld, the meal is credited back. Meals you paused are not listed.
         </p>
+        <Link
+          href="/student-dashboard/disputes"
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          See my reports and their status
+        </Link>
       </div>
 
       {notice ? (
