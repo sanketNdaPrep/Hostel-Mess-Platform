@@ -80,14 +80,18 @@ async function main(): Promise<void> {
   const listings = asRecords(
     await rest(base, key, 'directory_listings?select=id,source_number,name,area,address&is_published=eq.true&order=source_number')
   )
-  const unpinned = new Set(
-    asRecords(await rest(base, key, 'messes?select=directory_listing_id&admin_managed=eq.true&latitude=is.null')).map((row) =>
-      String(row.directory_listing_id)
+  // Signed-out visitors may not read messes.admin_managed or messes.directory_listing_id (column grants),
+  // so imported messes are recognised by what they may read: no owner and no pin yet, matched by name.
+  // A listing whose name is shared with a pinned mess is looked up too; the SQL below still fills only
+  // messes that have no pin, so nothing is overwritten.
+  const unpinnedNames = new Set(
+    asRecords(await rest(base, key, 'messes?select=name&owner_id=is.null&latitude=is.null&limit=1000')).map((row) =>
+      String(row.name ?? '').trim().toLowerCase()
     )
   )
 
   const todo: ListingForGeocoding[] = listings
-    .filter((row) => unpinned.has(String(row.id)))
+    .filter((row) => unpinnedNames.has(String(row.name ?? '').trim().toLowerCase()))
     .map((row) => ({
       sourceNumber: Number(row.source_number),
       name: String(row.name ?? ''),
