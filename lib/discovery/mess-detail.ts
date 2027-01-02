@@ -53,6 +53,8 @@ export type MessDetail = {
   locationPrecision: 'exact' | 'approximate' | null
   /** Set only for messes imported from the public directory. */
   directory: DirectoryInfo | null
+  /** True while no owner has claimed an imported listing. */
+  adminManaged: boolean
   averageRating: number | null
   reviewCount: number
   plans: DiscoveryPlan[]
@@ -78,7 +80,7 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
   const { data: mess, error: messError } = await supabase
     .from('messes')
     .select(
-      'id, name, description, status, food_type, cover_image_url, pricing_note, delivery_radius_km, address_line, location, city, state, postal_code, latitude, longitude, location_precision, directory_listing_id, upi_id, phone_number, qr_code_url'
+      'id, name, description, status, food_type, cover_image_url, pricing_note, delivery_radius_km, address_line, location, city, state, postal_code, latitude, longitude, location_precision, directory_listing_id, admin_managed, upi_id, phone_number, qr_code_url'
     )
     .eq('id', messId)
     .maybeSingle()
@@ -171,6 +173,7 @@ export async function fetchMessDetail(supabase: ServerSupabaseClient, messId: st
       locationPrecision:
         mess.location_precision === 'exact' || mess.location_precision === 'approximate' ? mess.location_precision : null,
       directory,
+      adminManaged: mess.admin_managed === true,
       averageRating: ratingRow ? Number(ratingRow.average_rating) : null,
       reviewCount: ratingRow ? Number(ratingRow.review_count) : 0,
       plans: (plans.data ?? []).map((plan) => ({

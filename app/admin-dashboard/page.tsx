@@ -4,23 +4,27 @@ import { ShieldCheck, Users } from 'lucide-react'
 import { LogoMark } from '@/components/brand/logo'
 import { ApproveOwnerButton } from '@/components/admin-dashboard/approve-owner-button'
 import { DisputesPanel } from '@/components/admin-dashboard/disputes-panel'
+import { ListingRequestsPanel } from '@/components/admin-dashboard/listing-requests-panel'
 import { AdminDashboardTabs } from '@/components/admin-dashboard/admin-dashboard-tabs'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { requireRole } from '@/utils/supabase/require-role'
 import { createClient } from '@/utils/supabase/server'
-import type { OpenDispute } from './actions'
+import type { ListingRequestRow, OpenDispute } from './actions'
 
 export const metadata: Metadata = { title: 'Admin dashboard', ...PRIVATE_PAGE_METADATA }
 
 export default async function AdminDashboardPage() {
   await requireRole('admin')
   const supabase = await createClient()
-  const [applicationResult, disputeResult] = await Promise.all([
+  const [applicationResult, disputeResult, listingResult] = await Promise.all([
     supabase.rpc('admin_list_pending_owner_applications'),
     supabase.rpc('admin_list_open_disputes'),
+    supabase.rpc('admin_list_listing_requests'),
   ])
   const applications = applicationResult.data
   const disputes = (disputeResult.data ?? []) as OpenDispute[]
+  const listingRequests = (listingResult.data ?? []) as ListingRequestRow[]
+  const pendingListingCount = listingRequests.filter((row) => row.status === 'pending').length
 
   const applicationContent = applicationResult.error ? (
     <Card className="border-rose-200"><CardHeader><CardTitle>Applications could not be loaded</CardTitle><CardDescription>The secure review service returned an error. Refresh or try again later.</CardDescription></CardHeader></Card>
@@ -49,8 +53,8 @@ export default async function AdminDashboardPage() {
     <header className="mb-8 flex flex-col gap-4 border-b border-warmborder pb-6 sm:flex-row sm:items-end sm:justify-between"><div>
       <p className="flex items-center gap-2 text-xs font-bold text-leaf-700"><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Platform administration</p>
       <div className="mt-3 flex items-center gap-3"><LogoMark size={44} /><h1 className="text-3xl font-extrabold tracking-tight text-ink-950 sm:text-4xl">Command center</h1></div>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-700">Review owner applications and resolve meal-ledger disputes.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-700">Review owner applications, resolve meal-ledger disputes and decide claims or removals of imported listings.</p>
     </div><div className="inline-flex items-center gap-2 self-start rounded-2xl bg-ink-900 px-4 py-3 text-sm font-semibold text-white shadow-card sm:self-auto"><Users className="h-4 w-4 text-brand-400" aria-hidden="true" />{applications?.length ?? 0} pending applications</div></header>
-    <AdminDashboardTabs applications={applicationContent} disputes={<DisputesPanel disputes={disputes} loadError={Boolean(disputeResult.error)} />} disputeCount={disputes.length} />
+    <AdminDashboardTabs applications={applicationContent} disputes={<DisputesPanel disputes={disputes} loadError={Boolean(disputeResult.error)} />} listings={<ListingRequestsPanel requests={listingRequests} loadError={Boolean(listingResult.error)} />} disputeCount={disputes.length} listingCount={pendingListingCount} />
   </div></main>
 }

@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowLeft, Bike, ExternalLink, Info, MapPin, Navigation, Star } from 'lucide-react'
+import { ListingRequestCard } from '@/components/mess-detail/listing-request-card'
 import { DirectoryContact, DirectoryFacts, DirectoryNotice, GoogleRatingChip } from '@/components/mess-detail/directory-details'
 import { MenuSection } from '@/components/mess-detail/menu-section'
 import { MessMap } from '@/components/mess-detail/mess-map'
@@ -40,7 +41,7 @@ function toFoodType(value: string | null): FoodType {
 }
 
 /** One server-rendered page for a mess. `now` must be the server's IST clock. */
-export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; warnings: string[]; now: IstDateTime }) {
+export function MessDetailView({ detail, warnings, now, hasPendingRemoval = false }: { detail: MessDetail; warnings: string[]; now: IstDateTime; hasPendingRemoval?: boolean }) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const foodType = toFoodType(detail.foodType)
   const trust = getMessTrust({ reviewCount: detail.reviewCount, averageRating: detail.averageRating })
@@ -170,7 +171,7 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
         </p>
       ) : null}
 
-      {directory ? <DirectoryNotice /> : null}
+      {directory && detail.plans.length === 0 ? <DirectoryNotice /> : null}
 
       <Section id="about" title={directory ? 'Details from the listing' : 'About this mess'}>
         {directory ? (
@@ -186,6 +187,10 @@ export function MessDetailView({ detail, warnings, now }: { detail: MessDetail; 
         <Section id="contact" title="Contact">
           <DirectoryContact directory={directory} />
         </Section>
+      ) : null}
+
+      {directory && detail.adminManaged ? (
+        <ListingRequestCard messId={detail.id} messName={detail.name} hasPendingRemoval={hasPendingRemoval} />
       ) : null}
 
       <Section id="location" title="Location">

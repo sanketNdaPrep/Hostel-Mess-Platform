@@ -1,15 +1,18 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireRole } from '@/utils/supabase/require-role'
+import { PUBLIC_LISTINGS_TAG } from '@/lib/discovery/public-listings'
+import { messageForDecisionError, parseDecisionNote } from '@/lib/listings/listing-requests'
 
 const approvalSchema = z.object({
   userId: z.string().uuid(),
   applicationId: z.string().uuid(),
 })
 const disputeIdSchema = z.string().uuid()
+const requestIdSchema = z.string().uuid()
 
 export type ApproveOwnerResult =
   | { success: true; message: string }
@@ -73,4 +76,50 @@ export async function resolveDisputeForStudent(disputeId: string): Promise<Dispu
 
 export async function resolveDisputeForOwner(disputeId: string): Promise<DisputeActionResult> {
   return resolveDispute(disputeId, 'admin_resolve_dispute_for_owner')
+}
+
+export type ListingRequestRow = {
+  request_id: string
+  kind: string
+  status: string
+  mess_id: string
+  mess_name: string
+  mess_area: string | null
+  listed_phone: string | null
+  requester_name: string
+  requester_email: string | null
+  requester_role: string
+  contact_phone: string
+  details: string
+  created_at: string
+  decided_at: string | null
+  decision_note: string | null
+}
+
+/**
+ * Admin decides a claim or removal request. Approving a claim hands the listing to that mess owner;
+ * approving a removal hides the listing (status banned, never deleted). The database function checks the
+ * admin role, locks the listing and closes competing requests.
+ */
+export async function decideListingRequest(requestId: string, approve: boolean, note: string): Promise<DisputeActionResult> {
+  await requireRole('admin')
+  const id = requestIdSchema.safeParse(requestId)
+  if (!id.success || typeof approve !== 'boolean') return { success: false, message: 'Invalid request. Refresh and try again.' }
+  const parsedNote = parseDecisionNote(approve, note)
+  if (!parsedNote.ok) return { success: false, message: parsedNote.message }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('admin_decide_listing_request', {
+    p_request_id: id.data,
+    p_approve: approve,
+    p_note: parsedNote.note ?? '',
+  })
+  if (error) return { success: false, message: messageForDecisionError(error.message) }
+
+  revalidatePath('/admin-dashboard')
+  revalidatePath('/owner-dashboard')
+  revalidatePath('/owner-dashboard/claim')
+  revalidatePath('/student-dashboard')
+  revalidateTag(PUBLIC_LISTINGS_TAG, 'max')
+  return { success: true, message: approve ? 'Approved.' : 'Rejected. The person will see your reason.' }
 }

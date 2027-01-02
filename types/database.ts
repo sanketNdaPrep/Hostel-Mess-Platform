@@ -143,6 +143,71 @@ export type Database = {
           },
         ]
       }
+      listing_requests: {
+        Row: {
+          contact_phone: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          details: string
+          id: string
+          kind: string
+          mess_id: string
+          requester_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_phone: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          details: string
+          id?: string
+          kind: string
+          mess_id: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          contact_phone?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          details?: string
+          id?: string
+          kind?: string
+          mess_id?: string
+          requester_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_requests_mess_id_fkey"
+            columns: ["mess_id"]
+            isOneToOne: false
+            referencedRelation: "messes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_requests_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meal_ledger: {
         Row: {
           id: string
@@ -1097,6 +1162,30 @@ export type Database = {
         Args: { p_application_id: string; p_user_id: string }
         Returns: string
       }
+      admin_decide_listing_request: {
+        Args: { p_approve: boolean; p_note: string; p_request_id: string }
+        Returns: string
+      }
+      admin_list_listing_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          contact_phone: string
+          created_at: string
+          decided_at: string
+          decision_note: string
+          details: string
+          kind: string
+          listed_phone: string
+          mess_area: string
+          mess_id: string
+          mess_name: string
+          request_id: string
+          requester_email: string
+          requester_name: string
+          requester_role: string
+          status: string
+        }[]
+      }
       admin_list_open_disputes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1340,6 +1429,15 @@ export type Database = {
           score: number
           sub: string
         }[]
+      }
+      submit_listing_request: {
+        Args: {
+          p_contact_phone: string
+          p_details: string
+          p_kind: string
+          p_mess_id: string
+        }
+        Returns: string
       }
       toggle_meal_pause: {
         Args: {

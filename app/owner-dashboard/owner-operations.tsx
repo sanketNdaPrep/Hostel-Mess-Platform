@@ -302,6 +302,17 @@ export function OwnerOperationsDashboard({ ownerId, ownerName, messes, setups = 
 
         {loadError ? <p role="alert" className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">Your mess operations could not be loaded. Refresh the page to try again.</p> : null}
 
+        <Link
+          href="/owner-dashboard/claim"
+          className="mb-6 flex min-h-11 items-center gap-3 rounded-2xl border border-warmborder bg-white px-4 py-3 text-sm text-ink-900 no-underline shadow-sm transition-colors hover:bg-canvas sm:px-5"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Is your mess already listed?</span>
+            <span className="block text-xs text-ink-500">Many messes were added from public sources. Claim yours to manage it here.</span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-leaf-700">Claim it</span>
+        </Link>
+
         {pendingTotal > 0 ? (
           <a
             href="#payments"

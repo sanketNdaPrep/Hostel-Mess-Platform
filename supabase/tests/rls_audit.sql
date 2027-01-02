@@ -1417,6 +1417,144 @@ begin
       pg_temp.val($q$(select count(*) from public.profile_details)$q$)::text, (pd_a_before + 2)::text);
   end;
 
+  -- ------------------------------------------------ Listing requests: claim or remove an imported listing
+  declare
+    lr_claim uuid; lr_remove uuid;
+    lr_req_a uuid; lr_req_b uuid; lr_req_rm uuid;
+  begin
+    perform pg_temp.su();
+    insert into public.messes (owner_id, name, status, admin_managed)
+      values (null, 'Audit imported claim', 'approved', true) returning id into lr_claim;
+    insert into public.messes (owner_id, name, status, admin_managed)
+      values (null, 'Audit imported removal', 'approved', true) returning id into lr_remove;
+
+    perform pg_temp.chk('listing_requests has RLS on',
+      pg_temp.val($q$(select relrowsecurity from pg_class where oid = 'public.listing_requests'::regclass)$q$), 'true');
+    perform pg_temp.chk('authenticated has no write privilege on listing_requests',
+      pg_temp.val($q$(has_table_privilege('authenticated', 'public.listing_requests', 'insert')
+        or has_table_privilege('authenticated', 'public.listing_requests', 'update')
+        or has_table_privilege('authenticated', 'public.listing_requests', 'delete'))$q$), 'false');
+    perform pg_temp.chk('anon has no privilege on listing_requests',
+      pg_temp.val($q$(has_table_privilege('anon', 'public.listing_requests', 'select')
+        or has_table_privilege('anon', 'public.listing_requests', 'insert'))$q$), 'false');
+    perform pg_temp.chk('private listing-request functions are not executable by anon',
+      pg_temp.val($q$(has_function_privilege('anon', 'private.submit_listing_request(uuid,text,text,text)', 'execute')
+        or has_function_privilege('anon', 'private.admin_decide_listing_request(uuid,boolean,text)', 'execute')
+        or has_function_privilege('anon', 'public.submit_listing_request(uuid,text,text,text)', 'execute')
+        or has_function_privilege('anon', 'public.admin_decide_listing_request(uuid,boolean,text)', 'execute')
+        or has_function_privilege('anon', 'public.admin_list_listing_requests()', 'execute'))$q$), 'false');
+
+    -- signed-out visitor
+    perform pg_temp.anon();
+    perform pg_temp.chk('signed-out visitor cannot read listing requests',
+      pg_temp.probe('select 1 from public.listing_requests'), 'ERR 42501');
+    perform pg_temp.chk('signed-out visitor cannot submit a listing request',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'audit removal request', '9000000001')$q$, lr_remove)), 'ERR 42501');
+    perform pg_temp.su();
+
+    -- student: removal only
+    perform pg_temp.act(v_stu_a);
+    perform pg_temp.chk('student cannot ask to claim a listing',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'claim', 'audit claim by a student', '9000000001')$q$, lr_claim)), 'ANYERR');
+    perform pg_temp.chk('student can ask to remove an imported listing',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'This is not a real mess any more', '9000000001')$q$, lr_remove)), 'rows=1');
+    perform pg_temp.chk('the same removal request cannot be sent twice while pending',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'This is not a real mess any more', '9000000001')$q$, lr_remove)), 'ANYERR');
+    perform pg_temp.chk('details shorter than 10 characters are refused',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'too short', '9000000001')$q$, lr_claim)), 'ANYERR');
+    perform pg_temp.chk('a phone that is not 10 to 15 digits is refused',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'long enough details here', '12345')$q$, lr_claim)), 'ANYERR');
+    perform pg_temp.chk('an unknown request kind is refused',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'delete', 'long enough details here', '9000000001')$q$, lr_claim)), 'ANYERR');
+    perform pg_temp.chk('a normal owned mess cannot be the subject of a request',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'long enough details here', '9000000001')$q$, v_mess_a)), 'ANYERR');
+    perform pg_temp.chk('student reads only their own request',
+      pg_temp.val($q$(select count(*) from public.listing_requests)$q$), '1');
+    perform pg_temp.chk('student cannot insert a request directly',
+      pg_temp.probe(format($q$insert into public.listing_requests (mess_id, requester_id, kind, details, contact_phone) values (%L, %L, 'removal', 'direct insert attempt', '9000000001')$q$, lr_claim, v_stu_a)), 'ERR 42501');
+    perform pg_temp.chk('student cannot edit a request',
+      pg_temp.probe($q$update public.listing_requests set status = 'approved'$q$), 'ERR 42501');
+    perform pg_temp.chk('student cannot delete a request',
+      pg_temp.probe($q$delete from public.listing_requests$q$), 'ERR 42501');
+    perform pg_temp.chk('student cannot use the admin list',
+      pg_temp.probe('select * from public.admin_list_listing_requests()'), 'ANYERR');
+    perform pg_temp.chk('student cannot decide a request',
+      pg_temp.probe(format($q$select public.admin_decide_listing_request(%L, true, null)$q$, gen_random_uuid())), 'ANYERR');
+    perform pg_temp.su();
+    select r.id into lr_req_rm from public.listing_requests r where r.requester_id = v_stu_a and r.mess_id = lr_remove;
+
+    perform pg_temp.act(v_stu_b);
+    perform pg_temp.chk('another student sees no requests', pg_temp.val($q$(select count(*) from public.listing_requests)$q$), '0');
+    perform pg_temp.su();
+
+    -- two owners compete for one listing
+    perform pg_temp.act(v_own_a);
+    perform pg_temp.chk('owner can ask to claim an imported listing',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'claim', 'I run this mess, call the listed number', '9000000002')$q$, lr_claim)), 'rows=1');
+    perform pg_temp.chk('owner cannot see the student request',
+      pg_temp.val($q$(select count(*) from public.listing_requests)$q$), '1');
+    perform pg_temp.su();
+    perform pg_temp.act(v_own_b);
+    perform pg_temp.chk('a second owner can also ask to claim it',
+      pg_temp.probe(format($q$select public.submit_listing_request(%L, 'claim', 'I also run this mess, call me', '9000000003')$q$, lr_claim)), 'rows=1');
+    perform pg_temp.su();
+    select r.id into lr_req_a from public.listing_requests r where r.requester_id = v_own_a and r.mess_id = lr_claim;
+    select r.id into lr_req_b from public.listing_requests r where r.requester_id = v_own_b and r.mess_id = lr_claim;
+
+    if v_admin is not null then
+      perform pg_temp.act(v_own_a);
+      perform pg_temp.chk('owner cannot decide a request',
+        pg_temp.probe(format($q$select public.admin_decide_listing_request(%L, true, null)$q$, lr_req_a)), 'ANYERR');
+      perform pg_temp.su();
+
+      perform pg_temp.act(v_admin);
+      perform pg_temp.chk('admin reads every request', pg_temp.val($q$(select count(*) from public.listing_requests)$q$), '3');
+      perform pg_temp.chk('admin lists requests with requester details',
+        pg_temp.val($q$(select count(*) from public.admin_list_listing_requests() where requester_email is not null)$q$), '3');
+      perform pg_temp.chk('admin cannot submit a request',
+        pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'long enough details here', '9000000001')$q$, lr_claim)), 'ANYERR');
+      perform pg_temp.chk('a rejection needs a reason',
+        pg_temp.probe(format($q$select public.admin_decide_listing_request(%L, false, null)$q$, lr_req_b)), 'ANYERR');
+      perform pg_temp.chk('admin approves the first claim',
+        pg_temp.val(format($q$public.admin_decide_listing_request(%L, true, 'Called the listed number')$q$, lr_req_a)), 'approved');
+      perform pg_temp.chk('an approved request cannot be decided again',
+        pg_temp.probe(format($q$select public.admin_decide_listing_request(%L, true, null)$q$, lr_req_a)), 'ANYERR');
+      perform pg_temp.chk('the competing claim was closed automatically',
+        pg_temp.val(format($q$(select status from public.listing_requests where id = %L)$q$, lr_req_b)), 'rejected');
+      perform pg_temp.chk('the competing claim carries a reason',
+        pg_temp.val(format($q$(select decision_note is not null and decided_by is not null from public.listing_requests where id = %L)$q$, lr_req_b)), 'true');
+      perform pg_temp.chk('an approved claim moves the listing to the owner',
+        pg_temp.val(format($q$(select owner_id::text || '/' || admin_managed::text from public.messes where id = %L)$q$, lr_claim)), v_own_a::text || '/false');
+      perform pg_temp.su();
+
+      perform pg_temp.act(v_stu_b);
+      perform pg_temp.chk('the claimed listing is still visible to students',
+        pg_temp.val(format($q$(select count(*) from public.messes where id = %L)$q$, lr_claim)), '1');
+      perform pg_temp.su();
+
+      -- a removal cannot be requested for a listing that now has an owner
+      perform pg_temp.act(v_stu_a);
+      perform pg_temp.chk('a claimed listing can no longer be a removal target',
+        pg_temp.probe(format($q$select public.submit_listing_request(%L, 'removal', 'long enough details here', '9000000001')$q$, lr_claim)), 'ANYERR');
+      perform pg_temp.su();
+
+      perform pg_temp.act(v_admin);
+      perform pg_temp.chk('admin approves the removal',
+        pg_temp.val(format($q$public.admin_decide_listing_request(%L, true, null)$q$, lr_req_rm)), 'approved');
+      perform pg_temp.su();
+      perform pg_temp.chk('an approved removal hides the listing (banned, not deleted)',
+        pg_temp.val(format($q$(select status from public.messes where id = %L)$q$, lr_remove)), 'banned');
+      perform pg_temp.act(v_stu_b);
+      perform pg_temp.chk('students can no longer see a removed listing',
+        pg_temp.val(format($q$(select count(*) from public.messes where id = %L)$q$, lr_remove)), '0');
+      perform pg_temp.su();
+      perform pg_temp.anon();
+      perform pg_temp.chk('signed-out visitors can no longer see a removed listing',
+        pg_temp.val(format($q$(select count(*) from public.messes where id = %L)$q$, lr_remove)), '0');
+      perform pg_temp.su();
+    end if;
+  end;
+
   perform pg_temp.su();
   raise exception E'RLS_AUDIT total=% failed=%\n%',
     coalesce(nullif(current_setting('audit.total', true), ''), '0'),
